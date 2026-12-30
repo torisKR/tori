@@ -7631,6 +7631,7 @@
         "saveImageFailed": "Failed to save image"
     },
     "mz": {
+        "outputsSources": "Outputs & Sources",
         "showMore": "Show {{count}} more",
         "usedSources": "Used {{count}} sources"
     },

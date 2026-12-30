@@ -7569,6 +7569,7 @@
         "saveImageFailed": "Không thể lưu ảnh"
     },
     "mz": {
+        "outputsSources": "Đầu ra và nguồn",
         "showMore": "Xem thêm {{count}}",
         "usedSources": "Đã dùng {{count}} nguồn"
     },

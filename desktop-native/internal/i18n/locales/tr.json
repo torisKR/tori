@@ -7602,6 +7602,7 @@
     "saveImageFailed": "Görüntü kaydedilemedi"
   },
   "mz": {
+    "outputsSources": "Çıktılar ve kaynaklar",
     "showMore": "{{count}} daha göster",
     "usedSources": "{{count}} kaynak kullanıldı"
   },

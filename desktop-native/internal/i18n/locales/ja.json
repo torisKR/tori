@@ -7573,6 +7573,7 @@
         "saveImageFailed": "画像を保存できませんでした"
     },
     "mz": {
+        "outputsSources": "成果物とソース",
         "showMore": "さらに {{count}} 件表示",
         "usedSources": "{{count}} 件のソースを使用"
     },

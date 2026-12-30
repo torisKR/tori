@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13507,
+  "unchanged_original_paths": 13495,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -305,12 +305,42 @@
     {
       "path": "desktop-native/internal/i18n/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "29889042565aee77f3bb93009e9db224b9744380"
+      "candidate_blob": "f3df095225c37676fd8a6048a34294a2d35e5a08"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "4d6ce42f7d9035a930dcc702c837f5f09b605422"
+      "candidate_blob": "e85c5151c9ce35678b6fa5ed9be36797ea89abec"
+    },
+    {
+      "path": "desktop-native/internal/i18n/locales/ja.json",
+      "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
+      "candidate_blob": "9bbd686a336d9eef816cd83d671a385aa35c9bba"
+    },
+    {
+      "path": "desktop-native/internal/i18n/locales/ru.json",
+      "original_blob": "150f254853f42c98018162d1139115c203e35801",
+      "candidate_blob": "5bedc3868f66d321874250c9d0dde9e903bb4530"
+    },
+    {
+      "path": "desktop-native/internal/i18n/locales/tr.json",
+      "original_blob": "66859f34ea3f1b777d05c711094b4927d9dd36cc",
+      "candidate_blob": "646080207d9103fc243ab3938a40337d12054acb"
+    },
+    {
+      "path": "desktop-native/internal/i18n/locales/vi.json",
+      "original_blob": "5fd250b6d271bc14e31309a9c366a2141c1cd539",
+      "candidate_blob": "7b9057982b2f5acb97453da312d2376b355bce7f"
+    },
+    {
+      "path": "desktop-native/internal/i18n/locales/zh.json",
+      "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
+      "candidate_blob": "ade64b0f8d77c5994d4e617be0457e6fdce8dc11"
+    },
+    {
+      "path": "desktop-native/internal/i18n/locales/zh-TW.json",
+      "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
+      "candidate_blob": "76366f25aa6321412d7052e77f2b9e6275f31ad5"
     },
     {
       "path": "desktop-native/internal/nupdate/feed.go",
@@ -500,12 +530,42 @@
     {
       "path": "shared/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "29889042565aee77f3bb93009e9db224b9744380"
+      "candidate_blob": "f3df095225c37676fd8a6048a34294a2d35e5a08"
     },
     {
       "path": "shared/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "4d6ce42f7d9035a930dcc702c837f5f09b605422"
+      "candidate_blob": "e85c5151c9ce35678b6fa5ed9be36797ea89abec"
+    },
+    {
+      "path": "shared/locales/ja.json",
+      "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
+      "candidate_blob": "9bbd686a336d9eef816cd83d671a385aa35c9bba"
+    },
+    {
+      "path": "shared/locales/ru.json",
+      "original_blob": "150f254853f42c98018162d1139115c203e35801",
+      "candidate_blob": "5bedc3868f66d321874250c9d0dde9e903bb4530"
+    },
+    {
+      "path": "shared/locales/tr.json",
+      "original_blob": "66859f34ea3f1b777d05c711094b4927d9dd36cc",
+      "candidate_blob": "646080207d9103fc243ab3938a40337d12054acb"
+    },
+    {
+      "path": "shared/locales/vi.json",
+      "original_blob": "5fd250b6d271bc14e31309a9c366a2141c1cd539",
+      "candidate_blob": "7b9057982b2f5acb97453da312d2376b355bce7f"
+    },
+    {
+      "path": "shared/locales/zh.json",
+      "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
+      "candidate_blob": "ade64b0f8d77c5994d4e617be0457e6fdce8dc11"
+    },
+    {
+      "path": "shared/locales/zh-TW.json",
+      "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
+      "candidate_blob": "76366f25aa6321412d7052e77f2b9e6275f31ad5"
     }
   ],
   "omitted_cleared_paths": [],
