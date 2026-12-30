@@ -1,0 +1,60 @@
+name: Source verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GOTOOLCHAIN: local
+      GOPROXY: off
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact checked out commit
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.0'
+          cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Format, vet and race tests
+        run: |
+          test -z "$(gofmt -l internal/bots cmd)"
+          go vet ./...
+          go test -race -count=1 ./...
+      - name: Build and run offline first-user demo
+        run: |
+          go build -trimpath -o "$RUNNER_TEMP/tori-demo" ./cmd/tori-demo
+          "$RUNNER_TEMP/tori-demo" --profile eco --lang ko
+          "$RUNNER_TEMP/tori-demo" --profile balanced --json
+      - name: Verify tracked import hashes without remote fetch
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path.cwd()
+          manifest=json.loads((root/'docs/UPSTREAM-IMPORT.json').read_text())
+          expected={'LICENSE','internal/bots/mentions.go','internal/bots/mentions_upstream_test.go','internal/bots/mention_helpers.go','internal/bots/mention_test_helpers_test.go'}
+          assert set(manifest['outputs'])==expected
+          for path in expected:
+              item=manifest['outputs'][path]
+              data=(root/path).read_bytes()
+              assert len(data)==item['bytes']
+              assert hashlib.sha256(data).hexdigest()==item['sha256']
+          PY
+      - name: Linux resource sampler synthetic tests
+        working-directory: tools/resource-sampler
+        run: |
+          python -m unittest -v test_resource_sample.py
+          python smoke_resource_sample.py

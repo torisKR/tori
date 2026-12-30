@@ -1,0 +1,65 @@
+{
+  "upstream": "https://github.com/yetone/alma",
+  "commit": "4d1aee9d12f1e716472a132b5aed1176fd628243",
+  "license": "MIT",
+  "license_scope": "selected imported source, not full Alma distribution",
+  "inputs": {
+    "LICENSE": {
+      "bytes": 1068,
+      "git_blob_sha1": "f5a50156ae763f959f5ade367cc5fc746f9b2631",
+      "sha256": "749938219373286d16763a4a163c53dbbd0b90e8f4cba56857c965cef337671a"
+    },
+    "server-go/internal/bots/mentions.go": {
+      "bytes": 6167,
+      "git_blob_sha1": "709640cb3455005c1f35055c08112d4363915a2d",
+      "sha256": "16177e5f6b0f2f7fa962f297803233ca504d96d03b3b9344f07a05025c22e16a"
+    },
+    "server-go/internal/bots/mentions_test.go": {
+      "bytes": 5136,
+      "git_blob_sha1": "cd8127f4c6604c52f648b02a7ea388248158113e",
+      "sha256": "42b43c95f3ff4ab3189111ae4db78e7e418449f22d745883a9a4d12505a59a8a"
+    },
+    "server-go/internal/bots/registry.go": {
+      "bytes": 55815,
+      "git_blob_sha1": "c734aadabd327a91e0802e4700db0d7cc9d1b5b4",
+      "sha256": "f3508cbc8977afdc717b20e78c33c6b396eff51e7cf1d3bf0a8432635341bb4e"
+    },
+    "server-go/internal/bots/orchestrator.go": {
+      "bytes": 47912,
+      "git_blob_sha1": "101358e2a973090745720d7f7e70940dce13f76b",
+      "sha256": "7af271b707564be52ab6c540ab91f17ec5209a6caf9d268e53f16675f0b064a3"
+    }
+  },
+  "outputs": {
+    "LICENSE": {
+      "source": "LICENSE",
+      "selection": "full byte-for-byte",
+      "bytes": 1068,
+      "sha256": "749938219373286d16763a4a163c53dbbd0b90e8f4cba56857c965cef337671a"
+    },
+    "internal/bots/mentions.go": {
+      "source": "server-go/internal/bots/mentions.go",
+      "selection": "full byte-for-byte",
+      "bytes": 6167,
+      "sha256": "16177e5f6b0f2f7fa962f297803233ca504d96d03b3b9344f07a05025c22e16a"
+    },
+    "internal/bots/mentions_upstream_test.go": {
+      "source": "server-go/internal/bots/mentions_test.go",
+      "selection": "lines 1-110 inclusive; full-server integration test (112-133) omitted; three spaces added to match Go 1.26 gofmt",
+      "bytes": 4211,
+      "sha256": "51685dd44b498829fcf667733dcaed39b8e22ad1efd6e11c353ba950d4eb7793"
+    },
+    "internal/bots/mention_helpers.go": {
+      "source": "server-go/internal/bots/registry.go",
+      "selection": "lines 1604-1654 inclusive, stdlib package/import header added",
+      "bytes": 1070,
+      "sha256": "b211f2b1f081a3edb68f6b9555a1e1ce2b5e9bc25d3da9a12e337dd376600707"
+    },
+    "internal/bots/mention_test_helpers_test.go": {
+      "source": "server-go/internal/bots/orchestrator.go",
+      "selection": "lines 890-896 inclusive, package header added",
+      "bytes": 143,
+      "sha256": "5c167f3dc0fda4dbaccc87780291d620270e88640cb0ea1a8a0fd051571b126e"
+    }
+  }
+}
