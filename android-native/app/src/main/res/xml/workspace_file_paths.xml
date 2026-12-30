@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Workspace files handed to other apps (Share, Open): temp copies under
+     their own names, written by artifacts/FilePreviewView.kt. update/ is the
+     downloaded APK, handed to the system installer (support/AppUpdate.kt). -->
+<paths>
+    <cache-path name="share" path="share/" />
+    <cache-path name="pictures" path="pictures/" />
+    <cache-path name="documents" path="documents/" />
+    <files-path name="update" path="update/" />
+</paths>

@@ -1,0 +1,48 @@
+{
+  "commit": "4d1aee9d12f1e716472a132b5aed1176fd628243",
+  "scope": "Supplement for compile-required reviewed non-audio data only; separate from text source allowlist; no execution or public release.",
+  "entries": [
+    {
+      "path": "server-go/internal/jieba/data/dict.txt.gz",
+      "size": 1904854,
+      "sha": "bb5192f1b3727a858374c87f1852039ee6c0ce62",
+      "type": "gzip Chinese word segmentation dictionary (MIT)",
+      "uncompressed_size": 5071843,
+      "uncompressed_blob": "8a9837551ef4f0833835565b5ca654bd6d786a42",
+      "origin": "https://github.com/messense/jieba-rs/blob/7f3b27375b638bc22a2efe2fd889ea60130d265c/src/data/dict.txt",
+      "verification": "Pinned Alma compressed object and exact original decompressed Git blob; strict UTF-8",
+      "sha256": "3d68186c1b284e22942898999d3ceafdaa43fb5d887bb44e5964a957ebe64040"
+    },
+    {
+      "path": "server-go/internal/jieba/data/hmm.model.gz",
+      "size": 200934,
+      "sha": "1659483c3df879c839f5084cea44189285353412",
+      "type": "gzip Chinese word segmentation HMM model (MIT)",
+      "uncompressed_size": 519739,
+      "uncompressed_blob": "2e1f807a0f31eeee3abe4cd1e0a0419d143af96a",
+      "origin": "https://github.com/messense/jieba-rs/blob/7f3b27375b638bc22a2efe2fd889ea60130d265c/src/data/hmm.model",
+      "verification": "Pinned Alma compressed object and exact original decompressed Git blob; strict UTF-8",
+      "sha256": "5758e785f90877bf1d9f84c3014985ea777df88fdfec30e87f867cf2e915782a"
+    },
+    {
+      "path": "server-go/internal/sqlitevec/vec/vec.dat",
+      "size": 15146,
+      "sha": "a084136058abad13f6b9c4f5262e8078a2f625fc",
+      "type": "Generated SQLite vector extension data segment (non-media, MIT/Apache and toolchain notices)",
+      "origin": "https://github.com/yetone/alma/blob/4d1aee9d12f1e716472a132b5aed1176fd628243/server-go/internal/sqlitevec/build/gen.sh",
+      "binding_source": "https://github.com/asg017/sqlite-vec-go-bindings/blob/v0.1.7-alpha.2/cgo/sqlite-vec.c",
+      "matching_c_source": "https://github.com/asg017/sqlite-vec/blob/v0.1.7-alpha.2/sqlite-vec.c",
+      "c_source_git_blob": "3cc802f069f4a304d9580a40e651d7ec0a6fb32c",
+      "verification": "Pinned generated data Git blob; source chain and build script reviewed; binary not executed nor rebuilt",
+      "sha256": "f277ce4558395a3e8496cc636816487b24eaccd1e082968ef6d0279d14faf53e"
+    }
+  ],
+  "license_sha256": {
+    "JIEBA-RS-MIT.txt": "92257c8d1c7a059fa02720b34fce017574a990bed14cee8f565597f4fbfb1f13",
+    "JIEBA-ORIGINAL-MIT.txt": "18ba0984839f85853b29fadaf992f7dba8fd0ca0fbeae34de2b8735222dc7a37",
+    "SQLITE-VEC-MIT.txt": "6ce72bbe12d975bd5286e5ab0a064c069693300c47bccbc57bec18485f1621ea",
+    "SQLITE-VEC-APACHE.txt": "a38070a94d4afd9cd710e3ce67bd1de78097cfe1784c1f0109ac95d3c196bfdc",
+    "GO-SQLITE3-WASM-MIT-0.txt": "13219037ddf63dbbcf174bf59525d602df7a2e30083f63be566715c858fcb19e",
+    "WASM2GO-MIT.txt": "13b7919ffbff20b54d133748a783ade8b3ecb1810144194aad70928070f2c0df"
+  }
+}

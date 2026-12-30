@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.Alma" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launch_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <!-- The app draws its own dark: a phone that darkens other makers' apps
+             must leave a page picked Light alone. -->
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+    </style>
+    <style name="Theme.Alma.Starting" parent="Theme.Alma" />
+    <!-- A sheet or an alert draws its own entrance; the system's on top of it
+         holds the window to 60 Hz while it plays (HighRefresh.dialog). -->
+    <style name="WindowDrawsItsEntrance">
+        <item name="android:windowEnterAnimation">@null</item>
+        <item name="android:windowExitAnimation">@anim/window_exit</item>
+    </style>
+</resources>

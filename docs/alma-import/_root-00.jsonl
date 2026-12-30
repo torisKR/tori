@@ -1,0 +1,15 @@
+{"path":".editorconfig","sha":"b52935db1a1708e773f810ff6e9c57a3ba66e3f3","size":159,"mode":"100644"}
+{"path":".eslintrc.cjs","sha":"7a6952c7bafa79807c72900b51ca6bf8d708ab70","size":2492,"mode":"100644"}
+{"path":".gitignore","sha":"8c4323fce864024c3ce93fbf182aa9f1aabeabfb","size":1017,"mode":"100644"}
+{"path":".lintstagedrc.cjs","sha":"d7ded474b5686786c9ec473039272e00ae98a533","size":737,"mode":"100644"}
+{"path":".pre-commit-config.yaml","sha":"98856b488795ece3c876ae4682134367f8c56507","size":1577,"mode":"100644"}
+{"path":".prettierrc","sha":"4dcad672c4f73d64ad1c4b8f25255a928f0db680","size":199,"mode":"100644"}
+{"path":"CONTRIBUTING.md","sha":"f97447c3733f47f5db62c01658dd8c2e8a2f1cf3","size":1299,"mode":"100644"}
+{"path":"LICENSE","sha":"f5a50156ae763f959f5ade367cc5fc746f9b2631","size":1068,"mode":"100644"}
+{"path":"README.md","sha":"64b3be289126d839d26a043a2fa615d7b9fb58ae","size":4379,"mode":"100644"}
+{"path":"SECURITY.md","sha":"c1630eb115259fe0d93ee60ee1ba9d9b811e1c2a","size":390,"mode":"100644"}
+{"path":"package.json","sha":"7a4943019508c79d77178d3f77b3aa3ae9393846","size":6430,"mode":"100644"}
+{"path":"pnpm-lock.yaml","sha":"2ad7db51a7d273a09e5a375e1e52676aa72b0e7e","size":497768,"mode":"100644"}
+{"path":"tsconfig.json","sha":"9446ebb7a73358b4e30cf805d2ae3c78c8568ae8","size":701,"mode":"100644"}
+{"path":"vitest.config.ts","sha":"c0083312d9edc4ab6255c691a5ef9339b75f0af5","size":413,"mode":"100644"}
+{"path":"vitest.native.config.ts","sha":"784e4be85abd976a3b0bc56e1f18ac964c9a5433","size":554,"mode":"100644"}

@@ -1,0 +1,85 @@
+---
+description: Let Alma work in your own browser, with your sign-ins, in a tab group of its own that never touches the tabs you are using.
+---
+
+# Browser Extension
+
+With Alma's browser extension, a chat can use the browser you already use, where you are already signed in: read your GitHub notifications, fill in a form, collect prices from ten pages.
+
+## It keeps to its own tabs
+
+Every chat works in **a tab group of its own**, called Alma, opened behind the tab you are on.
+
+- Alma doesn't switch your tab or type into a page you have open. One of its own tabs comes to the front only if you ask to see it.
+- When a link it clicks opens a new tab, that tab joins the group.
+- Point it at one of your tabs and it opens that address again in its own group. Yours stays as it was.
+- Several chats can use the browser at once, each in its own group (Alma, Alma 2, …).
+
+You can watch: click any tab in the group. Close the group whenever you like.
+
+## Add the extension
+
+You don't need to prepare anything. When a chat needs your browser and the extension isn't there, **a short guide appears in the chat**:
+
+1. **Open the extensions page.** One button does it. On Windows and Linux it also copies the address for you to paste.
+2. **Turn on Developer mode**, at the top right of that page.
+3. **Drag the folder** from Alma onto that page.
+
+Alma sees the extension connect, says so, and the chat goes on by itself.
+
+On iPhone, iPad and Android the guide appears in the chat too. Its button opens the extensions page and the folder on your computer. For the two steps after that, sit down at the computer or tap **Control the computer from here**.
+
+The same guide is in **Settings → Browser Extension**, if you want to set it up beforehand. It works with Google Chrome, Microsoft Edge, Brave, Vivaldi and other browsers built on Chromium.
+
+After this once, the extension connects whenever the browser and Alma are both running, and updates together with Alma.
+
+::: tip
+The extension must be on the computer Alma runs on. If your app is connected to Alma on another computer, open Alma there and add it.
+:::
+
+## Use it
+
+Ask in your own words:
+
+```
+Check my GitHub notifications and tell me which need an answer
+Find the invoice for November in my Gmail
+Fill in this form with my company's details, but don't send it
+```
+
+For pages that need no sign-in, Alma uses its built-in browser and leaves yours alone. Say "use my browser" to choose yours.
+
+While Alma works in a tab, the browser shows a bar saying that Alma is debugging it. That is how the browser reports an extension that clicks and types. It goes away about 20 seconds after Alma's last action.
+
+## From the command line
+
+Skills and scripts use the same extension through `alma browser`:
+
+```bash
+alma browser status                 # is the extension connected?
+alma browser open https://github.com/notifications
+alma browser snapshot --interactive # the page, each control with a ref such as e12
+alma browser click e12
+alma browser type e14 "hello" --enter
+alma browser screenshot
+```
+
+A `ref` belongs to the snapshot it came from. After the page changes, take a new snapshot. `alma browser help` lists every command.
+
+## Your data
+
+The extension talks only to Alma on the same computer. What it reads and where that goes is in its [privacy policy](/privacy).
+
+## If something is off
+
+**The chat says to open your browser.** The extension is installed and the browser is closed. Open it and the chat goes on.
+
+**The extension says "Not connected to Alma".** Check that Alma is running on this computer. It connects by itself within a few seconds.
+
+**The extension says "Alma is using another browser".** Alma works in one browser at a time. Press **Use this browser** to move it here.
+
+**"Reload the extension once."** The browser still runs an old version. Press the reload button on Alma's card on the extensions page. Later versions update by themselves.
+
+**The extension disappeared or won't load.** Don't move or delete the folder it was added from; the browser reads it at every start. Add it again from **Settings → Browser Extension**.
+
+**You pressed Regenerate under Auth Token.** The extension reads the new token from its folder. Only one loaded from another folder has to be added again.

@@ -1,0 +1,7 @@
+{"path":"caltool/CalTool.app/Contents/Info.plist","sha":"5d2fbd2a18fe1c8725117586a46db3a2226f4e7d","size":881,"mode":"100644"}
+{"path":"caltool/Info.plist","sha":"5d2fbd2a18fe1c8725117586a46db3a2226f4e7d","size":881,"mode":"100644"}
+{"path":"caltool/build.sh","sha":"c9bf6c42da159f7175851d6e62b9624bbad25498","size":1327,"mode":"100755"}
+{"path":"caltool/src/days.swift","sha":"ae56668e55721bc6187d2a0ab597bfb8397d2341","size":1626,"mode":"100644"}
+{"path":"caltool/src/main.swift","sha":"939286d76dbe2016a850db0556c346ea0e012d19","size":15024,"mode":"100644"}
+{"path":"caltool/test.sh","sha":"55c9a59ba8b2a201a3b15c4d4b9756def5116838","size":235,"mode":"100755"}
+{"path":"caltool/test/main.swift","sha":"d8a2adefa4812079115da45dbc35d23a2797c706","size":2178,"mode":"100644"}

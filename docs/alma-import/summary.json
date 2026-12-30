@@ -1,0 +1,683 @@
+{
+  "upstream": "https://github.com/yetone/alma",
+  "commit": "4d1aee9d12f1e716472a132b5aed1176fd628243",
+  "license": "MIT, original LICENSE retained; adjacent third-party notices apply",
+  "cleared_original_paths": 13607,
+  "cleared_original_bytes": 128075232,
+  "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
+  "unchanged_original_paths": 13507,
+  "modified_original_paths": [
+    {
+      "path": ".gitignore",
+      "original_blob": "8c4323fce864024c3ce93fbf182aa9f1aabeabfb",
+      "candidate_blob": "dac1808901d798b782fcf41d4dcc73e12f4563f0"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "original_blob": "f97447c3733f47f5db62c01658dd8c2e8a2f1cf3",
+      "candidate_blob": "99a3ae287af20e17e84d34bea6a1ecd04c35a339"
+    },
+    {
+      "path": "README.md",
+      "original_blob": "64b3be289126d839d26a043a2fa615d7b9fb58ae",
+      "candidate_blob": "0d55fbd2ec3dad8d43c28eb8490691fcdc5154e0"
+    },
+    {
+      "path": "SECURITY.md",
+      "original_blob": "c1630eb115259fe0d93ee60ee1ba9d9b811e1c2a",
+      "candidate_blob": "fc7d3a59a5e4b6187a85d99d10f841fdbf5f25b4"
+    },
+    {
+      "path": "package.json",
+      "original_blob": "7a4943019508c79d77178d3f77b3aa3ae9393846",
+      "candidate_blob": "cbd36294c38ba587757fc464af269a51d000a74c"
+    },
+    {
+      "path": "android-native/app/build.gradle.kts",
+      "original_blob": "2ad71aae7c2a50fcee8305545d8c8365a8ee431b",
+      "candidate_blob": "d365d970c0e56f834199177f22d42dcb89e5a9dd"
+    },
+    {
+      "path": "android-native/app/src/main/AndroidManifest.xml",
+      "original_blob": "ab3f271f7f67d740a2fed70d4888494b49ee97f4",
+      "candidate_blob": "ef156873510ce27c0eb12ccf8cd30fb7fec12731"
+    },
+    {
+      "path": "android-native/app/src/main/java/me/yetone/alma/app/AlmaApplication.kt",
+      "original_blob": "7c836a5454320435e8a62b77efd731d357d22f21",
+      "candidate_blob": "7dff5efdee2223657f1587a3797d952458bc7474"
+    },
+    {
+      "path": "android-native/app/src/main/res/values-b+zh+Hant/strings.xml",
+      "original_blob": "066bd40ea6fdbea54858a746a045712401afc81c",
+      "candidate_blob": "2156f29d8905814c5b816ec6d30651a00f01c135"
+    },
+    {
+      "path": "android-native/app/src/main/res/values-ko/strings.xml",
+      "original_blob": "c2b3b18cdc25c7f99498aaab2e61e2383125dea1",
+      "candidate_blob": "f4a73dbdd49b5511c543e50fbf07a235646c9466"
+    },
+    {
+      "path": "android-native/app/src/main/res/values-zh/strings.xml",
+      "original_blob": "4babfb8ec7a3ff28b55786288c77a31451a36e1c",
+      "candidate_blob": "81837ac236a736bb860cf3b6ad4625449d30b50f"
+    },
+    {
+      "path": "android-native/app/src/main/res/values/strings.xml",
+      "original_blob": "8aeb424fb515a40952dbc1c6258555327329fd10",
+      "candidate_blob": "90e84172aad9dbd47e2018e13b61ce553b7cb42b"
+    },
+    {
+      "path": "desktop-native/cmd/almapack/dmg.go",
+      "original_blob": "eac4f1342d0f0e7d85e3d21dc8b68153a7eb6c98",
+      "candidate_blob": "b951af16d192f3ae8102950c88b8f4d26e1b9b7b"
+    },
+    {
+      "path": "desktop-native/cmd/almapack/main.go",
+      "original_blob": "4b6558b878b5024ac8aacc5f23a62a61ca810bf3",
+      "candidate_blob": "9eb0a81e65717b472ad16882ecff91a59ef00e42"
+    },
+    {
+      "path": "desktop-native/cmd/almapack/stage.go",
+      "original_blob": "ef7b41ff7f5639fc9a279a37390a6bf712328c66",
+      "candidate_blob": "b6be074505fa62b967ff4ef30060ae4f2042ea3a"
+    },
+    {
+      "path": "desktop-native/internal/app/ap_server.go",
+      "original_blob": "adc0b846cb07192e0a6c6aad5cd0fe833d83d475",
+      "candidate_blob": "46f42f6038a456b6c57041c18c2a625a11587020"
+    },
+    {
+      "path": "desktop-native/internal/app/bigfiles.go",
+      "original_blob": "7475a94093127641369d458bde85476007e4535b",
+      "candidate_blob": "08e04e0886387d7e5d8f6add7206db0e2b7b3956"
+    },
+    {
+      "path": "desktop-native/internal/app/bigfiles_js.go",
+      "original_blob": "ab09334e629c96cc0043180a7bf6b952ae3aa004",
+      "candidate_blob": "b33308ef7e4cde12787d6bcf431d2cb64ed641c3"
+    },
+    {
+      "path": "desktop-native/internal/app/bots_im.go",
+      "original_blob": "e7e2b2c239b241debdf9d76fdac619fc60dc846a",
+      "candidate_blob": "e2094dec9385e33f32667a1ce8ad851982532838"
+    },
+    {
+      "path": "desktop-native/internal/app/chatview_onboarding.go",
+      "original_blob": "c98a515f2966e6759f37ae7438822e2480e872b1",
+      "candidate_blob": "2281cbd8176dfe7ba4d39cbeb9858e48d92a35f8"
+    },
+    {
+      "path": "desktop-native/internal/app/d1_herdr_notify.go",
+      "original_blob": "da23fe2059fa7be31bbd5398f595cbad89188002",
+      "candidate_blob": "e77f2cc5cf03ad49854d74b30b2c99725d1d4662"
+    },
+    {
+      "path": "desktop-native/internal/app/e2e_settings_about_test.go",
+      "original_blob": "0365509a7276cabe9c99a1786ed16643d0719994",
+      "candidate_blob": "6f0505ea52e3bfa8daea44dfdf1bec5cb71445f9"
+    },
+    {
+      "path": "desktop-native/internal/app/events.go",
+      "original_blob": "370be4faa1f20cfc1e4201f3a9c735b0c2e609b9",
+      "candidate_blob": "9a0bb8c71de0dda3f686d317df89b26abe4c4d74"
+    },
+    {
+      "path": "desktop-native/internal/app/fa3_units_test.go",
+      "original_blob": "6e2553a7115cbc8d589612dbc3c016631c259ac9",
+      "candidate_blob": "70b067059e07f94a074d9010a85bcade5c1ef8a5"
+    },
+    {
+      "path": "desktop-native/internal/app/features_shown.go",
+      "original_blob": "e8e478f1c39a4f7a702e1f28622b2fd51f33cdf8",
+      "candidate_blob": "1b320f315330d2c3177b5100d6e51237a58e0329"
+    },
+    {
+      "path": "desktop-native/internal/app/gb1_posthog.go",
+      "original_blob": "144d946d23e10a148bc5626b3e1ab717ad513cd8",
+      "candidate_blob": "b6c69b2ef52d14ab518269ed25de6d225128f568"
+    },
+    {
+      "path": "desktop-native/internal/app/hdc_chatview.go",
+      "original_blob": "f3f7b1965967f0d9bba66a820dbc6179f3388b27",
+      "candidate_blob": "d4b5428658ebf0e4aea3edee0162d2e53fec54bc"
+    },
+    {
+      "path": "desktop-native/internal/app/hdc_items.go",
+      "original_blob": "d64679c9ebceb97e21408f441d9ccefe5f8a3ce3",
+      "candidate_blob": "1330ac88de14b5c4fca8aeda09ef54639e2b2b0c"
+    },
+    {
+      "path": "desktop-native/internal/app/hdc_motion.go",
+      "original_blob": "2b2fc2d0b1dcf2bd2f6255015baaa0eda4d2802c",
+      "candidate_blob": "3433b4d0a57df65778eb4f4e2b48039a7b879d22"
+    },
+    {
+      "path": "desktop-native/internal/app/hds_onboard.go",
+      "original_blob": "5651019487a068afa7a32c86e80d646b52014b63",
+      "candidate_blob": "523c290da0bdeab8c4b1f03a8a4f97f6b4f6e429"
+    },
+    {
+      "path": "desktop-native/internal/app/lz_gwcap.go",
+      "original_blob": "946d7ced21c0f9b1673b2e3263c9dfbd8015d8e2",
+      "candidate_blob": "2dc926099e2197579a0667191e48bcd4185e23cd"
+    },
+    {
+      "path": "desktop-native/internal/app/m2_bm_js.go",
+      "original_blob": "347d76b960314688064dc1e73cd0ad1983a42ff7",
+      "candidate_blob": "3a3120a3b2bceae43d5a7886d91056c4a15c3082"
+    },
+    {
+      "path": "desktop-native/internal/app/m2_bm_vm.go",
+      "original_blob": "1b211104bac77c9c9440f64ad2dc24a66c15209d",
+      "candidate_blob": "e04fc95b04f81559fdd502ca67cd8853a6991e97"
+    },
+    {
+      "path": "desktop-native/internal/app/m2_onb_test.go",
+      "original_blob": "2dd926a717bb729e73434d7eb9f55af772180968",
+      "candidate_blob": "f64160725bb2ec63d3a53acd4e3c716cd4f13619"
+    },
+    {
+      "path": "desktop-native/internal/app/mascot.go",
+      "original_blob": "b9049efcc0d4aff138490ec30e0a87c06a80949f",
+      "candidate_blob": "7c5ec6eed3dbc0b36a2fa692e9ca83bb517a4939"
+    },
+    {
+      "path": "desktop-native/internal/app/mem_cache.go",
+      "original_blob": "314de748eefdd229772e697a67fd210f09a48191",
+      "candidate_blob": "d7159684dca5ce1c4643f4ce0b118cc9ffc5bf7e"
+    },
+    {
+      "path": "desktop-native/internal/app/menus_app.go",
+      "original_blob": "c7bdc1058ad51f480ea80ea0c8e5bf1875d91120",
+      "candidate_blob": "01b7daa9757a84c4f30530e789594eb59ced40e8"
+    },
+    {
+      "path": "desktop-native/internal/app/menus_more.go",
+      "original_blob": "73b5fb345ae61066ef9d9245c3ef09913b94e1c1",
+      "candidate_blob": "61c5421b22ffc9db0b7e4f3322abe1c2fd2d0bd5"
+    },
+    {
+      "path": "desktop-native/internal/app/menus_tray.go",
+      "original_blob": "cbe23b94e3240152a5414f0d7e3932d524e105cc",
+      "candidate_blob": "4e68313a619c54c68d4901755dd66cdf67d64159"
+    },
+    {
+      "path": "desktop-native/internal/app/menus_tray_test.go",
+      "original_blob": "6facabcf06b85f6ec9aa7a2fa627f9c08374ea06",
+      "candidate_blob": "9938b84802fefaee93baca7a45a70a87d8559fbe"
+    },
+    {
+      "path": "desktop-native/internal/app/messages_md_blocks.go",
+      "original_blob": "fcd9725b732628bf48a8c8df2620ace65118414c",
+      "candidate_blob": "5e47287b811fccef01f42c7042230c0ce676a92d"
+    },
+    {
+      "path": "desktop-native/internal/app/messages_md_math.go",
+      "original_blob": "7b60f0e08d540feb9830f42d708549f47b7e94b8",
+      "candidate_blob": "2ddd70af0b92127b9c4f5c12e070520d1b4d8b31"
+    },
+    {
+      "path": "desktop-native/internal/app/messages_row.go",
+      "original_blob": "9e0a4cca70895d84bb57370fab9a3be475004f28",
+      "candidate_blob": "a3def967dde77222c1ccc58d31f6760335728ccb"
+    },
+    {
+      "path": "desktop-native/internal/app/msg_hooks_wire.go",
+      "original_blob": "bf87ad32377ad9e56a756804900c30203df3f210",
+      "candidate_blob": "b515d763b1c85d8193d8551d30aad60d391ef5f2"
+    },
+    {
+      "path": "desktop-native/internal/app/n3a_state.go",
+      "original_blob": "ef499fc158458d7a886d58988bc81422b2424f4d",
+      "candidate_blob": "87219a467dc582ed3b47421c4dd702c2de0b0af6"
+    },
+    {
+      "path": "desktop-native/internal/app/palette.go",
+      "original_blob": "08c60ef586892cdb15fbb9a531f3e13efe7fe470",
+      "candidate_blob": "9f23e419350d1ad199f2ae2b1ede648f911ba79b"
+    },
+    {
+      "path": "desktop-native/internal/app/palette_gen.go",
+      "original_blob": "4d019a9a243f8130961ce3fd63ce3445647d6e3a",
+      "candidate_blob": "0c3fd5cf914a488928b3e2336184a8ad4499bcdd"
+    },
+    {
+      "path": "desktop-native/internal/app/pkgupd_updater.go",
+      "original_blob": "e97790f1affcfb0a0dac71c8473599c064aa9800",
+      "candidate_blob": "74f74c0bd9047c34cdf6df0ddd988f0a35a95992"
+    },
+    {
+      "path": "desktop-native/internal/app/pol_state.go",
+      "original_blob": "15cfd57c3053753af414978dab2a7da83113c883",
+      "candidate_blob": "d408aa0bbd3b507f52188516777ebb41d0e3bb6d"
+    },
+    {
+      "path": "desktop-native/internal/app/qw_nt_triggers.go",
+      "original_blob": "d233ae7cbbeeaeb9d443b0aeef169af8bad9b2a8",
+      "candidate_blob": "8b8ad48fd6931248dece701bd0deacd3b7564aab"
+    },
+    {
+      "path": "desktop-native/internal/app/settings_about.go",
+      "original_blob": "37e867003b7698ca4f31ff5bfb5faf587294d127",
+      "candidate_blob": "b69520814ca8493b9fa9dca95bfef51ef94bc63f"
+    },
+    {
+      "path": "desktop-native/internal/app/settings_about_align_test.go",
+      "original_blob": "498e4f0bc8a40a1a7766932479eb7ce58495e096",
+      "candidate_blob": "0e9cdfcddb1087e49dcddb51a4e63448b164ddd0"
+    },
+    {
+      "path": "desktop-native/internal/app/settings_about_support.go",
+      "original_blob": "ad059c16ac52b051590364a131af811ba96bd9f1",
+      "candidate_blob": "794214ed61f7a6cd3015591ad022fee07eb3b143"
+    },
+    {
+      "path": "desktop-native/internal/app/settings_chat.go",
+      "original_blob": "aaa8be580c3333b6dc43cd3b98d27ea738ab89da",
+      "candidate_blob": "5a4da8a4c76260814965176b19df3a2f56df2b05"
+    },
+    {
+      "path": "desktop-native/internal/app/settings_general.go",
+      "original_blob": "158c1fc4efb48d7801cac7500a6b664c826f14e2",
+      "candidate_blob": "997b531526bfb254157d7eb14bcefa4d922cd40a"
+    },
+    {
+      "path": "desktop-native/internal/app/settings_whisper.go",
+      "original_blob": "f7f2e5cd226e17b4080cdc7085a37fbb8ac3936f",
+      "candidate_blob": "d00e7b2f6ad9514b5acf4c15a72d409abf486be2"
+    },
+    {
+      "path": "desktop-native/internal/app/ss_server_key.go",
+      "original_blob": "93e7007ca024bd0b14a3b3acd57a17b78eaad931",
+      "candidate_blob": "62245e7cf11a37346f7aba7eb99035f730848e02"
+    },
+    {
+      "path": "desktop-native/internal/app/sz_emojipicker.go",
+      "original_blob": "bf3c1b24e4a4b1b7640743bd01efa1e41ec23b56",
+      "candidate_blob": "c7c346e14da0e2986abdce49db091b1ff9b5f644"
+    },
+    {
+      "path": "desktop-native/internal/daemon/daemon.go",
+      "original_blob": "96caf8548a570008224da715dda0f32e047ad819",
+      "candidate_blob": "1543b4f8ea0029b7bfabcb6492a52ca5916ccff2"
+    },
+    {
+      "path": "desktop-native/internal/i18n/locales/en.json",
+      "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
+      "candidate_blob": "29889042565aee77f3bb93009e9db224b9744380"
+    },
+    {
+      "path": "desktop-native/internal/i18n/locales/ko.json",
+      "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
+      "candidate_blob": "4d6ce42f7d9035a930dcc702c837f5f09b605422"
+    },
+    {
+      "path": "desktop-native/internal/nupdate/feed.go",
+      "original_blob": "b04148d9b33c9978ccbbff999b7c74ffa0df1aa7",
+      "candidate_blob": "cd65bc738763ff2853fbfe6766d62f287a8232fd"
+    },
+    {
+      "path": "desktop-native/internal/nupdate/update.go",
+      "original_blob": "9589c943fc47fd71684b1d86c3a45fa21949ff55",
+      "candidate_blob": "8c41e4ca21ff351408d36039e21d4236591ee2ce"
+    },
+    {
+      "path": "desktop-native/internal/sidecar/fa6_proc_unix.go",
+      "original_blob": "540ba8b628fcd0e544719bce2accaf412fb94e2c",
+      "candidate_blob": "2a33f8a817c372dbd8032d159e3940f3b983ee71"
+    },
+    {
+      "path": "desktop-native/internal/sidecar/fa6_supervise.go",
+      "original_blob": "987ab5227f166f3cf4df21d0e58f9b1d92436179",
+      "candidate_blob": "39b852dee5004c4ff5f1e563dc0c193001bd2d96"
+    },
+    {
+      "path": "desktop-native/internal/sidecar/gd1_datadir.go",
+      "original_blob": "f0364f76143562fd8bf4d98c0d116decaacbf312",
+      "candidate_blob": "af709cf137a7423f6429cfd71a1fe2505acfb2dc"
+    },
+    {
+      "path": "desktop-native/internal/sidecar/sidecar.go",
+      "original_blob": "57288aa2e9629c94ef50d0a81251a35d2a5ad137",
+      "candidate_blob": "3db4e38ab48c976760cd02743f904a119d10597e"
+    },
+    {
+      "path": "desktop-native/internal/sidecar/sidecar_launch.go",
+      "original_blob": "aa3a5868eb250e54d0f38d70dbd14745ff173d71",
+      "candidate_blob": "fdcd7891973bb1445f24cf43dc8e6c7016e24735"
+    },
+    {
+      "path": "desktop-native/internal/theme/assets.go",
+      "original_blob": "2ec07f7d0d33bfccdb9e942684b850f114c606b1",
+      "candidate_blob": "ed1fefe076e850dafb3a4bb665b1bb25a8d68f7e"
+    },
+    {
+      "path": "desktop-native/internal/theme/monofonts.go",
+      "original_blob": "f4abec47198366ed6267be4697ef6b490f5b871e",
+      "candidate_blob": "bafeb065b606874fdaddec22d5dc4a7ea8163531"
+    },
+    {
+      "path": "desktop-native/internal/theme/monofonts_js.go",
+      "original_blob": "7b15fc7db5200f6031753b8b265159cf737faa34",
+      "candidate_blob": "b83cb32dffa87c50ad08525fd4de5e1157ad5d07"
+    },
+    {
+      "path": "desktop-native/main.go",
+      "original_blob": "2d99f5f163f9612b0a3dec9acb9dffefb4a35a96",
+      "candidate_blob": "7b87346bd765df57d830decce449f62f7955760c"
+    },
+    {
+      "path": "desktop-native/mygo.json",
+      "original_blob": "63513b848f8013505e12c54a657d5bc29291210e",
+      "candidate_blob": "2562d74ed1a4d9c9cfdbf4c3b3b560b496cd43e6"
+    },
+    {
+      "path": "desktop-native/third_party/mygo/cmd/mygo/slug.go",
+      "original_blob": "17f874035643acaf4926955e75e6592db5e53567",
+      "candidate_blob": "36223efe678dd747d78336497d8a3fac38d09c74"
+    },
+    {
+      "path": "electron/headless/cli.ts",
+      "original_blob": "d7120285d3358b24e9f20c305d9ceb67a04b1d2b",
+      "candidate_blob": "06cdc6de7d806bcbc8eae09fcd25d80d63a3db7e"
+    },
+    {
+      "path": "electron/headless/electron-shim.ts",
+      "original_blob": "b2edc7124a324240cca6f19b76afd2118fd0cf62",
+      "candidate_blob": "52c4aba53e9cadfdc766e0f1d90ccfd9fbdde18a"
+    },
+    {
+      "path": "electron/headless/self-update.ts",
+      "original_blob": "d7badef170b480d99681d2a44d52a45b5befc8c6",
+      "candidate_blob": "0f947719e55cd3547f7b84bcf5334e23a46c8c15"
+    },
+    {
+      "path": "electron/headless/server-entry.ts",
+      "original_blob": "43aefaff4de6aca49828f5c031ef49b9a01263ff",
+      "candidate_blob": "bd8ad8ca143e95cd66ecaf2a5fff60237094149c"
+    },
+    {
+      "path": "electron/observability.ts",
+      "original_blob": "6f2ac70c63b566bd4f3174a7f6f2dc13d612bdfe",
+      "candidate_blob": "4a5ce7a147e52dbd7024ac6ea047cd590f5e0e6c"
+    },
+    {
+      "path": "electron/server.ts",
+      "original_blob": "fb61a7d85cae56817035dba07352e26c77db9813",
+      "candidate_blob": "1d9d17ece68cc1df8a8e6d4e1dde74c09e19ef96"
+    },
+    {
+      "path": "electron/turn-prompt.ts",
+      "original_blob": "2a57830b42379d9bbcd20e08123a7caf36b6f7a8",
+      "candidate_blob": "ae23a8ddfee361355458346c067e8492b62bccd4"
+    },
+    {
+      "path": "ios-native/Alma/Info.plist",
+      "original_blob": "3014199f92186c726756ab119de7529f147efdf7",
+      "candidate_blob": "20bdc884ddb2b5d18f8385b8efe03d284495fbe1"
+    },
+    {
+      "path": "ios-native/project.yml",
+      "original_blob": "5c3c72f629140ee576c0be9dceb1d3a5a2555d3d",
+      "candidate_blob": "1397aa17674db2a3faf93fec5fbc53de79e7aa14"
+    },
+    {
+      "path": "scripts/build-server-package.ts",
+      "original_blob": "40484431657753da9a03d32cf76461cc5d27a71e",
+      "candidate_blob": "ea9dc27550eeff00ed3f4cd4d778f71ee8c4b985"
+    },
+    {
+      "path": "server-go/cmd/alma-server/main.go",
+      "original_blob": "54837e7a5cb3951560027acb8039134b95787ce3",
+      "candidate_blob": "7826f356cbaf2124896722a2f9bbbb6a03345562"
+    },
+    {
+      "path": "server-go/internal/bots/orchestrator.go",
+      "original_blob": "101358e2a973090745720d7f7e70940dce13f76b",
+      "candidate_blob": "4748988b4b2cf73172f9ae8e6c8dffca8f8280c3"
+    },
+    {
+      "path": "server-go/internal/bots/room_lanes.go",
+      "original_blob": "9c7eb28a880881f4fabe2c57d832ed81ef9c4790",
+      "candidate_blob": "1b2a4a35c1900391685945d33ad43579948045b6"
+    },
+    {
+      "path": "server-go/internal/mobilerelay/relaysync.go",
+      "original_blob": "7e513ad4b79607b5c0929ac270c43bd4ade23796",
+      "candidate_blob": "37c039e1808be75ec2ca2d95824baccf4922d5bc"
+    },
+    {
+      "path": "server-go/internal/mobilerelay/runtime.go",
+      "original_blob": "a9ff95e3ae4695ed2633e6f579251e9152eee39d",
+      "candidate_blob": "cc8cb7c73a562c2734b2ee453e3f582a50ed2a26"
+    },
+    {
+      "path": "server-go/internal/secrets/daemon_key.go",
+      "original_blob": "c2693323b38fa967447a1fe699ffdf2ee4cc562a",
+      "candidate_blob": "81a503fce74b9918a8653119e6158042d2474ebc"
+    },
+    {
+      "path": "server-go/internal/server/bots.go",
+      "original_blob": "7d11270cef9f1d1c21836333948c0f1dbcf514fe",
+      "candidate_blob": "f4ae1b2ff322e7ca4b9e0177b86f81f0152ffb43"
+    },
+    {
+      "path": "server-go/internal/server/g182_selfupdate.go",
+      "original_blob": "5b52b0f8931a4f13fd9f71610816ddda7105785e",
+      "candidate_blob": "bf8b429ff9bd7a68c002f57d9b4154b4f7500353"
+    },
+    {
+      "path": "server-go/internal/server/g283_teamhost.go",
+      "original_blob": "ac3fead36161a6244ff0ea3b7912e87bed98ea32",
+      "candidate_blob": "001781bbb22f8de9d14a59855dcfb8ff00d4eedb"
+    },
+    {
+      "path": "server-go/internal/server/relay.go",
+      "original_blob": "b9a3a9038dfa696c338563d912f5e1e6d2cb6682",
+      "candidate_blob": "012ac0aa8623424a05fa74f5c3972785780b4323"
+    },
+    {
+      "path": "server-go/internal/store/store.go",
+      "original_blob": "b205414feedd1fd960bbd69f9417022f6c8c3a91",
+      "candidate_blob": "9a5320c050567b6480f9907016eda900e812ea62"
+    },
+    {
+      "path": "server-go/internal/turnprompt/texts.go",
+      "original_blob": "48326450352258a5045b5fda1050217f3b9f8585",
+      "candidate_blob": "bc575f112d2ec533cab42ea93c236f8358a404f0"
+    },
+    {
+      "path": "server-go/internal/turnprompt/turnprompt.go",
+      "original_blob": "a4494922e522ee656d15a5cb6fc5a3b5b004a5ef",
+      "candidate_blob": "8bdf4128a1164325305bf1486d527d5fb727910d"
+    },
+    {
+      "path": "server-go/internal/turnprompt/turnprompt_test.go",
+      "original_blob": "537cd3049b46feb905e08c7f0da7ef642fefd44d",
+      "candidate_blob": "01a42716a23c15bd8e46b002b06a26ecf5a4a8ba"
+    },
+    {
+      "path": "shared/locales/en.json",
+      "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
+      "candidate_blob": "29889042565aee77f3bb93009e9db224b9744380"
+    },
+    {
+      "path": "shared/locales/ko.json",
+      "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
+      "candidate_blob": "4d6ce42f7d9035a930dcc702c837f5f09b605422"
+    }
+  ],
+  "omitted_cleared_paths": [],
+  "held_original_paths": 2809,
+  "path_manifest_parts": [
+    {
+      "path": "_root-00.jsonl",
+      "count": 15,
+      "sha256": "bb4921e43a0fabd2a6adb5508772292beaf387ccd92fb754f35edd7730c518d6"
+    },
+    {
+      "path": "android-native-00.jsonl",
+      "count": 984,
+      "sha256": "af364df348914b57d74140770eae8412d7b819da3456fe218582f6b6148e889d"
+    },
+    {
+      "path": "bin-00.jsonl",
+      "count": 25,
+      "sha256": "13d5f3271c5bc83e6ee81bc2e46e139d6bcf5d4360dc9ab2da7e3a9b2bcfc6b9"
+    },
+    {
+      "path": "build-00.jsonl",
+      "count": 1,
+      "sha256": "5d17243da0df31e9948882b2ea21293c2fe47c54a0b6e0b6004f3d0952471429"
+    },
+    {
+      "path": "caltool-00.jsonl",
+      "count": 7,
+      "sha256": "250295ab44a504b5793ecec17954233909d285cb32f40ab1839389d6790e0580"
+    },
+    {
+      "path": "computer-use-00.jsonl",
+      "count": 48,
+      "sha256": "24d088f6d711f5d6d641440c9ae10076a2f1a3c31b68992f33e9c91c53eaaa3e"
+    },
+    {
+      "path": "desktop-native-00.jsonl",
+      "count": 1000,
+      "sha256": "1d31bfb8f56592701caedb1ac7176d8fe63e02cf4f612151eb12a9a0f234e34d"
+    },
+    {
+      "path": "desktop-native-01.jsonl",
+      "count": 1000,
+      "sha256": "47de60c88b15ac9e3b89c2ac8005c6cb8b197b86825e397a5a70711152f9c2c9"
+    },
+    {
+      "path": "desktop-native-02.jsonl",
+      "count": 1000,
+      "sha256": "daf6db5b3b7a9cbd9dbfa15c2e8407fd1cce811e318bd6bf1b008d0d2295781c"
+    },
+    {
+      "path": "desktop-native-03.jsonl",
+      "count": 1000,
+      "sha256": "7ca1f86ece02b5cb56c1bf2a26ec1f33f36bcf521a6896c1a4c3e8667215c72c"
+    },
+    {
+      "path": "desktop-native-04.jsonl",
+      "count": 651,
+      "sha256": "0971949a3b2e66c73d5c8b5a5d4d5390cd693d4296bd5b4a9506bdb082252ed8"
+    },
+    {
+      "path": "docker-00.jsonl",
+      "count": 2,
+      "sha256": "609fbf11220a22eff24290c0d8c844b4604f2ec5b8d3b2e25cfffd445c56a5b0"
+    },
+    {
+      "path": "docs-00.jsonl",
+      "count": 12,
+      "sha256": "af57c3c4e11fbf7d8c5eca31d7a5081dad3189220b1d98c4ab4fb1eb9cac5e8e"
+    },
+    {
+      "path": "electron-00.jsonl",
+      "count": 1000,
+      "sha256": "356e89e5685bb223b871ab21a3289f93f58cdeefd722501aad97d3543d9d0ba9"
+    },
+    {
+      "path": "electron-01.jsonl",
+      "count": 811,
+      "sha256": "1e9856c9bf55c2d122179940ea3af70007fefe5eabb0147d53953c52998dee12"
+    },
+    {
+      "path": "haptictool-00.jsonl",
+      "count": 4,
+      "sha256": "b9d0fb6e83de6d93eeaed108baa60e56d8b353d2658330b0b2c5cd3b7f858e75"
+    },
+    {
+      "path": "ios-native-00.jsonl",
+      "count": 1000,
+      "sha256": "8bd12ad76b84ca8404cd2da39fa9d60669efebba4a38554bbcc6f50ac85aebf2"
+    },
+    {
+      "path": "ios-native-01.jsonl",
+      "count": 36,
+      "sha256": "690a598478ed891e6a930e1a7e0a2e2661e144f1f71f6059efb7a786e9cec744"
+    },
+    {
+      "path": "native-00.jsonl",
+      "count": 2,
+      "sha256": "3eff230d3689083eea6637256cc12097e7fc4a8557b870106e592663cf23cf37"
+    },
+    {
+      "path": "relay-server-00.jsonl",
+      "count": 5,
+      "sha256": "00b0f511d58bc7721c2fe566a3b596affe4972e948e5e86c04a61fdd25d7c065"
+    },
+    {
+      "path": "scripts-00.jsonl",
+      "count": 47,
+      "sha256": "beef02741ec074da88f9f63847e59296cafa0b278a9a426f636df9f60838411c"
+    },
+    {
+      "path": "server-go-00.jsonl",
+      "count": 1000,
+      "sha256": "d56e0118184b02a9bf71b07924084831de2aaa12d05e3c7da3c17769bab7f96c"
+    },
+    {
+      "path": "server-go-01.jsonl",
+      "count": 1000,
+      "sha256": "87123ab37a0124fe6f2db630a232b9a8550e3b3af8e61c197fc41f42f0dd416b"
+    },
+    {
+      "path": "server-go-02.jsonl",
+      "count": 1000,
+      "sha256": "495defbeecd38b296b7bbecb8817d8bcf24b46462144defdb64b64a9b113a46f"
+    },
+    {
+      "path": "server-go-03.jsonl",
+      "count": 1000,
+      "sha256": "6c31f43e21f6b736ae6094a127aa94e21c42629d3e503b360d8de60c150d88e2"
+    },
+    {
+      "path": "server-go-04.jsonl",
+      "count": 750,
+      "sha256": "9a986f0a8112784b06d4485189705e71dd5b0a54a539716e386d4bb070790fe3"
+    },
+    {
+      "path": "share-server-00.jsonl",
+      "count": 7,
+      "sha256": "c86bfe0a2e07fc2915e3faaad30e4255190ec0018d15487872b696adb2bed122"
+    },
+    {
+      "path": "shared-00.jsonl",
+      "count": 73,
+      "sha256": "caa491f19876b0779d9e7ce137686c7bd3b0b9faca611babe1f303977b7bd035"
+    },
+    {
+      "path": "simtool-00.jsonl",
+      "count": 3,
+      "sha256": "eed54dc21e9ec56274d6bac5452ccdd8f46ed3b972f8765c5517febe6b91cd58"
+    },
+    {
+      "path": "status-00.jsonl",
+      "count": 10,
+      "sha256": "55a8849bb2b2d4aefd31bcc465043c4b0f0395c1de58c97ea2b04cbcccb6ccaa"
+    },
+    {
+      "path": "website-00.jsonl",
+      "count": 114,
+      "sha256": "be227f9b5a5fe8cbd1954ae27e04ff38bc041f007a3fc76e21b68abf55a46d74"
+    }
+  ],
+  "notes": "Initial source migration; original held material not copied. New code/assets and non-audio data supplement separately tracked. Actual build and run scope must be reported separately.",
+  "supplements": [
+    {
+      "receipt": "docs/non-audio-supplement.json",
+      "original_paths": 3,
+      "scope": "Verified non-media compile data with separate license notices"
+    },
+    {
+      "receipt": "docs/lucide-supplement.json",
+      "original_paths": 73,
+      "scope": "Verified primitive Lucide generic icon Go source with ISC/Feather MIT notices"
+    }
+  ]
+}

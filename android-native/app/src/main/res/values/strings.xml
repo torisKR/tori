@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_voice_chat">Start Voice Chat</string>
+    <string name="shortcut_new_chat">New Chat</string>
+    <string name="widget_quick_chat_name">Quick Chat</string>
+    <string name="widget_quick_chat_description">Jump straight into a new chat, Tori, voice chat, or Agents.</string>
+    <string name="widget_brand">Tori</string>
+    <string name="widget_ask_placeholder">Ask Tori anything…</string>
+    <string name="widget_action_new_chat">New Chat</string>
+    <string name="widget_action_alma">Tori</string>
+    <string name="widget_action_voice">Voice</string>
+    <string name="widget_action_agents">Agents</string>
+</resources>

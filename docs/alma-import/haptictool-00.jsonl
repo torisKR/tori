@@ -1,0 +1,4 @@
+{"path":"haptictool/HapticTool.app/Contents/Info.plist","sha":"8fa9c50179ad76b0496b8b18a2851f686fca5f1d","size":619,"mode":"100644"}
+{"path":"haptictool/Info.plist","sha":"8fa9c50179ad76b0496b8b18a2851f686fca5f1d","size":619,"mode":"100644"}
+{"path":"haptictool/build.sh","sha":"9a36dfcb0ea7b739dd84d58598c9613eb40e1493","size":1363,"mode":"100755"}
+{"path":"haptictool/src/main.swift","sha":"4e01d6c1cd7e08bdb9d64bb3e6882cd630c35f45","size":7341,"mode":"100644"}

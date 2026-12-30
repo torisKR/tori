@@ -3,3 +3,75 @@ __pycache__/
 /dist/
 /tori-demo
 /tori-demo.exe
+
+# Upstream source layout ignore rules
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+release
+dist
+dist-electron
+out
+*.local
+*.local.json
+.envrc
+.env
+.env.local
+.env.*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+.beads/
+
+# Postmortem check artifacts
+.postmortem-issues.json
+claude-output.log
+
+# Vendor binaries (downloaded during build)
+vendor/
+
+# CalTool compiled binary (built via pnpm build:caltool)
+caltool/CalTool.app/Contents/MacOS/
+
+# HapticTool compiled binary (built via pnpm build:haptictool)
+haptictool/HapticTool.app/Contents/MacOS/
+simtool/SimTool.app/
+
+# VitePress
+**/.vitepress/dist
+**/.vitepress/cache
+website/docs/
+website/zh/
+docs-publish/
+.alma-snapshots
+.worktrees/
+
+# Python bytecode (eval harness scripts)
+__pycache__/
+*.py[cod]
+
+# Build artifacts
+bin/tui.mjs
+bin/server.mjs
+bin/*.worker.js
+bin/alma-computer-use-mcp.mjs
+.verify-shots/
+
+# TypeScript incremental build info
+*.tsbuildinfo
