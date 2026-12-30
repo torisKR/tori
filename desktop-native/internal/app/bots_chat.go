@@ -61,6 +61,13 @@ func (a *App) botTypingBanner(c *ui.Context, p *theme.Palette, ts *threadState) 
 	// of their own, and a server from before postmortem 539 leaves the room
 	// out of generating_snapshot.
 	room := a.botRoomFor(ts.id)
+	// Waiting is not thinking. Show the queue even if nobody has a
+	// thinking slot yet, without an extra spinner, clock or polling.
+	if label := a.botRoomQueueLabel(room); label != "" {
+		ui.Text(c.Key("bot-queued-"+ts.id), label).AlignSelf(ui.Start).
+			Margin(0, 0, 4, 0).FontSize(textXs).LineHeight(lhXs).TextColor(p.MutedForeground).
+			MaxLines(2).Ellipsis("…").Unselectable()
+	}
 	if room == nil && !a.generating[ts.id] {
 		return
 	}
@@ -93,6 +100,44 @@ func (a *App) botTypingBanner(c *ui.Context, p *theme.Palette, ts *threadState) 
 		botSpeakingClock(c, p, ts.id)
 		p3ClockSpinner(c)
 	})
+}
+
+// botRoomQueueLabel names known, enabled members waiting for admission.
+// Runtime snapshots are live state, not FIFO positions or progress. Never
+// show an already thinking member as waiting if an older read overlaps it.
+func (a *App) botRoomQueueLabel(room *api.BotRoom) string {
+	if room == nil || room.Paused {
+		return ""
+	}
+	// Unlike the thinking overlay, waiting is shown only from the last
+	// successful room read. Parallel events can arrive out of order;
+	// room_state_changed already coalesces authoritative room rereads.
+	ids := room.Runtime.QueuedBotIDs
+	if len(ids) == 0 {
+		return ""
+	}
+	seen := map[string]bool{}
+	for _, id := range a.botRoomThinking(room) {
+		seen[id] = true
+	}
+	names := make([]string, 0, min(len(ids), len(room.Members)))
+	for _, id := range ids {
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		for _, member := range room.Members {
+			if member.BotID == id && member.Enabled && member.Name != "" {
+				names = append(names, member.Name)
+				break
+			}
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	// Generic agent queue status, already translated in the crew catalogs.
+	return fmt.Sprintf("%s (%d): %s", i18n.T("chat.crew.queued", "Queued"), len(names), strings.Join(names, ", "))
 }
 
 // botThinkingLine is who is thinking, as a group chat says who is typing.

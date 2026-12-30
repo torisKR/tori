@@ -38,6 +38,24 @@ func (s roomSem) acquire(ctx context.Context) error {
 	}
 }
 
+// tryAcquire does not register or wait for a permit. Its cancellation
+// contract is the same as acquire; a canceled acquire owns no token.
+func (s roomSem) tryAcquire(ctx context.Context) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	select {
+	case s <- struct{}{}:
+		if err := ctx.Err(); err != nil {
+			s.release()
+			return false, err
+		}
+		return true, nil
+	default:
+		return false, nil
+	}
+}
+
 func (s roomSem) release() { <-s }
 
 // RoomProfile selects immutable concurrent room-work limits. These are

@@ -1,5 +1,10 @@
 # Tori room admission: scope and provenance
 
+Historical evidence from the initial standalone phase follows. The actual
+Alma-derived server has since been imported and compiled; see the current
+[queue semantics and synthetic measurements](ROOM-QUEUE.md) for the later
+integration and its limitations.
+
 Upstream: [Alma, exact commit 4d1aee9d12f1e716472a132b5aed1176fd628243](https://github.com/yetone/alma/tree/4d1aee9d12f1e716472a132b5aed1176fd628243). The native Go backend already orchestrates rooms with per-bot hidden lane threads, debounced wakes, coalesced pending work, triage, a shared model-call pacer, cancellation, lane rotation, and fixed semaphore pools. Tori's first change is explicit immutable admission profiles instead of another bot engine.
 
 ## Files

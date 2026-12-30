@@ -35,7 +35,8 @@ development source snapshot, not an installable release.** The Go backend and na
 | focus | 1 | 1 |
 
 These are independent logical room work slots. They do not cap OS process
-count, CPU percentage or RSS. Tori's initial actual backend integration
+count, CPU percentage or RSS. The actual room queue defers hidden lane
+allocation until admission; see [queue semantics and synthetic measurements](docs/ROOM-QUEUE.md). Tori's initial actual backend integration
 uses `TORI_BOT_PROFILE` at startup; no live resizing. The isolated Tori desktop preview selects eco by default when no explicit profile is configured; the backend core retains balanced for an unset profile. No real model or
 provider call is needed for the synthetic tests. The original mention
 parser's output is a lexical plan, never authorization to execute work.

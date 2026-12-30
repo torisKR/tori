@@ -24,6 +24,15 @@ data or provider credentials. Do not test any live external service by default.
 The separate standalone Tori demo and admission tests are the actual verified
 offline entrypoint until the full application build and runtime are tested.
 
+**Do not launch the actual native app, backend or inherited self-test against
+a real user home.** Static review found inherited startup paths that can read
+and migrate old `~/.config/alma` data, execute old hooks, access the OS
+credential store, and prewarm external model catalogs. Arbitrary data-dir
+overrides and symlink paths are not fully isolated. A new canonical synthetic
+data root plus environment, process, IPC and network isolation must be proven
+before executing the actual app. Merely setting the preview marker is not a
+sufficient sandbox.
+
 Next gates: review all remaining inherited app/server endpoints, plugin
 installers/providers, notification and platform push integrations, process and
 daemon ownership, OS credentials, runtime asset downloads, file paths/symlinks,
