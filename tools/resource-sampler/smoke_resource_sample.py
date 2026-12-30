@@ -53,6 +53,10 @@ if __name__=='__main__':
         raise SystemExit('Linux required')
     idle=run('idle',0,'within_observed_budget','--max-descendants','0','--max-cpu-percent','5','--max-rss-mib','64')
     assert idle['observed_peak_descendants']==0 and idle['duration_seconds'] >= 2
+    rss=run('idle',1,'budget_exceeded','--max-rss-mib','0')
+    assert rss['violations']==['rss'] and rss['observed_peak_descendants']==0
+    assert 0 < rss['observed_first_summed_rss_bytes'] <= rss['observed_peak_summed_rss_bytes']
+    assert 0 < rss['observed_last_summed_rss_bytes'] <= rss['observed_peak_summed_rss_bytes']
     busy=run('busy',1,'budget_exceeded','--max-cpu-percent','0')
     assert 'cpu' in busy['violations']
     child=run('child',1,'budget_exceeded','--max-descendants','0')
