@@ -1,0 +1,162 @@
+{
+  "upstream_commit": "4d1aee9d12f1e716472a132b5aed1176fd628243",
+  "reviewed_base": "1890f7bce11030fb59e3fd58708b7a458b848c8e",
+  "held_count": 2809,
+  "held_manifest_parts": [
+    {
+      "path": "held-00.jsonl",
+      "count": 500,
+      "sha256": "640004b1fe796aca9e96a2a9972ad86e41ffd95a5999db966968b100da0abe57",
+      "git_blob": "2e4540500e7b2c5b331ccc8380a916798966f349"
+    },
+    {
+      "path": "held-01.jsonl",
+      "count": 500,
+      "sha256": "f1e1cde65efe079cad0bd68c1c380231506d5751b05c8003cb868a318d2b4ed5",
+      "git_blob": "419323d999a872a51c0e37b50dfa204a442c3542"
+    },
+    {
+      "path": "held-02.jsonl",
+      "count": 500,
+      "sha256": "9c150b3a5690970c09bd2a7db56987fa34790c4d60d2cf45cb4fb59bbe908a0d",
+      "git_blob": "f6f911a44c88177c446ac80797394d5569af6fed"
+    },
+    {
+      "path": "held-03.jsonl",
+      "count": 500,
+      "sha256": "1eeec596a431f234d213929a2a52373e0a0f6cfb607952c08c29d6d4656c0d89",
+      "git_blob": "b299055664582e670804002b102576f6dd5087d2"
+    },
+    {
+      "path": "held-04.jsonl",
+      "count": 500,
+      "sha256": "12714c6d5ce5b812ff2363c82a1ff530a20ee29d3616d7b7a27f177e1b2a74e9",
+      "git_blob": "bcd86dea918dc9a06a58712e346439d8b90ce7b8"
+    },
+    {
+      "path": "held-05.jsonl",
+      "count": 309,
+      "sha256": "cfa67090fafba7ba59ea9cb0fbfbcd6b9c7f6a8592ea3de167d890fb246b489f",
+      "git_blob": "fb4e877cbdab2f4b860f0a9d1bebc46b2f7005ba"
+    }
+  ],
+  "supplement_receipts": [
+    {
+      "path": "docs/non-audio-supplement.json",
+      "git_blob": "af48af1fbadc3bf8a13a438b6051905e0579f75e",
+      "count": 3
+    },
+    {
+      "path": "docs/lucide-supplement.json",
+      "git_blob": "82fd50193316fcc5f5a57b7e14288519ccec4c4f",
+      "count": 73
+    }
+  ],
+  "replacement_exceptions": [
+    {
+      "path": "desktop-native/internal/app/hds_assets/agy.png",
+      "original_blob": "049b7168b26b7569f12cd196e4865b77b5f0fa6a",
+      "replacement_blob": "7e89c2e581661dcd5cf32e8ab67bf96add394796",
+      "mode": "100644",
+      "size": 5324
+    },
+    {
+      "path": "desktop-native/internal/app/hds_assets/alma-icon.png",
+      "original_blob": "82f5d87cb7b00f7285dc6104940ecf68b490c067",
+      "replacement_blob": "6b5310700a354784d28d7bbe66a0133abd17455d",
+      "mode": "100644",
+      "size": 9152
+    },
+    {
+      "path": "desktop-native/internal/app/hds_assets/codex-mask.png",
+      "original_blob": "0c91d0409664b2a83e559bfebf6408b4bd8dc5e8",
+      "replacement_blob": "045f0ee4a83b2558e2323b6d6dbd8f694f84ab4a",
+      "mode": "100644",
+      "size": 5305
+    },
+    {
+      "path": "desktop-native/internal/app/hds_assets/codex.png",
+      "original_blob": "d2a681087cfb78a5a4c93ddd1392826d8714691d",
+      "replacement_blob": "1d8e1d2a6efc68e8cc5e5ade1690648ab7dd5296",
+      "mode": "100644",
+      "size": 5390
+    },
+    {
+      "path": "desktop-native/internal/app/hds_assets/herdr-icon.png",
+      "original_blob": "a3b75ee4d367ab615bdffd15c7362b244a4fa15d",
+      "replacement_blob": "7f39c91f8a66ed4995a43fcb98df1b88638943a1",
+      "mode": "100644",
+      "size": 5286
+    },
+    {
+      "path": "desktop-native/internal/app/menus_assets/alma-alt1.png",
+      "original_blob": "9c5e63155c30afae1256503c89f7f7bc2f3ff5c0",
+      "replacement_blob": "beff1ff9a1356ad38be16ea5b7bf36353a792abe",
+      "mode": "100644",
+      "size": 9550
+    },
+    {
+      "path": "desktop-native/internal/app/menus_assets/alma.png",
+      "original_blob": "82f5d87cb7b00f7285dc6104940ecf68b490c067",
+      "replacement_blob": "6b5310700a354784d28d7bbe66a0133abd17455d",
+      "mode": "100644",
+      "size": 9152
+    },
+    {
+      "path": "desktop-native/internal/app/menus_assets/almaTray@2x.png",
+      "original_blob": "c9a128a80efcb25f771aa2760e03a81d2fba9481",
+      "replacement_blob": "3e9d1b0bed7dadcc08287904310d7f5870b0ad5c",
+      "mode": "100644",
+      "size": 1180
+    },
+    {
+      "path": "desktop-native/internal/app/menus_assets/almaTrayTemplate@2x.png",
+      "original_blob": "f0b4e7129d2cda94a7e175a44f34f37d4d5a4184",
+      "replacement_blob": "56c48f702813e3c6777d5748c8ebd356e7b4a177",
+      "mode": "100644",
+      "size": 612
+    },
+    {
+      "path": "desktop-native/internal/app/menus_assets/almaTrayTemplateDark@2x.png",
+      "original_blob": "cdd6b6e2c9792b44c0b2a216fa4b056d9f3b2d0b",
+      "replacement_blob": "be1bd724e18be28eadb58c2749496a55d442ca1a",
+      "mode": "100644",
+      "size": 729
+    },
+    {
+      "path": "desktop-native/internal/fileicon/icons_gen.go",
+      "original_blob": "8e2cb889f28ef40ace2da6f2ab4727b0303f036b",
+      "replacement_blob": "27e8f8c48503416b5c632801b569e37437c5c46f",
+      "mode": "100644",
+      "size": 2869
+    },
+    {
+      "path": "desktop-native/internal/theme/assets/alma-icon.png",
+      "original_blob": "82f5d87cb7b00f7285dc6104940ecf68b490c067",
+      "replacement_blob": "53d9e3f55124b9058c272c4e26cd89b53b2c6af9",
+      "mode": "100644",
+      "size": 17740
+    },
+    {
+      "path": "desktop-native/internal/theme/assets/appicon-alt1.png",
+      "original_blob": "9c5e63155c30afae1256503c89f7f7bc2f3ff5c0",
+      "replacement_blob": "1bcd6f7a6e49cdc6bf06b2aa49ef7c178019343c",
+      "mode": "100644",
+      "size": 18522
+    },
+    {
+      "path": "desktop-native/internal/theme/assets/appicon-default.png",
+      "original_blob": "82f5d87cb7b00f7285dc6104940ecf68b490c067",
+      "replacement_blob": "53d9e3f55124b9058c272c4e26cd89b53b2c6af9",
+      "mode": "100644",
+      "size": 17740
+    },
+    {
+      "path": "desktop-native/internal/theme/assets/openclaw.png",
+      "original_blob": "00a76e589c6a42199919c8645c2883254fbd2254",
+      "replacement_blob": "7f39c91f8a66ed4995a43fcb98df1b88638943a1",
+      "mode": "100644",
+      "size": 5286
+    }
+  ]
+}
