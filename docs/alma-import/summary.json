@@ -315,7 +315,7 @@
     {
       "path": "desktop-native/internal/i18n/locales/ja.json",
       "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
-      "candidate_blob": "1d80e05116725073692c4ebe1e034cf2f4d4ec86"
+      "candidate_blob": "bbbed82afd3cf70419e53e7731e050705f3184de"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ru.json",
@@ -335,7 +335,7 @@
     {
       "path": "desktop-native/internal/i18n/locales/zh.json",
       "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
-      "candidate_blob": "38377ef5c46c590c90fad2037c5302a177f26e6e"
+      "candidate_blob": "6a045db198c91cabe3fb937d64ee9dac812bcba4"
     },
     {
       "path": "desktop-native/internal/i18n/locales/zh-TW.json",
@@ -540,7 +540,7 @@
     {
       "path": "shared/locales/ja.json",
       "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
-      "candidate_blob": "1d80e05116725073692c4ebe1e034cf2f4d4ec86"
+      "candidate_blob": "bbbed82afd3cf70419e53e7731e050705f3184de"
     },
     {
       "path": "shared/locales/ru.json",
@@ -560,7 +560,7 @@
     {
       "path": "shared/locales/zh.json",
       "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
-      "candidate_blob": "38377ef5c46c590c90fad2037c5302a177f26e6e"
+      "candidate_blob": "6a045db198c91cabe3fb937d64ee9dac812bcba4"
     },
     {
       "path": "shared/locales/zh-TW.json",
