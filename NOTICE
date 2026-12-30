@@ -1,0 +1,14 @@
+Tori is an independent project derived in part from Alma by yetone, not an
+official Alma product or an assertion of endorsement.
+
+Upstream: https://github.com/yetone/alma
+Pinned source: 4d1aee9d12f1e716472a132b5aed1176fd628243
+Original copyright: Copyright (c) 2025-2026 yetone
+Original license: MIT. LICENSE is preserved byte-for-byte.
+
+The exact selected original files and excerpts, source and output hashes, and
+reconstruction command are in docs/UPSTREAM-IMPORT.json and
+docs/UPSTREAM-IMPORT.md. The original mention parser and excerpts retain the
+original copyright notice. Tori-specific reduced profile, bounded planning
+entry point, new tests and import verifier are MIT-licensed project additions.
+Do not apply the root MIT notice to any future separately licensed assets.
