@@ -55,6 +55,8 @@ jobs:
           PY
       - name: Verify reviewed Alma application source inventory
         run: python tools/verify_alma_app_import.py
+      - name: Held import report synthetic tests
+        run: python -m unittest discover -s tools -p test_report_held_import.py -v
       - name: Linux resource sampler synthetic tests
         working-directory: tools/resource-sampler
         run: |

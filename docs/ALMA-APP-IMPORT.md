@@ -52,6 +52,8 @@ The source baseline is supplemented by three specifically reviewed [non-audio bu
 
 The retained generated theme data also has [additional NvChad/Base16 provenance and notices](theme-licenses/NOTICE.md). The historical converter input and individual theme grants are not yet fully verified; this notice does not clear every palette. Keep affected theme data out of a distribution release until separately reviewed or replaced with original palettes.
 
+The optional [held import metadata report](ALMA-HELD-IMPORT-REPORT.md) flags reintroduced known held Git blobs or paths for review without reading their payloads or changing CI. It is not a rights clearance or a merge gate.
+
 ## Verified compilation of the source preview
 
 The actual Go backend compiled on Linux/amd64 with Go 1.26.0. The actual MyGo desktop frontend compiled on Linux/amd64, CGO disabled, with Go 1.27.3. The scoped backend room regressions passed, as did the original preview profile helper tests. Neither executable was launched; Node bundling, GUI rendering, packaged releases, Mac/Windows/mobile builds and actual performance measurement remain unverified.
