@@ -124,6 +124,24 @@ jobs:
         run: |
           go mod download
           go mod verify
+      - name: Test desktop locale catalogs and resource labels offline
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          for lang in en ja zh zh-TW ru ko vi tr; do
+            shared="../shared/locales/$lang.json"
+            native="internal/i18n/locales/$lang.json"
+            if ! test -f "$shared" || ! test -s "$shared" || ! test -f "$native" || ! test -s "$native"; then
+              printf 'Missing or empty locale catalog: %s\n' "$lang" >&2
+              exit 1
+            fi
+            if ! cmp -s "$shared" "$native"; then
+              printf 'Locale catalogs differ or cannot be read: %s\n' "$lang" >&2
+              exit 1
+            fi
+          done
+          go test -mod=readonly -count=1 -v ./internal/i18n
       - name: Test preview profile defaults without launching app
         working-directory: desktop-native/internal/sidecar
         env:

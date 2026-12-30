@@ -7631,6 +7631,7 @@
         "saveImageFailed": "이미지를 저장하지 못했어요"
     },
     "mz": {
+        "outputsSources": "결과물 및 출처",
         "showMore": "{{count}}개 더 보기",
         "usedSources": "출처 {{count}}개 사용"
     },

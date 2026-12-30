@@ -7533,6 +7533,7 @@
         "saveImageFailed": "儲存圖片失敗"
     },
     "mz": {
+        "outputsSources": "產出與來源",
         "showMore": "再顯示 {{count}} 個",
         "usedSources": "引用了 {{count}} 個來源"
     },

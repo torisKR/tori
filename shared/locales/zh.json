@@ -7596,6 +7596,7 @@
         "saveImageFailed": "保存图片失败"
     },
     "mz": {
+        "outputsSources": "产出与来源",
         "showMore": "再显示 {{count}} 个",
         "usedSources": "引用了 {{count}} 个来源"
     },
