@@ -53,8 +53,84 @@ jobs:
               assert len(data)==item['bytes']
               assert hashlib.sha256(data).hexdigest()==item['sha256']
           PY
+      - name: Verify reviewed Alma application source inventory
+        run: python tools/verify_alma_app_import.py
       - name: Linux resource sampler synthetic tests
         working-directory: tools/resource-sampler
         run: |
           python -m unittest -v test_resource_sample.py
           python smoke_resource_sample.py
+
+  actual-go-backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOTOOLCHAIN: local
+      GOMAXPROCS: '2'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact checked out commit
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.0'
+          cache: false
+      - name: Download and verify pinned Go modules
+        working-directory: server-go
+        run: |
+          go mod download
+          go mod verify
+      - name: Run actual backend room and preview-policy tests
+        working-directory: server-go
+        env:
+          GOPROXY: off
+        run: |
+          go test -buildvcs=false -mod=readonly -p 2 ./internal/bots -run '^Test(RoomSemCanceledBeforeAcquire|RoomProfiles|InvalidRoomProfilesReject|SharedRoomAdmissionBoundsEveryWorker|RoomAdmissionCanceledWaiterDoesNotStealSlot|RoomAdmissionPoolsIndependentAndReleaseIdempotent|RoomWakesEveryMemberAtOnce|RoomStopStopsEveryLane|RoomStopTakesAFiredWakeAway|RoomProfileConstructorPreservesDefaultAndRejectsInvalid|RoomEcoProfileSharesThinkingCapAcrossActualRoomWakes|RoomFocusStopCancelsQueuedRoomWhileAnotherHoldsSlot)$' -count=1
+          go test -buildvcs=false -mod=readonly -p 2 ./internal/toripreview ./internal/turnprompt ./internal/xmas -run '^Test(LocalOnlyDisabledRoutes|LocalPreviewHealthAndAllowed|ToriSeasonalMarkerDisabledForEverySurface|StripLegacyMarker)$' -count=1
+      - name: Build actual Go backend without running it
+        working-directory: server-go
+        env:
+          GOPROXY: off
+        run: go build -buildvcs=false -mod=readonly -p 2 -o "$RUNNER_TEMP/tori-backend" ./cmd/alma-server
+  native-linux-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GOTOOLCHAIN: local
+      GOMAXPROCS: '2'
+      GOOS: linux
+      GOARCH: amd64
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact checked out commit
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Download and verify pinned desktop Go modules
+        working-directory: desktop-native
+        run: |
+          go mod download
+          go mod verify
+      - name: Test preview profile defaults without launching app
+        working-directory: desktop-native/internal/sidecar
+        env:
+          GOPROXY: off
+        run: go test tori_bot_profile.go tori_bot_profile_test.go -count=1
+      - name: Compile native Linux desktop without launching or packaging
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: go build -mod=readonly -buildvcs=false -p 2 -trimpath -o "$RUNNER_TEMP/tori-native-linux" .

@@ -1,0 +1,578 @@
+/* What only the Android app says. Keys are the English text; %@ stands for
+   an interpolated value. The rest comes from iOS (zh-Hans.strings). */
+
+/* Settings */
+"Language" = "语言";
+"Check for updates" = "检查更新";
+"Download %@" = "下载 %@";
+"Turn on in Android Settings" = "在 Android 设置中开启";
+"Up to date" = "已是最新版本";
+"Update to %@" = "更新到 %@";
+"Alma %@ is available" = "Alma %@ 可以更新了";
+"Alma %@ is ready · Restart" = "Alma %@ 已就绪 · 重启";
+"Alma updated to %@" = "Alma 已更新到 %@";
+"Couldn't open the installer. Download the update instead." = "无法打开安装程序，请改为下载更新。";
+"Switch between your devices in Settings." = "可在设置中切换设备。";
+
+/* Voice */
+"Hold to talk" = "按住说话";
+"Release to cancel" = "松开取消";
+"Release to edit" = "松开编辑";
+"Release to send" = "松开发送";
+"Play voice message" = "播放语音消息";
+"Pause voice message" = "暂停语音消息";
+"Your phone's own recognizer, in its language. Nothing to set up." = "使用手机自带的识别器和它的语言，无需设置。";
+"Frees %@. Voice input switches back to System until you download it again." = "释放 %@。重新下载前，语音输入会改回系统识别。";
+"No speech recognizer on this phone. SenseVoice is downloading for Alma's engine." = "手机没有系统语音识别，正在为 Alma 下载 SenseVoice。";
+"No speech recognizer on this phone. Pick Alma in Settings → Voice Input." = "手机没有系统语音识别，请在 设置 → 语音输入 中选 Alma。";
+
+/* Personal */
+"Your computer is offline" = "你的电脑已离线";
+"1 routine." = "1 个例行任务。";
+"%@ routines." = "%@ 个例行任务。";
+"Alma tells you in the chat when one is done." = "完成后 Alma 会在对话里告诉你。";
+"Alma has a question" = "Alma 有个问题";
+"Alma has a question for you" = "Alma 有个问题想问你";
+"%@ days" = "%@ 天";
+"%@ hours" = "%@ 小时";
+"%@ min" = "%@ 分钟";
+
+/* Screen */
+"Alma's screen helper on the computer stopped. Try again to restart it." = "电脑上的 Alma 屏幕助手已停止，重试即可重启它。";
+"The computer took too long to send its screen." = "电脑发送屏幕画面超时。";
+"Mouse mode: switch to touch" = "鼠标模式：切换到触控";
+"Touch mode: switch to mouse" = "触控模式：切换到鼠标";
+"Remember on this phone" = "在这台手机上记住";
+"Controlling the entire screen" = "正在控制整个屏幕";
+"Controlling %@: %@" = "正在控制 %1$@：%2$@";
+"held for the next key" = "按住，等待下一个键";
+
+/* Agents */
+"ran 1 command" = "运行了 1 条命令";
+"edited 1 file" = "编辑了 1 个文件";
+"read 1 file" = "读取了 1 个文件";
+"ran 1 subagent" = "运行了 1 个子 Agent";
+"Agents at work" = "Agent 工作中";
+"%@ quit but didn't open again" = "%@ 已退出，但没有重新打开";
+
+/* Files an agent sent with `alma send` */
+"No longer on the computer" = "已不在电脑上";
+"Too large to open here" = "文件太大，无法在这里打开";
+
+/* Files */
+"No app on this phone opens this kind of document. Share it to one that can." = "这台手机上没有能打开这类文件的应用，请分享给能打开的应用。";
+"Show page" = "显示页面";
+"Untitled" = "无标题";
+"Reading" = "正在读取";
+"Globbing" = "正在匹配";
+"Searching" = "正在搜索";
+"Searching web" = "正在搜索网页";
+"Fetching" = "正在抓取";
+"Writing" = "正在写入";
+"Checking" = "正在查看";
+"Killing" = "正在终止";
+"Using skill" = "正在使用技能";
+"Updating" = "正在更新";
+
+/* Connection log export */
+"Export log" = "导出日志";
+"Export" = "导出";
+"Last hour" = "最近 1 小时";
+"Last 6 hours" = "最近 6 小时";
+"Last 24 hours" = "最近 24 小时";
+"Everything" = "全部";
+"Custom range…" = "自定义时间段…";
+"From" = "开始时间";
+"To" = "结束时间";
+"No matching chats" = "没有匹配的聊天";
+
+/* Boards */
+"Boards" = "看板";
+"Board Settings" = "看板设置";
+"New Board" = "新建看板";
+"No Boards" = "没有看板";
+"To do" = "待办";
+"Review" = "待验收";
+"%lld in progress" = "%lld 个进行中";
+"%lld to review" = "%lld 个待验收";
+"%lld to do" = "%lld 个待办";
+"%lld done" = "%lld 个完成";
+"No cards" = "没有卡片";
+"Nothing to do" = "没有待办";
+"Nothing in progress" = "没有进行中的卡片";
+"Nothing to review" = "没有待验收的卡片";
+"Nothing done yet" = "还没有完成的卡片";
+"Add Card" = "添加卡片";
+"New Card" = "新建卡片";
+"Needs you" = "需要你";
+"Waiting on you" = "等你处理";
+"Chat closed" = "对话已关闭";
+"Unknown" = "未知";
+"Open Chat" = "打开对话";
+"Last Reply" = "最后回复";
+"Send Back" = "退回";
+"Not yet: what's still missing?" = "还不行：还缺什么？";
+"Accept" = "验收";
+"Column" = "列";
+"Move to" = "移到";
+"Delete Card" = "删除卡片";
+"Delete this card?" = "删除这张卡片？";
+"Its chat stays open." = "它的对话会保留。";
+"What should the agent do?" = "要 Agent 做什么？";
+"Agent" = "Agent";
+"Default" = "默认";
+"Auto-run To do" = "自动运行待办";
+"At once" = "同时运行";
+"Personal agent follows" = "个人 Agent 跟进";
+"Store in project" = "存到项目里";
+"Delete Board" = "删除看板";
+"Delete this board?" = "删除这个看板？";
+"Its cards go too. Their chats stay open." = "卡片会一起删除，它们的对话会保留。";
+"Couldn't start the card" = "无法开始这张卡片";
+"Couldn't move the card" = "无法移动这张卡片";
+"Couldn't save the card" = "无法存储这张卡片";
+"Couldn't delete the card" = "无法删除这张卡片";
+"Couldn't load the board" = "无法加载看板";
+"Board context" = "看板上下文";
+"Sync from Agents" = "从 Agent 整理";
+"Couldn't sync from agents" = "无法从 Agent 整理";
+
+/* Agents → Archived: idle chats the computer closed, kept to open again */
+"Archive" = "归档";
+"1 hour" = "1 小时";
+"Reopen" = "重新打开";
+"Fewer" = "减少";
+"Couldn't load archived chats" = "无法加载已归档的对话";
+"Couldn't reopen the chat" = "无法重新打开对话";
+"Couldn't forget the chat" = "无法忘记对话";
+"Couldn't forget the chats" = "无法忘记这些对话";
+"Forget All" = "全部忘记";
+"Not everything was read, so some chats may be missing." = "没有全部读完，可能还有对话没找出来。";
+"Only names were searched. Update Alma on that computer to search what was said." = "只搜索了名称。要搜索对话内容，请先更新那台电脑上的 Alma。";
+"Only names were searched: the computer didn't answer." = "只搜索了名称：电脑没有响应。";
+"Forget %lld archived chats?" = "忘记这 %lld 个已归档的对话？";
+"Their sessions stay on the computer." = "它们的会话仍保留在电脑上。";
+"Couldn't archive the chat" = "无法归档对话";
+"Update Alma on your computer to archive chats." = "更新电脑上的 Alma 后才能归档对话。";
+"Lost touch with the computer." = "与电脑失去了联系。";
+
+/* Today's "Needs you" section: the boards' badge keeps "Needs you" = "需要你". */
+"Needs you (Today)" = "需要你处理";
+"Update Alma on your computer" = "请更新电脑上的 Alma";
+/* Today's head, its parts of the day, and a failed run said in the reader's words (same phrases as iOS's Localizable.strings). */
+"%lld waiting on you" = "%lld 件等你处理";
+"%lld done" = "%lld 条结果";
+"Late night" = "凌晨";
+"Morning" = "上午";
+"Afternoon" = "下午";
+"Evening" = "晚上";
+"Out of quota" = "额度用完了";
+"Rate limited" = "请求太频繁，被限流了";
+"Key rejected or expired" = "密钥无效或已过期";
+"Couldn't connect" = "网络连不上";
+"Service busy" = "服务繁忙";
+"Still failing after %lld retries" = "连续 %lld 次重试失败";
+"Didn't finish" = "没能完成";
+
+/* Recently Deleted: deleted chats kept on the computer for 30 days, to restore or delete for good (threads/RecentlyDeleted.kt). Same phrases as iOS's Localizable.strings. */
+"Recently Deleted" = "最近删除";
+"No Recently Deleted Chats" = "没有最近删除的对话";
+"Update Alma on the computer to keep deleted chats for 30 days." = "在电脑上更新 Alma 后，删除的对话会保留 30 天。";
+"Couldn't Load Recently Deleted" = "无法载入最近删除";
+"1 day left" = "剩余 1 天";
+"%lld days left" = "剩余 %lld 天";
+"Restore" = "恢复";
+"Delete Now" = "立即删除";
+"Delete Now?" = "立即删除？";
+"This chat will be deleted for good. This can't be undone." = "此对话将被永久删除，且无法撤销。";
+"Couldn't Restore the Chat" = "无法恢复对话";
+"Couldn't Delete the Chat" = "无法删除对话";
+
+/* ErrorText: the network failures iOS names in URLError's own words, which
+   the system translates there. And a cancelled coroutine's message, should
+   one still reach a screen past ErrorText. */
+"The request timed out." = "请求超时。";
+"A server with the specified hostname could not be found." = "未能找到使用指定主机名的服务器。";
+"Could not connect to the server." = "未能连接到服务器。";
+"An SSL error has occurred and a secure connection to the server cannot be made." = "发生了 SSL 错误，无法建立与该服务器的安全连接。";
+"The network connection was lost." = "网络连接已中断。";
+"Job was cancelled" = "连接中断，正在重连…";
+"StandaloneCoroutine was cancelled" = "连接中断，正在重连…";
+
+/* Settings → Live translation (chat/LiveTranslate.kt); iOS has the same keys. */
+"Translate from" = "源语言";
+"Translate into" = "目标语言";
+"Auto-detect" = "自动检测";
+"Source and target are the same language, so nothing is translated" = "源语言和目标语言相同，不会翻译";
+"Tool model" = "工具模型";
+"ACP agents can't run background tasks. Add an API provider to pick a tool model." = "ACP 智能体不能执行后台任务，请添加一个 API 提供商来选择工具模型。";
+"No model to translate with: set a tool model" = "没有可用的翻译模型：请先设置工具模型";
+"Quote" = "引用";
+"Add as Reference" = "添加为参考";
+"Add to Chat" = "加入对话";
+"Quote selection" = "引用选中内容";
+"Select a passage" = "选择一段文字";
+"Added to the message as a reference" = "已作为参考加入消息";
+
+/* Herdr: a permission prompt's card (agents/AgentPaneView.kt PromptCommand);
+   shared/locales herdr.prompt.command / showAll / showLess. */
+"Command" = "命令";
+"Show all %lld lines" = "展开全部（%lld 行）";
+"Show less" = "收起";
+
+/* Herdr: rewind a chat to before one of the user's messages
+   (agents/AgentRewind.kt), as iOS's AgentRewind.swift and the desktop's
+   herdr.rewind.* strings. */
+"Rewind" = "回退";
+"Rewinding…" = "正在回退…";
+"Rewind to here" = "回退到这里";
+"Restore code and conversation" = "恢复代码和对话";
+"Restore conversation" = "恢复对话";
+"Restore code" = "恢复代码";
+"Checking the code…" = "正在检查代码…";
+"The code hasn't changed since then." = "从那时起代码没有变化。";
+"%lld files go back (+%lld −%lld): %@" = "%1$lld 个文件将恢复 (+%2$lld −%3$lld)：%4$@";
+"This message can't be rewound to." = "无法回退到这条消息。";
+"This chat has nothing to rewind to yet." = "这个对话还没有可以回退的地方。";
+"Chats on another computer can't be rewound yet." = "暂时不能回退其他电脑上的对话。";
+"This chat's agent isn't running any more." = "这个对话的 Agent 已经不在运行了。";
+"Rewound the conversation and the code. Your message is back in the box." = "已回退对话和代码，你的消息已放回输入框。";
+"Rewound the conversation. Your message is back in the box." = "已回退对话，你的消息已放回输入框。";
+"The code is back as it was. %lld files changed." = "代码已恢复原样，%lld 个文件有变化。";
+"Update Alma on that computer to rewind its chats." = "请更新那台电脑上的 Alma，才能回退它的对话。";
+"The agent is working. Stop it, then rewind." = "Agent 正在工作，先停止它再回退。";
+"There's no snapshot of the code from then." = "没有那个时候的代码快照。";
+"That message isn't in the chat any more." = "这条消息已经不在对话里了。";
+"The message you were changing isn't in the chat any more. Send again to send this as a new message." = "你在改的那条消息已经不在对话里了。再点一次发送，就会作为新消息发出。";
+"This agent's chats can't be rewound." = "这个 Agent 的对话不能回退。";
+"This chat can't be rewound." = "这个对话不能回退。";
+"Couldn't reach the agent's terminal." = "连不上 Agent 的终端。";
+"Couldn't rewind." = "回退失败。";
+"Lost touch with the computer while rewinding. Check the chat." = "回退时和电脑断开了连接，请查看对话。";
+"Rewind the chat and its code to before a message" = "把对话和代码回退到某条消息之前";
+"Translate" = "翻译";
+"Hide translation" = "收起翻译";
+"Workspace Style" = "工作区样式";
+"Chips" = "标签";
+"Cards" = "卡片";
+"Deck" = "牌堆";
+"Tree" = "树状";
+"needs you" = "等你";
+"All Workspaces" = "全部工作区";
+"Selected" = "已选中";
+"Earlier Message" = "上一条消息";
+"Later Message" = "下一条消息";
+"Restless? Pop some bubbles" = "等得焦躁了吗？捏泡泡吧";
+"Restless? Split some firewood" = "等得焦躁了吗？劈劈柴吧";
+"Bubble Wrap" = "捏泡泡";
+"Firewood" = "劈柴";
+"Chocolate Chips" = "抠巧克力豆";
+"Restless? Pick some chocolate chips" = "等得焦躁了吗？抠抠巧克力吧";
+"Catch the Cat" = "抓小猫";
+"Restless? Catch the cat" = "等得焦躁了吗？抓只小猫吧";
+"by shapiro500" = "作者 shapiro500";
+"New Sheet" = "换一张";
+"%lld popped in all" = "累计 %lld 个";
+"Roll Up" = "卷起来";
+"Unroll" = "展开";
+"Turn the phone to wring it" = "转动手机来拧";
+"Wring" = "拧一下";
+"Keepsakes" = "珍藏";
+"Sheets kept: %lld" = "珍藏了 %lld 张";
+"Sheet %lld" = "第 %lld 张";
+"Sheet kept" = "收进珍藏了";
+"%@ is done" = "%@ 完成了";
+"%@ needs you" = "%@ 在等你回答";
+"Back to Chat" = "回到对话";
+
+/* herdr chat goal & loop (AgentGoal.kt) */
+"Goal" = "目标";
+"Loop" = "循环";
+"Goal met" = "目标已达成";
+"Goal failed" = "目标未达成";
+"Paused" = "已暂停";
+"Budget used up" = "预算已用完";
+"Usage limit" = "用量已达上限";
+"Blocked" = "受阻";
+"Met" = "已达成";
+"took %@" = "用时 %@";
+"1 check" = "检查 1 次";
+"%lld checks" = "检查 %lld 次";
+"Last check" = "最近一次检查";
+"Final check" = "最终检查";
+"1 earlier check" = "更早的 1 次检查";
+"%lld earlier checks" = "更早的 %lld 次检查";
+"%@ of %@ tokens" = "已用 %@ / %@ tokens";
+"%@ tokens" = "%@ tokens";
+"Clear goal" = "清除目标";
+"Stop loop" = "停止循环";
+"Self-paced" = "自定节奏";
+"next soon" = "即将运行";
+"next in %@" = "%@ 后运行";
+"since %@" = "%@ 起";
+"Since %@" = "%@ 起";
+"Set a goal…" = "设定目标…";
+"Start a loop…" = "开始循环…";
+"Goal or loop…" = "目标或循环…";
+"Goal or Loop" = "目标或循环";
+"Keep going until…" = "一直做下去，直到…";
+"What to run each time, e.g. /babysit-prs" = "每次要做的事，例如 /babysit-prs";
+"Sends" = "发送";
+"to Claude" = "给 Claude";
+"to Codex" = "给 Codex";
+
+/* Safe mode (LaunchGuard) */
+"Alma didn't finish opening the last two times, so it opened on the chat list without restoring the last page. Updating Alma usually fixes this." = "Alma 最近两次都没能正常打开，所以这次直接打开对话列表，没有恢复上次的页面。更新 Alma 通常可以解决。";
+"Share Crash Report" = "分享崩溃报告";
+
+/* The composer's tools row (Discord: Alex) */
+"Reasoning effort, %@" = "推理强度，%@";
+"Model, %@" = "模型，%@";
+"Context %lld% full" = "上下文已用 %lld%";
+"Context: %@ tokens" = "上下文：%@ tokens";
+"Context: %@ / %@ tokens (%lld%)" = "上下文：%1$@ / %2$@ tokens（%3$lld%）";
+
+/* More → Games */
+"Games" = "小游戏";
+
+/* Settings → Games hint (X: @Orz_C) */
+"Games hint" = "小游戏提示";
+
+/* More folders: a project or a herdr workspace spanning several folders */
+"More Folders…" = "更多文件夹…";
+"More folders" = "更多文件夹";
+"Folders…" = "文件夹…";
+"Add folder" = "添加文件夹";
+"Update Alma on your computer to give a project more folders." = "请在电脑上更新 Alma，才能给项目添加更多文件夹。";
+"Update Alma on that computer to give a workspace more folders." = "请在那台电脑上更新 Alma，才能给工作区添加更多文件夹。";
+"That computer isn't answering." = "那台电脑没有响应。";
+
+/* The terminal text size: the agent screen's menu and Settings → Terminal (X: @Orz_C). */
+"Smaller Text" = "更小字体";
+"Smaller text" = "更小字体";
+"Text Size · %lld pt" = "文字大小 · %lld pt";
+
+/* A new tab's page while its worktree is made (agents/AgentPendingTab.kt). */
+"Creating worktree…" = "正在创建 Worktree…";
+"From %@" = "基于 %@";
+"From the base branch" = "基于基础分支";
+"Couldn't create the worktree" = "无法创建 Worktree";
+"Try again" = "重试";
+"Open without worktree" = "不用 Worktree 打开";
+"New worktree chat" = "新建 Worktree 对话";
+"A fresh worktree from the base branch will be created when you send your first message." = "发送第一条消息时，将基于基础分支创建新的 Worktree。";
+"A fresh worktree from %@ will be created when you send your first message." = "发送第一条消息时，将基于 %@ 创建新的 Worktree。";
+"Opening chat…" = "正在打开对话…";
+"Starting %@…" = "正在启动 %@…";
+"Sending message…" = "正在发送消息…";
+"Checking repository %@" = "正在检查仓库 %@";
+"Pulling the latest from %@" = "正在从 %@ 拉取最新代码";
+"Starting from %@" = "基于 %@";
+"Creating folder %@" = "正在创建目录 %@";
+"Checking out branch %@" = "正在检出分支 %@";
+"Opening the tab" = "正在打开标签页";
+"Starting %@" = "正在启动 %@";
+"Sending message" = "正在发送消息";
+
+/* Settings → Notifications (app/NotifyPrefs.kt): what reaches the phone, whether it rings, and how often. */
+"Notify" = "通知内容";
+"Only when needed" = "仅需要我时";
+"Sound" = "声音";
+"Immediately" = "立即";
+"Every %lld min" = "每 %lld 分钟";
+"The phone's speech service can't use the microphone." = "手机自带的语音识别服务用不了麦克风。";
+"The phone's speech service can't use the microphone. SenseVoice is downloading for Alma's engine." = "手机自带的语音识别服务用不了麦克风，正在为 Alma 引擎下载 SenseVoice，下好后就能直接用。";
+"The phone's speech service can't use the microphone. Pick Alma in Settings → Voice Input." = "手机自带的语音识别服务用不了麦克风，请在 设置 → 语音输入 里改选 Alma 引擎。";
+"Open in Browser" = "在浏览器中打开";
+"Ultra" = "极高";
+"Couldn't open the chat" = "无法打开对话";
+"Send to" = "发送到";
+"Default · %@" = "默认 · %@";
+"Use" = "使用";
+"Compact context" = "压缩上下文";
+"Sync issues" = "同步 Issue";
+"Label" = "标签";
+"Close issues when done" = "完成时关闭 Issue";
+"Create Issue" = "创建 Issue";
+"Sync with Project" = "与 Project 同步";
+"No projects" = "没有 Project";
+"Add to Project" = "加入 Project";
+
+/* Custom App Icon (app/AppIconManager.kt, settings/AppIconSettings.kt) */
+"Classic line art with themed icon support" = "经典线稿，支持壁纸取色主题图标";
+"Changes Alma's icon on your Home Screen and in the app. Your launcher may take a moment to update." = "更改主屏幕和应用内的 Alma 图标，桌面可能需要片刻才会刷新。";
+
+/* Herdr scheduled send (agents/AgentsModel.kt) */
+"This computer's Alma can't schedule sends yet. Update it first." = "这台电脑上的 Alma 还不支持定时发送，请先更新。";
+
+/* Multi-bot personal agents & collaborative rooms (Android-only phrasing, personal/BotsViews.kt) */
+"+ Task" = "+ 任务";
+"Bot Identity & Rules" = "机器人身份与规则";
+"Bot not found" = "未找到机器人";
+"Decisions" = "决策记录";
+"Goal Board · Set a shared objective" = "目标看板 · 设置共同目标";
+"Mark Done" = "标记完成";
+"Optional task instructions" = "可选任务说明";
+"Product Squad" = "产品小组";
+"Room title" = "房间标题";
+"Shared Goal" = "共同目标";
+"Start Goal" = "启动目标";
+"What the bots should achieve together" = "希望机器人们共同达成的目标";
+"What this bot specializes in" = "这个机器人擅长的方向";
+"e.g. Draft release notes" = "例如：起草发布说明";
+"e.g. Launch Squad" = "例如：发布小组";
+"e.g. Research Bot" = "例如：研究助手";
+"e.g. Ship v2 landing page" = "例如：上线 v2 落地页";
+"%@ is replying…" = "%@ 正在回复…";
+"%@ is thinking" = "%@ 正在思考";
+"Tasks (%lld/%lld)" = "任务（%1$lld/%2$lld）";
+
+/* X: @iamforu_ — quick phrases, Alma's menu */
+"Send right away" = "选中即发送";
+"Hold Send, slide up to a phrase and let go to put it in the message." = "按住发送按钮，往上滑到某个短句，松手就填进输入框。";
+"Past Chats" = "过往对话";
+"Couldn't start a new chat" = "无法开始新对话";
+"Start over with this bot in a new chat; this one is archived" = "和这个机器人开始一段新对话，当前这段归档";
+"Update Alma on your computer to start a new chat with a bot." = "更新电脑上的 Alma 后才能和机器人开始新对话。";
+/* X: @iamforu_ — Settings → Providers */
+"Providers" = "提供商";
+"Add provider" = "添加提供商";
+"Delete provider" = "删除提供商";
+"No providers yet" = "暂无提供商";
+"Provider" = "提供商";
+"Models" = "模型";
+"Models (%lld/%lld)" = "模型（%lld/%lld）";
+"Fetch models" = "获取模型列表";
+"Add model" = "添加模型";
+"Add model…" = "添加模型…";
+"API key" = "API Key";
+"API key (optional)" = "API Key（可选）";
+"Base URL" = "Base URL";
+"API format" = "API 格式";
+"Chat Completions" = "Chat Completions";
+"Responses" = "Responses";
+"Anthropic Messages" = "Anthropic Messages";
+"Custom (OpenAI-compatible)" = "自定义（OpenAI 兼容）";
+"Connected · %@ ms" = "已连接 · %@ ms";
+"Sign-in and command-line providers are set up on your computer." = "需要登录或命令行的提供商请在电脑上设置。";
+
+/* A bot's routines and memory (Bots & Rooms → bot page) */
+"New Routine" = "新建例行任务";
+"Memory" = "记忆";
+"Search memory" = "搜索记忆";
+"No matches." = "没有匹配的内容。";
+"Show all %lld notes" = "显示全部 %lld 篇笔记";
+"What to do" = "要做什么";
+"Morning brief" = "晨间简报";
+"Summarize what's new in my inbox and calendar." = "总结收件箱和日历里的新动态。";
+"Daily" = "每天";
+"Every" = "每隔";
+"Cron" = "Cron";
+"Once" = "一次";
+"Minutes" = "分钟";
+"Hours" = "小时";
+"Days" = "天";
+"Cron expression" = "Cron 表达式";
+"Date & Time" = "日期与时间";
+"Deliver To" = "发送到";
+"1:1 Chat" = "1:1 聊天";
+"Bot's default" = "机器人默认";
+"Run Now" = "立即运行";
+"Delete Routine" = "删除例行任务";
+"Not a cron expression" = "不是有效的 Cron 表达式";
+"Pick a time in the future" = "请选择一个将来的时间";
+"Say what to do" = "写下要做什么";
+"Pick an interval" = "请选择间隔";
+"Couldn't save the routine." = "无法保存例行任务。";
+"Couldn't run the routine." = "无法运行例行任务。";
+"Couldn't delete the routine." = "无法删除例行任务。";
+"Couldn't save memory." = "无法保存记忆。";
+"Couldn't load the note." = "无法加载笔记。";
+"Nothing written that day." = "那天没有记录。";
+"Things this bot should always remember." = "这个机器人应当一直记住的事。";
+"Update Alma on your computer to give this bot routines." = "请在电脑上更新 Alma，以便为这个机器人设置例行任务。";
+"Update Alma on your computer to see this bot's memory." = "请在电脑上更新 Alma，以便查看这个机器人的记忆。";
+"Weekdays %@" = "工作日 %@";
+"Couldn't load memory." = "无法加载记忆。";
+"A few times a day %@ looks around and texts you when something is worth saying." = "%@ 每天会看几次，有值得说的事就给你发消息。";
+"Replying…" = "正在回复…";
+"Replying" = "回复中";
+"%d waiting" = "%d 个等你";
+"%d working" = "%d 个在工作";
+"Press back again to exit" = "再按一次返回键退出";
+"Bots" = "机器人";
+"Bots (%lld new)" = "机器人（%lld 个新提案）";
+"Rooms" = "房间";
+"New Room" = "新建房间";
+"New Room with @%@" = "和 @%@ 新建房间";
+"Manage" = "管理";
+"Manage Bots" = "管理机器人";
+"Arrange Bots" = "排列机器人";
+"Restore Default Order" = "恢复默认顺序";
+"Couldn't save the order." = "没能保存顺序。";
+"1 bot" = "1 个机器人";
+"%lld bots" = "%lld 个机器人";
+"Allow in Chat" = "本对话允许";
+"Couldn't stop the agent" = "没能停止 Agent";
+"Download updates on Wi-Fi" = "Wi-Fi 下自动下载更新";
+"Tool calls" = "工具调用";
+"Folded" = "折叠";
+"Fold thinking" = "折叠思考过程";
+"New Bot or Room" = "新建机器人或房间";
+"Your approval" = "等你批准";
+"Your answer" = "等你回答";
+"Draft" = "草稿";
+"No chats here" = "这里没有对话";
+"Clear or switch the filter to see other chats." = "清除或换一个筛选，就能看到其他对话。";
+"1 chat" = "1 个对话";
+
+/* Interactive cards & Shared Web Pages (chat/WidgetView.kt, settings/SharedWebPagesSettings.kt) */
+"Interactive card" = "交互卡片";
+"Shared" = "已分享";
+"Shared web pages" = "已分享网页";
+"No shared web pages yet" = "暂无已分享网页";
+"Open card full screen" = "全屏打开卡片";
+"Manage shared link" = "管理分享链接";
+"Share as web page" = "分享为网页";
+"1 view" = "1 次浏览";
+"%lld views" = "%lld 次浏览";
+"Never expires" = "永不过期";
+"Expired" = "已过期";
+"Expires" = "有效期";
+"Expires today" = "今天过期";
+"Expires in 1 day" = "1 天后过期";
+"Expires in %lld days" = "%lld 天后过期";
+"Expires %@" = "%@ 过期";
+"7d" = "7 天";
+"30d" = "30 天";
+"Update available" = "有可用更新";
+"Passcode protection" = "访问密码保护";
+"Enter passcode" = "输入访问密码";
+"New passcode" = "输入新密码";
+"Show" = "显示";
+"Set passcode" = "设置密码";
+"Change passcode" = "修改密码";
+"Remove passcode" = "移除密码";
+"Stop sharing" = "停止分享";
+"Stop sharing “%@”?" = "停止分享“%@”？";
+"Share server" = "分享服务器";
+"Server URL" = "服务器地址";
+"API token" = "API Token";
+"API token (optional)" = "API Token（可选）";
+"Reset to default" = "恢复默认";
+"Share failed" = "分享失败";
+"Share failed (%lld)" = "分享失败（%lld）";
+"Failed to update expiry" = "更新有效期失败";
+"Failed to update passcode" = "更新密码失败";
+"Failed to stop sharing" = "停止分享失败";
+"Failed to load share config (%lld)" = "加载分享配置失败（%lld）";
+"Failed to save share config (%lld)" = "保存分享配置失败（%lld）";
+"Couldn't load shared web pages" = "无法加载已分享网页";
+"Notifications arrive from all of them; tapping one opens its device." = "所有设备的通知都会送达，点按通知即可打开对应设备。";
+"Type a whole line, then send it with Return. Off, every key goes to the computer as you press it." = "输入整行后按回车发送。关闭时，每次按键都会立即发送到电脑。";
+"Notification frequency" = "通知频率";
+"Display size" = "显示大小";
+"%lld models" = "%lld 个模型";
+"Passcode" = "访问密码";
+"Share an interactive card from a chat to publish it as a web link." = "在对话中分享交互卡片，即可将其发布为网页链接。";
+"Anyone with the link will no longer be able to view this page." = "拥有链接的人将无法再查看此页面。";

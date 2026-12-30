@@ -1,0 +1,155 @@
+"Send ${text} to Alma" = "Send ${text} to Alma";
+
+/* The button atop an agent chat that loads the page before the first row (AgentPaneView.swift). */
+"Load earlier messages" = "Load earlier messages";
+
+/* Fit to phone screen (remote desktop) */
+"Fit to phone screen" = "Fit to phone screen";
+"Remote screen" = "Remote screen";
+"Display size" = "Display size";
+"Larger text" = "Larger text";
+"Balanced" = "Balanced";
+"More space" = "More space";
+"Another phone is using it. Turn this off and on again to take it back." = "Another phone is using it. Turn this off and on again to take it back.";
+"This computer can't make a display at the phone's shape. It needs a Mac with the latest Alma." = "This computer can't make a display at the phone's shape. It needs a Mac with the latest Alma.";
+"The Mac has no screen of its own to put the display beside." = "The Mac has no screen of its own to put the display beside.";
+"Something on the Mac kept making the phone's display its main one (a remote-desktop app, perhaps). Alma put it back 3 times, then stopped, so the Mac's own display is shown." = "Something on the Mac kept making the phone's display its main one (a remote-desktop app, perhaps). Alma put it back 3 times, then stopped, so the Mac's own display is shown.";
+"The Mac's Alma is too old to put the display beside another app's virtual display (a remote-desktop app's). Update Alma on the Mac." = "The Mac's Alma is too old to put the display beside another app's virtual display (a remote-desktop app's). Update Alma on the Mac.";
+"The Mac couldn't make the display: %@" = "The Mac couldn't make the display: %@";
+"Picked up where it left off" = "Picked up where it left off";
+"Alma restarted while this task was running, so it continued from where it stopped. Nothing you need to do." = "Alma restarted while this task was running, so it continued from where it stopped. Nothing you need to do.";
+"Translate" = "Translate";
+"Hide translation" = "Hide translation";
+"Optimize prompt" = "Optimize prompt";
+"Optimizing prompt… Tap to cancel" = "Optimizing prompt… Tap to cancel";
+"Undo optimization" = "Undo optimization";
+"Couldn't optimize prompt" = "Couldn't optimize prompt";
+"Failed to optimize prompt" = "Failed to optimize prompt";
+"Project Chat Order" = "Project Chat Order";
+"Recent activity" = "Recent activity";
+"Manual order" = "Manual order";
+"Active and newly updated chats move to the top of each project. Synced with desktop." = "Active and newly updated chats move to the top of each project. Synced with desktop.";
+"Keep the order you dragged chats into on your computer. Synced with desktop." = "Keep the order you dragged chats into on your computer. Synced with desktop.";
+
+/* Markdown table fullscreen viewer (Markdown/MarkdownTableFullscreen.swift) */
+"Table" = "Table";
+"Expand table" = "Expand table";
+"Copy Markdown" = "Copy Markdown";
+"Copy TSV" = "Copy TSV";
+
+/* Remove duplicate assistant replies (Chat/ChatView.swift, MessageRow.swift, ComposerPickers.swift) */
+"Remove Duplicate Replies" = "Remove Duplicate Replies";
+"Removing duplicate replies…" = "Removing duplicate replies…";
+"Removed 1 duplicate reply" = "Removed 1 duplicate reply";
+"Removed %lld duplicate replies" = "Removed %lld duplicate replies";
+"No duplicate replies found" = "No duplicate replies found";
+"Couldn't remove duplicate replies" = "Couldn't remove duplicate replies";
+
+/* Custom App Icon (Settings/AppIconSettings.swift) */
+"App icon" = "App icon";
+"Default" = "Default";
+"Colorful" = "Colorful";
+"Dark" = "Dark";
+"Adapts to light, dark, and tinted home screens" = "Adapts to light, dark, and tinted home screens";
+"Full-color portrait, matching desktop" = "Full-color portrait, matching desktop";
+"White portrait on a dark slate tile" = "White portrait on a dark slate tile";
+"Changes Alma's icon on your Home Screen and in the app." = "Changes Alma's icon on your Home Screen and in the app.";
+"This device doesn't support custom app icons." = "This device doesn't support custom app icons.";
+"Couldn't change app icon" = "Couldn't change app icon";
+
+/* Remote desktop display modes, shortcut presets, and local text input */
+"Display Mode" = "Display Mode";
+"Fit" = "Fit";
+"Fill" = "Fill";
+"Show the entire screen without cropping." = "Show the entire screen without cropping.";
+"Fill the screen edge to edge; drag to pan cropped edges." = "Fill the screen edge to edge; drag to pan cropped edges.";
+"Show desktop pixels at native 1:1 scale; drag to pan." = "Show desktop pixels at native 1:1 scale; drag to pan.";
+"Shortcuts" = "Shortcuts";
+"Local Input" = "Local Input";
+"Hide Local Input" = "Hide Local Input";
+"Close Local Input" = "Close Local Input";
+"Type text to send…" = "Type text to send…";
+"Send + Enter: On" = "Send + Enter: On";
+"Send + Enter: Off" = "Send + Enter: Off";
+"Clear" = "Clear";
+"Launcher" = "Launcher";
+"Fullscreen" = "Fullscreen";
+"Toggle Float" = "Toggle Float";
+"Previous Workspace" = "Previous Workspace";
+"Next Workspace" = "Next Workspace";
+"Workspace 1" = "Workspace 1";
+"Workspace 2" = "Workspace 2";
+"Workspace 3" = "Workspace 3";
+"Workspace 4" = "Workspace 4";
+"Switch Window" = "Switch Window";
+"System Menu" = "System Menu";
+"Terminal Copy" = "Terminal Copy";
+"Terminal Paste" = "Terminal Paste";
+"Task View" = "Task View";
+"Show Lead child chats in Unread" = "Show Lead child chats in Unread";
+"Mute Lead child threads" = "Mute Lead child threads";
+"Still notify when a child needs me" = "Still notify when a child needs me";
+"Approvals, questions and errors" = "Approvals, questions and errors";
+"Needs approval" = "Needs approval";
+"Waiting for answer" = "Waiting for answer";
+"Tasks" = "Tasks";
+"All tasks completed" = "All tasks completed";
+"Hide task list" = "Hide task list";
+"Tasks, %lld of %lld done" = "Tasks, %lld of %lld done";
+"settings.toolCalls.expanded" = "Expanded";
+"settings.toolCalls.folded" = "Folded";
+
+/* herdr: the section of the chats marked Done */
+"herdr.done.section" = "Done";
+
+/* Interactive cards & shared web pages (Chat/WidgetView.swift, Settings/SharedPagesSettings.swift) */
+"Interactive card" = "Interactive card";
+"Shared" = "Shared";
+"Open card full screen" = "Open card full screen";
+"Manage shared link" = "Manage shared link";
+"Share as web page" = "Share as web page";
+"Public web link" = "Public web link";
+"Share…" = "Share…";
+"Update published page" = "Update published page";
+"Update available" = "Update available";
+"Never expires" = "Never expires";
+"7 days" = "7 days";
+"30 days" = "30 days";
+"Expiration: Never" = "Expiration: Never";
+"Expiration: %@" = "Expiration: %@";
+"Expires %@" = "Expires %@";
+"Stop sharing" = "Stop sharing";
+"1 view" = "1 view";
+"%lld views" = "%lld views";
+"Passcode" = "Passcode";
+"Passcode protection" = "Passcode protection";
+"Protected with a passcode" = "Protected with a passcode";
+"Anyone with the link can view" = "Anyone with the link can view";
+"Enter passcode" = "Enter passcode";
+"New passcode" = "New passcode";
+"Set passcode" = "Set passcode";
+"Change passcode" = "Change passcode";
+"Remove passcode" = "Remove passcode";
+"Share failed (%lld)" = "Share failed (%lld)";
+"Failed to update expiry" = "Failed to update expiry";
+"Failed to update passcode" = "Failed to update passcode";
+"Failed to stop sharing" = "Failed to stop sharing";
+"Shared web pages" = "Shared web pages";
+"No shared web pages yet" = "No shared web pages yet";
+"Share an interactive card from a chat to publish it as a web link." = "Share an interactive card from a chat to publish it as a web link.";
+"Stop sharing \"%@\"?" = "Stop sharing \"%@\"?";
+"Anyone with the link will no longer be able to view this page." = "Anyone with the link will no longer be able to view this page.";
+"Share server" = "Share server";
+"Server URL" = "Server URL";
+"API token" = "API token";
+"API token (optional)" = "API token (optional)";
+"Reset to default" = "Reset to default";
+"Enter a valid http:// or https:// URL." = "Enter a valid http:// or https:// URL.";
+"Failed to load shared pages" = "Failed to load shared pages";
+"Failed to load share server settings" = "Failed to load share server settings";
+"Failed to save share server settings" = "Failed to save share server settings";
+"Tools ask before they run" = "Tools ask before they run";
+"Only dangerous commands ask" = "Only dangerous commands ask";
+"Nothing asks in this chat" = "Nothing asks in this chat";
+"Keys and Trackpad" = "Keys and Trackpad";
+"Hide Keys and Trackpad" = "Hide Keys and Trackpad";
