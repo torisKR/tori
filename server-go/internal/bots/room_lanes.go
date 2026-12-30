@@ -18,7 +18,7 @@ package bots
 //     bot is shown the newer messages; a verbatim repeat of a teammate is
 //     HELD; "(no output)" ends silently. Only replies that pass are stored
 //     and broadcast, so the room never shows a draft that is taken back.
-//   - A global FIFO semaphore (6 thinking, 8 triaging) and an adaptive pacer
+//   - Global admission pools and an adaptive pacer
 //     keep a burst of wakes under the providers' rate limits; a rate-limited
 //     bot backs off quietly and keeps its unread for the next try.
 
@@ -278,6 +278,10 @@ type roomRunner struct {
 	// have spoken less (zero when it is not); see roomSpokenYieldMax.
 	yieldSince time.Time
 	thinking   bool
+	// queueCtx is set only while a contended thinking permit is awaited.
+	// Its cancellation immediately hides the wait, even before the
+	// goroutine returns from acquire. o.mu protects the field.
+	queueCtx context.Context
 	// inCall: a model call of this bot's is running, or it has claimed
 	// the next one (roomAwaitCall).
 	inCall     bool
@@ -348,6 +352,12 @@ type roomLaneState struct {
 	genLead    string
 	genPosted  bool
 	genMu      sync.Mutex
+
+	// Queue notifications are coalesced by one transient worker per room.
+	// No caller of the admission semaphore waits for a UI broadcast.
+	queueRevision  uint64
+	queueDirty     bool
+	queueNotifying bool
 }
 
 // activeLocked: a member's wake is waiting out its debounce, a member is
@@ -426,7 +436,7 @@ func (st *roomLaneState) yieldLeft(since, now time.Time) time.Duration {
 func (st *roomLaneState) leadLocked() string {
 	var lead *roomRunner
 	for _, r := range st.runners {
-		if !r.thinking {
+		if !r.thinking || r.queueCtx != nil {
 			continue
 		}
 		if lead == nil || r.thinkingAt.Before(lead.thinkingAt) || (r.thinkingAt.Equal(lead.thinkingAt) && r.botID < lead.botID) {
@@ -586,6 +596,11 @@ func (o *Orchestrator) LaneOf(threadID string) (botID, roomThreadID string) {
 func (o *Orchestrator) roomRuntime(roomID string) BotRoomRuntime {
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	return o.roomRuntimeLocked(roomID)
+}
+
+// roomRuntimeLocked takes one snapshot of both lists. o.mu is held.
+func (o *Orchestrator) roomRuntimeLocked(roomID string) BotRoomRuntime {
 	rt := BotRoomRuntime{QueuedBotIDs: []string{}, ThinkingBotIDs: []string{}, SpeakingBotIDs: []string{}}
 	st := o.rooms[roomID]
 	if st == nil {
@@ -594,10 +609,19 @@ func (o *Orchestrator) roomRuntime(roomID string) BotRoomRuntime {
 	rt.ConsecutiveBotTurns = st.botTurns
 	var thinking []*roomRunner
 	for _, r := range st.runners {
+		if r.queueCtx != nil {
+			if r.queueCtx.Err() == nil {
+				rt.QueuedBotIDs = append(rt.QueuedBotIDs, r.botID)
+			}
+			// HELD keeps its logical thinking run alive while waiting
+			// again, but the runtime lists remain disjoint.
+			continue
+		}
 		if r.thinking {
 			thinking = append(thinking, r)
 		}
 	}
+	slices.Sort(rt.QueuedBotIDs)
 	sort.Slice(thinking, func(i, j int) bool {
 		if !thinking[i].thinkingAt.Equal(thinking[j].thinkingAt) {
 			return thinking[i].thinkingAt.Before(thinking[j].thinkingAt)
@@ -613,6 +637,73 @@ func (o *Orchestrator) roomRuntime(roomID string) BotRoomRuntime {
 		rt.SpeakingBotID = &first
 	}
 	return rt
+}
+
+// queueRefreshLocked requests a best-effort room snapshot without adding a
+// goroutine per waiter or a periodic task. o.mu is held; only the workers of
+// active, changed rooms exist, and each stops as soon as there is no change
+// left (or the room is removed). Coalescing needn't deliver transient waits.
+func (o *Orchestrator) queueRefreshLocked(roomID string, st *roomLaneState) {
+	st.queueDirty = true
+	if !st.queueNotifying {
+		st.queueNotifying = true
+		go o.flushRoomQueue(roomID, st)
+	}
+}
+
+func (o *Orchestrator) flushRoomQueue(roomID string, st *roomLaneState) {
+	sent := false
+	for {
+		o.mu.Lock()
+		cur := o.rooms[roomID]
+		if cur != st {
+			refresh := sent || st.queueDirty
+			if !refresh || cur != nil {
+				st.queueNotifying, st.queueDirty = false, false
+				if refresh && cur != nil {
+					o.queueRefreshLocked(roomID, cur)
+				}
+				o.mu.Unlock()
+				return
+			}
+			// A delayed snapshot of a removed room can otherwise follow
+			// the deletion's empty event. Correct it without creating
+			// room state. Keep this worker marked active until sent.
+			st.queueDirty = false
+			h, rt := o.host, o.roomRuntimeLocked(roomID)
+			o.mu.Unlock()
+			if h != nil {
+				h.Broadcast(context.Background(), "room_state_changed", roomChangedData(roomID, rt))
+			}
+			sent = false
+			o.mu.Lock()
+			if cur = o.rooms[roomID]; cur != nil {
+				st.queueNotifying, st.queueDirty = false, false
+				o.queueRefreshLocked(roomID, cur)
+				o.mu.Unlock()
+				return
+			}
+			o.mu.Unlock()
+			continue
+		}
+		if !st.queueDirty {
+			st.queueNotifying = false
+			o.mu.Unlock()
+			return
+		}
+		st.queueDirty = false
+		h, rt := o.host, o.roomRuntimeLocked(roomID)
+		o.mu.Unlock()
+		// Use the existing shared transport policy rather than imposing
+		// a fresh write deadline that can close the upstream WebSocket.
+		// Even a slow host cannot block an admission on this advisory
+		// event. The one worker exits when the host returns and no
+		// further change is pending.
+		if h != nil {
+			h.Broadcast(context.Background(), "room_state_changed", roomChangedData(roomID, rt))
+			sent = true
+		}
+	}
 }
 
 // ── Wake ────────────────────────────────────────────────────────────────
@@ -931,6 +1022,7 @@ func (o *Orchestrator) dropRoomLanes(ctx context.Context, roomID, botID string) 
 	st := o.rooms[roomID]
 	var lanes []string
 	if st != nil {
+		queueChanged := false
 		for id, r := range st.runners {
 			if botID != "" && id != botID {
 				continue
@@ -949,7 +1041,12 @@ func (o *Orchestrator) dropRoomLanes(ctx context.Context, roomID, botID string) 
 			if r.lane != "" {
 				delete(o.laneOwners, r.lane)
 			}
+			queueChanged = queueChanged || r.queueCtx != nil
 			delete(st.runners, id)
+		}
+		if queueChanged || st.queueNotifying {
+			st.queueRevision++
+			o.queueRefreshLocked(roomID, st)
 		}
 		if botID == "" {
 			delete(o.rooms, roomID)
@@ -998,6 +1095,10 @@ func (o *Orchestrator) runLane(ctx context.Context, r *roomRunner) {
 		return
 	}
 	o.mu.Lock()
+	if !o.runnerCurrentLocked(r) || ctx.Err() != nil {
+		o.mu.Unlock()
+		return
+	}
 	r.slug = bot.Slug
 	if wait := time.Until(r.cooldown); wait > 0 {
 		// Backing off after a rate limit: try again when it is over.
@@ -1008,7 +1109,7 @@ func (o *Orchestrator) runLane(ctx context.Context, r *roomRunner) {
 		o.mu.Unlock()
 		return
 	}
-	st := o.roomStateLocked(r.room)
+	st := o.rooms[r.room]
 	seen, resumed := r.seen, r.resumed
 	directed := maps2Clone(st.directed)
 	humanAt := st.humanAt
@@ -1060,12 +1161,6 @@ func (o *Orchestrator) runLane(ctx context.Context, r *roomRunner) {
 		}
 		return
 	}
-	lane, fresh, err := o.ensureLane(ctx, host, r, room, bot, turnModel)
-	if err != nil {
-		stdlog.Printf("[Room] %s in %s: no lane: %v", bot.Slug, r.room, err)
-		return
-	}
-
 	// Only the first think after the owner's message is everyone at once:
 	// a member that has spoken since thinks after the teammates it ranks
 	// with that are in a model call, each reading the last one's post,
@@ -1081,11 +1176,25 @@ func (o *Orchestrator) runLane(ctx context.Context, r *roomRunner) {
 
 	// Think: one of the global slots, then the pacer's next opening.
 	slot := &roomSlot{sem: o.bigSem}
-	if err := slot.acquire(ctx); err != nil {
+	if err := o.acquireThinkingSlot(ctx, r, slot); err != nil {
 		return
 	}
 	defer slot.release()
 	if err := o.pacer.gate(ctx); err != nil {
+		return
+	}
+	// Lane lookup, creation and rotation can touch hidden persistent
+	// threads. Do none of that until the thinking permit and pacer admit
+	// the turn. Cancellation or member removal during a wait creates no
+	// lane and starts no model.
+	if !o.runnerCanContinue(ctx, r) {
+		return
+	}
+	lane, fresh, err := o.ensureLane(ctx, host, r, room, bot, turnModel)
+	if err != nil || !o.runnerCanContinue(ctx, r) {
+		if err != nil && ctx.Err() == nil {
+			stdlog.Printf("[Room] %s in %s: no lane: %v", bot.Slug, r.room, err)
+		}
 		return
 	}
 	// The room may have moved while this bot waited for a slot: show it the
@@ -1099,6 +1208,10 @@ func (o *Orchestrator) runLane(ctx context.Context, r *roomRunner) {
 		delta = roomResumeNote + "\n\n" + delta
 	}
 	o.mu.Lock()
+	if ctx.Err() != nil || !o.runnerCurrentLocked(r) {
+		o.mu.Unlock()
+		return
+	}
 	prevSeen := r.seen
 	r.seen = max(r.seen, newest)
 	r.fresh = false
@@ -1173,7 +1286,7 @@ func (o *Orchestrator) runLane(ctx context.Context, r *roomRunner) {
 			stdlog.Printf("[Room] %s in %s: stopped", bot.Slug, r.room)
 			return
 		}
-		if err := slot.acquire(ctx); err != nil {
+		if err := o.acquireThinkingSlot(ctx, r, slot); err != nil {
 			return
 		}
 		if err := o.pacer.gate(ctx); err != nil {
@@ -1188,6 +1301,57 @@ func (o *Orchestrator) runLane(ctx context.Context, r *roomRunner) {
 		})
 		o.setInCall(r, false)
 	}
+}
+
+// runnerCurrentLocked checks identity as well as membership: a removed
+// member may have been re-added while the old runner was awaiting I/O.
+// o.mu is held.
+func (o *Orchestrator) runnerCurrentLocked(r *roomRunner) bool {
+	st := o.rooms[r.room]
+	return st != nil && st.runners[r.botID] == r && (!st.paused || r.pausedRoom)
+}
+
+func (o *Orchestrator) runnerCanContinue(ctx context.Context, r *roomRunner) bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return ctx.Err() == nil && o.runnerCurrentLocked(r)
+}
+
+// acquireThinkingSlot exposes only contended semaphore waits. The
+// observer must not block admission or hold o.mu while waiting. A fast
+// acquire has no queued phase. The same path covers HELD re-admission.
+func (o *Orchestrator) acquireThinkingSlot(ctx context.Context, r *roomRunner, slot *roomSlot) error {
+	if slot.held {
+		return nil
+	}
+	if ok, err := slot.sem.tryAcquire(ctx); ok || err != nil {
+		slot.held = ok
+		return err
+	}
+	o.mu.Lock()
+	if err := ctx.Err(); err != nil {
+		o.mu.Unlock()
+		return err
+	}
+	if !o.runnerCurrentLocked(r) {
+		o.mu.Unlock()
+		return context.Canceled
+	}
+	st := o.rooms[r.room]
+	r.queueCtx = ctx
+	st.queueRevision++
+	o.queueRefreshLocked(r.room, st)
+	o.mu.Unlock()
+
+	err := slot.acquire(ctx)
+	o.mu.Lock()
+	r.queueCtx = nil
+	if o.rooms[r.room] == st && st.runners[r.botID] == r {
+		st.queueRevision++
+		o.queueRefreshLocked(r.room, st)
+	}
+	o.mu.Unlock()
+	return err
 }
 
 // roomSlot is one hold of a roomSem that can be given up and taken again.
@@ -1389,6 +1553,10 @@ func roomHasMember(room *BotRoomSummary, botID string) bool {
 // long. fresh: the lane must be shown the recent history.
 func (o *Orchestrator) ensureLane(ctx context.Context, host RoomHost, r *roomRunner, room *BotRoomSummary, bot *BotProfile, model string) (string, bool, error) {
 	o.mu.Lock()
+	if ctx.Err() != nil || !o.runnerCurrentLocked(r) {
+		o.mu.Unlock()
+		return "", false, context.Canceled
+	}
 	lane, fresh := r.lane, r.fresh
 	o.mu.Unlock()
 	if lane == "" {
@@ -1397,12 +1565,22 @@ func (o *Orchestrator) ensureLane(ctx context.Context, host RoomHost, r *roomRun
 	if lane != "" && host.ThreadMessageCount(ctx, lane) > roomLaneRotateAt {
 		stdlog.Printf("[Room] %s in %s: lane %s is long, starting a new one", bot.Slug, room.ThreadID, lane)
 		o.mu.Lock()
+		if ctx.Err() != nil || !o.runnerCurrentLocked(r) {
+			o.mu.Unlock()
+			return "", false, context.Canceled
+		}
 		delete(o.laneOwners, lane)
+		if r.lane == lane {
+			r.lane, r.fresh = "", true
+		}
 		o.mu.Unlock()
 		o.dropLane(ctx, host, lane)
 		lane = ""
 	}
 	if lane == "" {
+		if !o.runnerCanContinue(ctx, r) {
+			return "", false, context.Canceled
+		}
 		id, err := host.CreateRoomLane(ctx, room.ThreadID, bot.ID, fmt.Sprintf("Room lane · %s · %s", bot.Name, room.Title), model)
 		if err != nil {
 			return "", false, err
@@ -1410,11 +1588,21 @@ func (o *Orchestrator) ensureLane(ctx context.Context, host RoomHost, r *roomRun
 		lane, fresh = id, true
 	}
 	o.mu.Lock()
+	if st := o.rooms[r.room]; st == nil || st.runners[r.botID] != r {
+		// The old member was removed while a host call was in flight.
+		// Never register it as an owner or start a turn. A host that
+		// created a lane despite cancellation may have left a hidden
+		// thread (an existing lifecycle race). Do not permanently
+		// delete it here: a re-added member may already have found it.
+		o.mu.Unlock()
+		return "", false, context.Canceled
+	}
+	// A stopped but still-current admitted member may reuse its lane.
 	r.lane = lane
 	r.fresh = fresh
 	o.laneOwners[lane] = r
 	o.mu.Unlock()
-	return lane, fresh, nil
+	return lane, fresh, ctx.Err()
 }
 
 type laneOutcome struct {
@@ -1476,7 +1664,14 @@ func (o *Orchestrator) laneTurn(ctx context.Context, host RoomHost, opts StartBo
 		// Each try waits on a channel of its own: a leftover's end must not
 		// be read as this turn's, or its old words are posted as the answer.
 		shown := host.ThreadMessageCount(ctx, lane)
+		if ctx.Err() != nil {
+			return laneOutcome{cancelled: true, unsent: true}
+		}
 		ch := o.waitLane(lane)
+		if ctx.Err() != nil {
+			o.unwaitLane(lane, ch)
+			return laneOutcome{cancelled: true, unsent: true}
+		}
 		err := host.StartBotTurn(ctx, opts)
 		if err == nil {
 			return o.laneEnd(ctx, host, lane, ch, shown)

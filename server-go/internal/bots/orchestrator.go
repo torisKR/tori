@@ -33,7 +33,10 @@ type BotRoomMemberView struct {
 // BotRoomRuntime is a Room's live state. Every member thinks on its own,
 // so ThinkingBotIDs (oldest first) is everyone writing a reply right now;
 // SpeakingBotIDs is the same list, and SpeakingBotID its first entry, for
-// clients from before concurrent rooms. QueuedBotIDs is always empty.
+// clients from before concurrent rooms. QueuedBotIDs lists members waiting
+// for a contended thinking permit (not triage, pacing or retry delays),
+// sorted by bot ID rather than asserting a FIFO order. The two lists are
+// disjoint, including when a HELD reply needs another permit.
 type BotRoomRuntime struct {
 	SpeakingBotID       *string  `json:"speakingBotId,omitempty"`
 	ThinkingBotIDs      []string `json:"thinkingBotIds"`
@@ -262,16 +265,53 @@ func (o *Orchestrator) getHost() RoomHost {
 	return h
 }
 
-// emitRoomChanged tells clients to reread the room. It carries the members
-// thinking now, so a client can light them up without the reread (which
-// may come back after the next change). o.mu must not be held.
+// emitRoomChanged tells clients to reread the room; its thinking and
+// queued lists describe one snapshot. o.mu must not be held.
 func (o *Orchestrator) emitRoomChanged(ctx context.Context, threadID string) {
-	if h := o.getHost(); h != nil {
-		if threadID != "" {
-			h.Broadcast(ctx, "room_state_changed", map[string]any{"threadId": threadID, "thinkingBotIds": o.roomRuntime(threadID).ThinkingBotIDs})
-		} else {
-			h.Broadcast(ctx, "room_state_changed", map[string]any{})
+	o.mu.Lock()
+	h := o.host
+	if h == nil {
+		o.mu.Unlock()
+		return
+	}
+	if threadID == "" {
+		o.mu.Unlock()
+		h.Broadcast(ctx, "room_state_changed", map[string]any{})
+		return
+	}
+	st := o.rooms[threadID]
+	var revision uint64
+	if st != nil {
+		revision = st.queueRevision
+		if st.queueNotifying {
+			// If a delayed queue notification arrives after this direct
+			// change, follow it with the latest snapshot.
+			st.queueDirty = true
 		}
+	}
+	rt := o.roomRuntimeLocked(threadID)
+	o.mu.Unlock()
+	h.Broadcast(ctx, "room_state_changed", roomChangedData(threadID, rt))
+	o.mu.Lock()
+	cur := o.rooms[threadID]
+	switch {
+	case cur != nil && cur == st && cur.queueRevision != revision:
+		// A concurrent queue transition may have reached the client
+		// before this older, slow broadcast. Refresh asynchronously.
+		o.queueRefreshLocked(threadID, cur)
+	case cur != nil && cur != st && (cur.queueRevision != 0 || len(rt.QueuedBotIDs) != 0):
+		o.queueRefreshLocked(threadID, cur)
+	case cur == nil && st != nil && len(rt.QueuedBotIDs) != 0:
+		// The room disappeared while this queue snapshot was in flight.
+		// The old state's notifier can correct it without re-adding it.
+		o.queueRefreshLocked(threadID, st)
+	}
+	o.mu.Unlock()
+}
+
+func roomChangedData(threadID string, rt BotRoomRuntime) map[string]any {
+	return map[string]any{
+		"threadId": threadID, "thinkingBotIds": rt.ThinkingBotIDs, "queuedBotIds": rt.QueuedBotIDs,
 	}
 }
 

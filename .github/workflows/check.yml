@@ -92,7 +92,7 @@ jobs:
         env:
           GOPROXY: off
         run: |
-          go test -buildvcs=false -mod=readonly -p 2 ./internal/bots -run '^Test(RoomSemCanceledBeforeAcquire|RoomProfiles|InvalidRoomProfilesReject|SharedRoomAdmissionBoundsEveryWorker|RoomAdmissionCanceledWaiterDoesNotStealSlot|RoomAdmissionPoolsIndependentAndReleaseIdempotent|RoomWakesEveryMemberAtOnce|RoomStopStopsEveryLane|RoomStopTakesAFiredWakeAway|RoomProfileConstructorPreservesDefaultAndRejectsInvalid|RoomEcoProfileSharesThinkingCapAcrossActualRoomWakes|RoomFocusStopCancelsQueuedRoomWhileAnotherHoldsSlot)$' -count=1
+          go test -buildvcs=false -mod=readonly -p 2 ./internal/bots -run '^Test(RoomSemCanceledBeforeAcquire|RoomProfiles|InvalidRoomProfilesReject|SharedRoomAdmissionBoundsEveryWorker|RoomAdmissionCanceledWaiterDoesNotStealSlot|RoomAdmissionPoolsIndependentAndReleaseIdempotent|RoomWakesEveryMemberAtOnce|RoomStopStopsEveryLane|RoomStopTakesAFiredWakeAway|RoomProfileConstructorPreservesDefaultAndRejectsInvalid|RoomEcoProfileSharesThinkingCapAcrossActualRoomWakes|RoomFocusStopCancelsQueuedRoomWhileAnotherHoldsSlot|RoomAdmissionQueueVisibleAndLanesDeferred|RoomAdmissionQueueStopWithoutCreatingLanes|RoomAdmissionQueueNotificationDoesNotBlockAdmission|RoomAdmissionQueueNotificationNoTransportDeadline|RoomAdmissionQueueNotificationAfterRoomDeleted)$' -count=1
           go test -buildvcs=false -mod=readonly -p 2 ./internal/toripreview ./internal/turnprompt ./internal/xmas -run '^Test(LocalOnlyDisabledRoutes|LocalPreviewHealthAndAllowed|ToriSeasonalMarkerDisabledForEverySurface|StripLegacyMarker)$' -count=1
       - name: Build actual Go backend without running it
         working-directory: server-go
@@ -149,6 +149,22 @@ jobs:
         env:
           GOPROXY: off
         run: go test tori_bot_profile.go tori_bot_profile_test.go -count=1
+      - name: Test desktop room queue renderer without launching app
+        working-directory: desktop-native/internal/app
+        env:
+          GOPROXY: off
+        run: |
+          # Full package setup references an intentionally held import dependency.
+          # Compile actual platform-selected production files and the scoped room tests.
+          # Keep all renderer preferences in a new synthetic home, not the runner home.
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-room-renderer.XXXXXX")
+          mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
+          export HOME="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" ALMA_NATIVE_PREFS="$test_home/ui-prefs.json"
+          files_text=$(go list -mod=readonly -f '{{join .GoFiles "\n"}}' .)
+          test -n "$files_text"
+          mapfile -t files <<< "$files_text"
+          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go -run '^TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)$' -count=1 -v
       - name: Compile native Linux desktop without launching or packaging
         working-directory: desktop-native
         env:

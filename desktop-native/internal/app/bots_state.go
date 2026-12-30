@@ -200,11 +200,13 @@ func (a *App) botsOnEvent(ev api.Event) {
 				a.bots.speaking[d.ID] = d.BotAuthor
 			} else if !d.IsGenerating && d.Reason != "reset" {
 				delete(a.bots.speaking, d.ID)
-				// A room stops generating when no member thinks any more.
-				if a.botRoomFor(d.ID) != nil {
-					a.bots.thinking[d.ID] = nil
-					a.bots.thinkingAt[d.ID] = time.Now()
-				}
+			}
+			// A room stops generating when no member thinks any more,
+			// including a reset when the round posted nothing. This only
+			// clears the room indicator, not a DM or a turn-finished event.
+			if !d.IsGenerating && a.botRoomFor(d.ID) != nil {
+				a.bots.thinking[d.ID] = nil
+				a.bots.thinkingAt[d.ID] = time.Now()
 			}
 		}
 	}

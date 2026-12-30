@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13495,
+  "unchanged_original_paths": 13493,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -20,7 +20,7 @@
     {
       "path": "README.md",
       "original_blob": "64b3be289126d839d26a043a2fa615d7b9fb58ae",
-      "candidate_blob": "0d55fbd2ec3dad8d43c28eb8490691fcdc5154e0"
+      "candidate_blob": "09ff4198112788d54d7e85108119aa8b9f844db2"
     },
     {
       "path": "SECURITY.md",
@@ -465,12 +465,12 @@
     {
       "path": "server-go/internal/bots/orchestrator.go",
       "original_blob": "101358e2a973090745720d7f7e70940dce13f76b",
-      "candidate_blob": "4748988b4b2cf73172f9ae8e6c8dffca8f8280c3"
+      "candidate_blob": "9ba04abb64bec6259f3526a11badb532113cba4b"
     },
     {
       "path": "server-go/internal/bots/room_lanes.go",
       "original_blob": "9c7eb28a880881f4fabe2c57d832ed81ef9c4790",
-      "candidate_blob": "1b2a4a35c1900391685945d33ad43579948045b6"
+      "candidate_blob": "cdb993f08f46b7a96e990867b31e7932f2aa2031"
     },
     {
       "path": "server-go/internal/mobilerelay/relaysync.go",
@@ -566,6 +566,16 @@
       "path": "shared/locales/zh-TW.json",
       "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
       "candidate_blob": "76366f25aa6321412d7052e77f2b9e6275f31ad5"
+    },
+    {
+      "path": "desktop-native/internal/app/bots_chat.go",
+      "original_blob": "5da48aba517334850f114e931f7a67c54daa8dba",
+      "candidate_blob": "e612984f5b1215d001b6f0a8f0c9eee33f14c991"
+    },
+    {
+      "path": "desktop-native/internal/app/bots_state.go",
+      "original_blob": "4491da1c49a850547312c916fc45f035909780b4",
+      "candidate_blob": "9d7c46a664a0a1c0e5353890101ab7ca5d151668"
     }
   ],
   "omitted_cleared_paths": [],
