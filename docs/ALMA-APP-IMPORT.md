@@ -50,6 +50,8 @@ or existing app data directories.
 
 The source baseline is supplemented by three specifically reviewed [non-audio build data files](non-audio-supplement.json) and 73 [generic Lucide vector source files](lucide-supplement.json), with their respective license notices. These are explicit exceptions to the initial held-path selection, not an unrestricted asset import.
 
+The retained generated theme data also has [additional NvChad/Base16 provenance and notices](theme-licenses/NOTICE.md). The historical converter input and individual theme grants are not yet fully verified; this notice does not clear every palette. Keep affected theme data out of a distribution release until separately reviewed or replaced with original palettes.
+
 ## Verified compilation of the source preview
 
 The actual Go backend compiled on Linux/amd64 with Go 1.26.0. The actual MyGo desktop frontend compiled on Linux/amd64, CGO disabled, with Go 1.27.3. The scoped backend room regressions passed, as did the original preview profile helper tests. Neither executable was launched; Node bundling, GUI rendering, packaged releases, Mac/Windows/mobile builds and actual performance measurement remain unverified.
