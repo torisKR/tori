@@ -101,6 +101,12 @@ func DescendantsOf(root int, table []ProcessInfo) []int {
 			children[p.Ppid] = append(children[p.Ppid], p.Pid)
 		}
 	}
+	return descendantsFromIndex(root, children)
+}
+
+// descendantsFromIndex preserves process-table order, ignores self-parent
+// rows (excluded when indexing), and visits every PID at most once.
+func descendantsFromIndex(root int, children map[int][]int) []int {
 	out := []int{}
 	seen := map[int]bool{root: true}
 	queue := []int{root}
@@ -196,16 +202,39 @@ func BackgroundProcesses(goos string, agentPid int, baseline map[int]bool, table
 	return backgroundProcessesWithCmdLine(goos, agentPid, baseline, table, queryWindowsCmdLine)
 }
 
+// processIndex is scoped to a single process-table snapshot. Its maps are
+// read-only after construction; never retain one across reaps (PIDs can be
+// reused and processes can start or exit).
+type processIndex struct {
+	byPid    map[int]ProcessInfo
+	children map[int][]int
+}
+
+func newProcessIndex(table []ProcessInfo) processIndex {
+	index := processIndex{
+		byPid:    make(map[int]ProcessInfo, len(table)),
+		children: map[int][]int{},
+	}
+	for _, p := range table {
+		index.byPid[p.Pid] = p
+		if p.Pid != p.Ppid {
+			index.children[p.Ppid] = append(index.children[p.Ppid], p.Pid)
+		}
+	}
+	return index
+}
+
 func backgroundProcessesWithCmdLine(goos string, agentPid int, baseline map[int]bool, table []ProcessInfo, queryCmd func(int) string) []ProcessInfo {
 	if agentPid <= 0 || baseline == nil || len(table) == 0 {
 		return nil
 	}
-	byPid := make(map[int]ProcessInfo, len(table))
-	for _, p := range table {
-		byPid[p.Pid] = p
-	}
+	return newProcessIndex(table).backgroundProcesses(goos, agentPid, baseline, queryCmd)
+}
+
+func (index processIndex) backgroundProcesses(goos string, agentPid int, baseline map[int]bool, queryCmd func(int) string) []ProcessInfo {
+	byPid := index.byPid
 	var fresh []int
-	for _, pid := range DescendantsOf(agentPid, table) {
+	for _, pid := range descendantsFromIndex(agentPid, index.children) {
 		if !baseline[pid] {
 			fresh = append(fresh, pid)
 		}
@@ -266,7 +295,7 @@ func backgroundProcessesWithCmdLine(goos string, agentPid int, baseline map[int]
 		}
 		roots = append(roots, p)
 		covered[pid] = true
-		for _, desc := range DescendantsOf(pid, table) {
+		for _, desc := range descendantsFromIndex(pid, index.children) {
 			covered[desc] = true
 		}
 	}

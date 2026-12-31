@@ -813,12 +813,15 @@ func (m *Manager) ReapIdle(now time.Time) []string {
 
 	trulyIdle := idle
 	if len(table) > 0 {
+		// Every session is checked against the same process snapshot. Build
+		// its lookup maps once rather than once per session/background root.
+		index := newProcessIndex(table)
 		trulyIdle = make([]entry, 0, len(idle))
 		for i, e := range idle {
 			pid := e.s.Agent.Pid()
 			if pid > 0 {
 				if base := e.s.sessionBaselineOf(); base != nil {
-					if bg := BackgroundProcesses(m.d.Host.GOOS, pid, base, table); len(bg) > 0 {
+					if bg := index.backgroundProcesses(m.d.Host.GOOS, pid, base, queryWindowsCmdLine); len(bg) > 0 {
 						idleFor := now.Sub(e.last)
 						if idleFor >= ttl || (len(idle)-i > maxIdle && idleFor >= AcpMinIdleForCap) {
 							m.d.Log("[ACP] Deferring idle reap of %s (idle %ds): %d background process(es) still running (%s)",
