@@ -328,13 +328,14 @@ func (a *App) usSSummary(c *ui.Context, p *theme.Palette, d *api.UsageStats) {
 	if s.UnknownPricingModelCount > 0 {
 		notes = append(notes, T("settings.usage.unpricedModelsNote", "{{count}} unpriced", "count", usSLocale(s.UnknownPricingModelCount)))
 	}
-	usSFigures(c.Key("summary"), p, T("settings.usage.totalCost", "Total cost"), usSFormatCost(s.TotalCost), strings.Join(notes, " · "), []usSFigure{
-		{T("settings.usage.messages", "Messages"), usSFormatNumber(s.MessageCount)},
-		{T("settings.usage.inputTokens", "Input tokens"), usSFormatNumber(s.TotalInputTokens)},
-		{T("settings.usage.outputTokens", "Output tokens"), usSFormatNumber(s.TotalOutputTokens)},
-		{T("settings.usage.cacheRead", "Cache read"), usSFormatNumber(s.TotalCachedTokens)},
-		{T("settings.usage.cacheWrite", "Cache write"), usSFormatNumber(s.TotalCacheWriteTokens)},
-	})
+	toriUsageSummaryView(c, p, sgCardBox(c.Key("summary"), p), sgCardPadX, sgPadY(),
+		T("settings.usage.totalCost", "Total cost"), usSFormatCost(s.TotalCost), strings.Join(notes, " · "), []toriUsageMetric{
+			{"messages", T("settings.usage.messages", "Messages"), usSFormatNumber(s.MessageCount)},
+			{"input", T("settings.usage.inputTokens", "Input tokens"), usSFormatNumber(s.TotalInputTokens)},
+			{"output", T("settings.usage.outputTokens", "Output tokens"), usSFormatNumber(s.TotalOutputTokens)},
+			{"cache-read", T("settings.usage.cacheRead", "Cache read"), usSFormatNumber(s.TotalCachedTokens)},
+			{"cache-write", T("settings.usage.cacheWrite", "Cache write"), usSFormatNumber(s.TotalCacheWriteTokens)},
+		})
 }
 
 // usSBreakdown is where the money went: by provider, then by model.
