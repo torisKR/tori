@@ -189,7 +189,7 @@ jobs:
           files_text=$(go list -mod=readonly -f '{{join .GoFiles "\n"}}' .)
           test -n "$files_text"
           mapfile -t files <<< "$files_text"
-          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go -run '^TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)$' -count=1 -v
+          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go tori_kiro_quota_test.go -run '^(TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)|TestTori(KiroTerminalObservation|PairedQuotaStatusOnly))$' -count=1 -v
       - name: Test metadata and pure desktop account guards without GUI
         working-directory: desktop-native
         env:
@@ -221,6 +221,13 @@ jobs:
         run: |
           export GOCACHE="$(go env GOCACHE)"
           python3 ../tools/test_tori_draft_preflight.py "$GITHUB_WORKSPACE" "$(command -v go)"
+      - name: Test selected Kiro terminal scope and denied quota route without connecting
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          export GOCACHE="$(go env GOCACHE)"
+          python3 ../tools/test_tori_kiro_scope.py "$GITHUB_WORKSPACE" "$(command -v go)"
       - name: Compile native Linux desktop without launching or packaging
         working-directory: desktop-native
         env:

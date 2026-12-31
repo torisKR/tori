@@ -57,6 +57,8 @@ type quotaFrom struct {
 	failed, disconnected bool
 	generation           uint64 // invalidates a reply from a disconnected tunnel
 	label                string
+	remote               bool // this is a paired server, not a local legacy route
+	kiroReported         int  // eligible panes in the selected live server snapshot, not processes or logins
 	store                *herdr.Store // actual paired connection scope, not URL or label
 	client               *api.Client  // local connection scope
 	busy                 bool
@@ -79,6 +81,7 @@ func (a *App) quotaHere() *quotaFrom {
 		f = &quotaFrom{client: a.client}
 		a.sb.quota.from[""] = f
 	}
+	f.kiroReported = 0 // the Alma sidebar has no selected Herdr snapshot
 	return a.quotaBy("", func() func(context.Context, bool) (api.QuotaReply, bool, error) {
 		if a.client == nil {
 			return nil
@@ -94,10 +97,18 @@ func (a *App) quotaHere() *quotaFrom {
 // quotaOf is the selected computer's: another one's agents run on the
 // accounts signed in there.
 func (a *App) quotaOf(sel hdsSel) *quotaFrom {
-	if sel.Host == nil || !sel.Host.Remote {
-		return a.quotaHere()
+	if sel.Reg == nil || sel.Host == nil || sel.Host.ID == "" ||
+		sel.Host.Remote == (sel.Host.ID == herdr.LocalHostID) || sel.Reg.State().Selected != sel.Host.ID {
+		return nil // an unknown or incoherent Herdr host is not the local server
 	}
-	if !a.featOn(featQuota) {
+	if !sel.Host.Remote {
+		f := a.quotaHere()
+		if f != nil {
+			f.kiroReported = quotaKiroSelected(sel)
+		}
+		return f
+	}
+	if !a.featOn(featQuota) || sel.Reg.Running(sel.Host.ID) != sel.Store {
 		return nil
 	}
 	f := a.quotaForHost(sel.Host.ID)
@@ -106,8 +117,9 @@ func (a *App) quotaOf(sel hdsSel) *quotaFrom {
 		f = &quotaFrom{store: sel.Store}
 		a.sb.quota.from[sel.Host.ID] = f
 	}
-	f.label = sel.Host.Label
-	if sel.Store == nil || sel.Store.Backend == nil || sel.Store.Backend.HostID != sel.Host.ID || !sel.State.Connected {
+	f.label, f.remote = sel.Host.Label, true
+	f.kiroReported = quotaKiroSelected(sel)
+	if sel.Store == nil || sel.Store.Backend == nil || sel.Store.Backend.HostID != sel.Host.ID || !sel.Store.State().Connected {
 		f.quotaDisconnect()
 		return f
 	}
@@ -126,6 +138,75 @@ func (a *App) quotaOf(sel hdsSel) *quotaFrom {
 			return out, false, err
 		}
 	})
+}
+
+// Only already-received, selected, live snapshot evidence is used. Terminal
+// metadata describes a reported pane, not a verified process or login.
+func quotaKiroSelected(sel hdsSel) int {
+	if sel.Reg == nil || sel.Host == nil || sel.Store == nil || sel.Store.Backend == nil ||
+		sel.Reg.Running(sel.Host.ID) != sel.Store {
+		return 0
+	}
+	hosts := sel.Reg.State()
+	if hosts.Selected != sel.Host.ID {
+		return 0
+	}
+	for _, h := range hosts.Hosts {
+		if h.ID != sel.Host.ID {
+			continue
+		}
+		// A known tunnel closure/repair wins over a socket snapshot that
+		// has not yet received its disconnect event.
+		if h.Remote != sel.Host.Remote || h.Remote && h.Status != nil &&
+			(h.Status.State != herdr.TunnelReady || h.Status.Repair) {
+			return 0
+		}
+		return quotaKiroTerminalCount(h.ID, sel.Store.Backend.HostID, sel.Store.State())
+	}
+	return 0
+}
+
+func quotaKiroTerminalCount(selectedHost, backendHost string, st herdr.State) int {
+	if selectedHost == "" || selectedHost != backendHost || !st.Connected || !st.Live ||
+		!slices.ContainsFunc(st.Snapshot.Panes, func(p herdr.Pane) bool { return p.Agent == "kiro" }) {
+		return 0
+	}
+	// Require an exact, unambiguous workspace on this connection, not a
+	// folded workspace alias or another machine's terminal address.
+	local := map[string]bool{}
+	for _, w := range st.Snapshot.Workspaces {
+		_, seen := local[w.ID]
+		local[w.ID] = w.ID != "" && w.Machine == "" && !seen
+	}
+	type observation struct {
+		workspace string
+		eligible  bool
+	}
+	seen := map[string]observation{}
+	for _, pane := range st.Snapshot.Panes {
+		address, hc := strings.CutPrefix(pane.ID, "hc:")
+		eligible := hc && address != "" && strings.TrimSpace(address) == address && !strings.Contains(address, "/") &&
+			pane.Agent == "kiro" && !pane.Sleeping && pane.Disconnected == nil && local[pane.WorkspaceID]
+		if was, duplicate := seen[pane.ID]; duplicate {
+			eligible = eligible && was.eligible && was.workspace == pane.WorkspaceID
+		}
+		seen[pane.ID] = observation{workspace: pane.WorkspaceID, eligible: eligible}
+	}
+	count := 0
+	for _, o := range seen {
+		if o.eligible {
+			count++
+		}
+	}
+	return count
+}
+
+func (f *quotaFrom) quotaPanelAvailable() bool {
+	return f != nil && (!f.off || f.remote)
+}
+
+func (f *quotaFrom) quotaCanFetch() bool {
+	return f != nil && !f.off && !f.busy && !f.disconnected && f.ask != nil
 }
 
 type quotaError string
@@ -179,6 +260,7 @@ func (a *App) quotaForHost(host string) *quotaFrom {
 }
 
 func (f *quotaFrom) quotaDisconnect() {
+	f.kiroReported = 0
 	if !f.disconnected {
 		f.generation++
 		f.disconnected = true
@@ -199,7 +281,7 @@ func (f *quotaFrom) quotaComplete(r api.QuotaReply, off bool, err error, now tim
 		return true
 	}
 	before := f.cachedAt(now)
-	wasPending := f.pending
+	wasPending, wasOff := f.pending, f.off
 	f.at, f.off = now, off
 	f.pending = err == nil && r.Pending
 	if off {
@@ -208,7 +290,7 @@ func (f *quotaFrom) quotaComplete(r api.QuotaReply, off bool, err error, now tim
 		f.failed = false
 	} else if err != nil {
 		f.failed = true
-		return !before || spun || wasPending
+		return !before || spun || wasPending || wasOff != f.off
 	}
 	if !off {
 		f.lastOK = now
@@ -216,11 +298,11 @@ func (f *quotaFrom) quotaComplete(r api.QuotaReply, off bool, err error, now tim
 	}
 	same := reflect.DeepEqual(f.accounts, r.Accounts)
 	f.accounts = r.Accounts
-	return !same || spun || f.pending || wasPending || before
+	return !same || spun || f.pending || wasPending || before || wasOff != f.off
 }
 
 func (a *App) quotaFetch(f *quotaFrom, refresh bool) {
-	if f.busy || f.disconnected || f.ask == nil {
+	if !f.quotaCanFetch() {
 		return
 	}
 	f.busy, f.spin, f.at = true, refresh, time.Now()
@@ -600,7 +682,7 @@ func quotaWide(c *ui.Context) func(text string) float32 {
 
 // quotaRoomFor is how many figures a foot with room for that much shows.
 func (a *App) quotaRoomFor(c *ui.Context, f *quotaFrom, room float32) int {
-	if f == nil || len(f.accounts) == 0 {
+	if f == nil || f.off || len(f.accounts) == 0 {
 		return 0
 	}
 	n := 0
@@ -614,11 +696,14 @@ func (a *App) quotaRoomFor(c *ui.Context, f *quotaFrom, room float32) int {
 // with taken of it in use.
 func (a *App) quotaMarks(c *ui.Context, p *theme.Palette, f *quotaFrom, w, taken float32) {
 	g := &a.sb.quota
-	if f == nil || f.off {
+	if !f.quotaPanelAvailable() {
 		g.open = false
 		return
 	}
 	list := quotaOrder(f.accounts)
+	if f.off {
+		list = nil // a denied route never presents cached figures
+	}
 	marks := quotaFit(g.listed(list), w-taken-2*quotaMarkPad, quotaWide(c))
 	if f.cachedAt(time.Now()) {
 		marks = nil
@@ -672,7 +757,7 @@ func (a *App) quotaMarks(c *ui.Context, p *theme.Palette, f *quotaFrom, w, taken
 	})
 	if b.Clicked() {
 		g.open = !g.open
-		if g.open && time.Since(f.at) > quotaFresh {
+		if g.open && f.quotaCanFetch() && time.Since(f.at) > quotaFresh {
 			a.quotaFetch(f, false)
 		}
 	}
@@ -696,15 +781,19 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 			panel.IgnoreInput(true)
 		}
 		panel.Children(func() {
+			source := i18n.T("sidebar.quota.reportedByServer", "Reported by this server; may include other computers.")
+			if !f.remote {
+				source = hdsHostName(nil) + " · " + source
+			}
 			ui.Row(c.Key("quota-head")).Shrink(0).Padding(1.625, 1.625, 1.625, 6.5).AlignItems(ui.Center).Children(func() {
 				labelTitle := title
 				if f.label != "" {
 					labelTitle += " · " + f.label
 				}
-				ui.Text(c, labelTitle).FontSize(textXs).FontWeight(500).LineHeight(lhXs).TextColor(p.Foreground).Grow(1).MinWidth(0)
+				ui.Text(c, labelTitle).FontSize(textXs).FontWeight(500).LineHeight(lhXs).TextColor(p.Foreground).Grow(1).MinWidth(0).Tooltip(source)
 				label := i18n.T("common.refresh", "Refresh")
 				rb := ui.ButtonBase(c.Key("refresh")).Size(22.75, 22.75).Shrink(0).Radius(radiusSm).Justify(ui.Center).AlignItems(ui.Center).
-					Label(label).Tooltip(label).Disabled(f.busy || f.disconnected)
+					Label(label).Tooltip(label).Disabled(!f.quotaCanFetch())
 				if rb.Hovered() && !f.busy {
 					rb.Background(p.Muted)
 				}
@@ -715,7 +804,7 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 						ui.Icon(c, brOaIRefreshCw).Size(11.375, 11.375).TextColor(p.MutedForeground)
 					}
 				})
-				if rb.Clicked() {
+				if rb.Clicked() && f.quotaCanFetch() {
 					a.quotaFetch(f, true)
 				}
 				// Off is here, where the figures are: in Settings alone nobody
@@ -733,7 +822,13 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 					a.quotaTurn(false)
 				}
 			})
-			if f.cachedAt(time.Now()) {
+			ui.Text(c, source).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
+			if f.off {
+				ui.Text(c, i18n.T("sidebar.quota.pairedUnavailable", "Usage is unavailable through this paired server; current usage unknown.")).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
+				if f.disconnected {
+					ui.Text(c, i18n.T("sidebar.quota.disconnected", "Computer disconnected; current usage unknown")).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
+				}
+			} else if f.cachedAt(time.Now()) {
 				msg := i18n.T("sidebar.quota.cached", "Last reported values; current usage unknown")
 				if f.disconnected {
 					msg = i18n.T("sidebar.quota.disconnected", "Computer disconnected; current usage unknown")
@@ -753,9 +848,13 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 						}
 						a.quotaRow(c, p, q)
 					}
-					if !slices.ContainsFunc(list, func(q *api.QuotaAccount) bool { return quotaVendor(q) == "kiro" }) {
-						ui.Text(c, i18n.T("sidebar.quota.kiroUnavailable", "Kiro usage is not available yet; installation and sign-in not checked.")).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
+					// Gateway cards cannot prove a terminal or login on this
+					// connection. Show independent evidence even if one says Kiro.
+					msg := i18n.T("sidebar.quota.kiroTerminalUnknown", "Kiro terminal presence, login and current usage unknown for this connection.")
+					if f.kiroReported > 0 && !f.disconnected {
+						msg = i18n.T("sidebar.quota.kiroTerminalReported", "Kiro terminal reported on this connection ({{count}}); login and usage unknown.", "count", f.kiroReported)
 					}
+					ui.Text(c, msg).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
 				})
 			})
 		})
