@@ -6,6 +6,7 @@
         "recording": "记录中",
         "startRecording": "开始记录",
         "stopRecording": "停止记录",
+        "recorderStatusUnknown": "无法获取记录状态",
         "showDigest": "查看最近活动摘要",
         "recorderSettings": "打开活动记录器设置…",
         "settings": "设置",

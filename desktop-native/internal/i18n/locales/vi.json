@@ -6,6 +6,7 @@
         "recording": "đang ghi",
         "startRecording": "Bắt đầu ghi",
         "stopRecording": "Dừng ghi",
+        "recorderStatusUnknown": "Không xác định được trạng thái ghi",
         "showDigest": "Xem tóm tắt hoạt động gần đây",
         "recorderSettings": "Mở cài đặt ghi…",
         "settings": "Cài đặt",

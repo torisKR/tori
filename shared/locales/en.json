@@ -17,6 +17,7 @@
         "recording": "recording",
         "startRecording": "Start recording",
         "stopRecording": "Stop recording",
+        "recorderStatusUnknown": "Recorder status unavailable",
         "showDigest": "Show recent activity digest",
         "recorderSettings": "Open recorder settings…",
         "settings": "Settings",
