@@ -6733,6 +6733,7 @@
             "pausedAccount": "{{name}} · paused locally",
             "chooseAccount": "Choose account",
             "accountChoiceRequired": "Account changed or was paused. Select an account again before starting.",
+            "pendingRetryRequired": "Retry the queued message before sending another.",
             "manageAccounts": "Manage accounts…",
             "accountOf": "Account: {{name}}",
             "defaultEffort": "Default",
