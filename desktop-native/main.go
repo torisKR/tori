@@ -24,6 +24,9 @@ import (
 )
 
 func main() {
+	if handled, code := toriPreviewPreflightDispatch(os.Args[1:], os.Environ, os.UserHomeDir, os.Stdout, os.Stderr); handled {
+		os.Exit(code)
+	}
 	_ = os.Setenv("TORI_SOURCE_PREVIEW", "1")
 	_ = os.Unsetenv("ALMA_DATA_DIR")
 	if d := sidecar.DataDir(); d != "" {
@@ -45,9 +48,6 @@ func main() {
 	}
 	if len(os.Args) > 1 && os.Args[1] == herdr.SlVDProbeArg {
 		os.Exit(herdr.SlVDProbeMain(os.Stdout)) // the helper's look at the displays
-	}
-	if len(os.Args) > 1 && os.Args[1] == "--self-test" {
-		os.Exit(selfTest(os.Args[2:])) // selftest.go
 	}
 	if !mygo.App.RequestSingleInstanceLock() {
 		return // the first instance takes our arguments (OnSecondInstance)

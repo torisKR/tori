@@ -33,6 +33,13 @@ data root plus environment, process, IPC and network isolation must be proven
 before executing the actual app. Merely setting the preview marker is not a
 sufficient sandbox.
 
+The first isolation phase has a [read-only preview preflight and scoped
+startup guards](docs/TORI-PREVIEW-PREFLIGHT.md). It disables the inherited
+legacy native self-test, selected old leads/legion migration, and automatic
+Go and Node app-ready hook/plugin startup paths. It does not make the normal
+launch safe, or attest to package initializers that run before native `main`.
+Only the focused synthetic tests and compile gates are in scope here.
+
 Next gates: review all remaining inherited app/server endpoints, plugin
 installers/providers, notification and platform push integrations, process and
 daemon ownership, OS credentials, runtime asset downloads, file paths/symlinks,

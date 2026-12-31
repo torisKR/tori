@@ -57,6 +57,8 @@ jobs:
         run: python tools/verify_alma_app_import.py
       - name: Held import report synthetic tests
         run: python -m unittest discover -s tools -p test_report_held_import.py -v
+      - name: Verify actual Node startup guard fragments offline
+        run: node --test tools/test_tori_node_startup.mjs
       - name: Linux resource sampler synthetic tests
         working-directory: tools/resource-sampler
         run: |
@@ -94,6 +96,15 @@ jobs:
         run: |
           go test -buildvcs=false -mod=readonly -p 2 ./internal/bots -run '^Test(RoomSemCanceledBeforeAcquire|RoomProfiles|InvalidRoomProfilesReject|SharedRoomAdmissionBoundsEveryWorker|RoomAdmissionCanceledWaiterDoesNotStealSlot|RoomAdmissionPoolsIndependentAndReleaseIdempotent|RoomWakesEveryMemberAtOnce|RoomStopStopsEveryLane|RoomStopTakesAFiredWakeAway|RoomProfileConstructorPreservesDefaultAndRejectsInvalid|RoomEcoProfileSharesThinkingCapAcrossActualRoomWakes|RoomFocusStopCancelsQueuedRoomWhileAnotherHoldsSlot|RoomAdmissionQueueVisibleAndLanesDeferred|RoomAdmissionQueueStopWithoutCreatingLanes|RoomAdmissionQueueNotificationDoesNotBlockAdmission|RoomAdmissionQueueNotificationNoTransportDeadline|RoomAdmissionQueueNotificationAfterRoomDeleted)$' -count=1
           go test -buildvcs=false -mod=readonly -p 2 ./internal/toripreview ./internal/turnprompt ./internal/xmas -run '^Test(LocalOnlyDisabledRoutes|LocalPreviewHealthAndAllowed|ToriSeasonalMarkerDisabledForEverySurface|StripLegacyMarker)$' -count=1
+      - name: Test backend legacy startup guards with synthetic home
+        working-directory: server-go
+        env:
+          GOPROXY: off
+        run: |
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-backend-guard.XXXXXX")
+          mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/server -run '^(TestToriPreview(UserDataPrecedence|LegacyStoreAdoptionDisabled|LegacyStoreNormalAdoptionPreserved|AppReadySuppressed|AppReadyNormalPlanPreserved|BootNeedSkipsLegacyHooks)|TestUserDataStoresWhereNodeKeptThem|TestAdoptConfigStoreMovesAndMerges|TestIdleThreadHooksBootNeed)$' -count=1 -v -timeout=120s
       - name: Build actual Go backend without running it
         working-directory: server-go
         env:
@@ -149,6 +160,11 @@ jobs:
         env:
           GOPROXY: off
         run: go test tori_bot_profile.go tori_bot_profile_test.go -count=1
+      - name: Test read-only desktop preflight without loading the app
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: go test -mod=readonly -count=1 preview_preflight.go preview_preflight_linux.go preview_preflight_test.go preview_preflight_linux_test.go
       - name: Test desktop room queue renderer without launching app
         working-directory: desktop-native/internal/app
         env:

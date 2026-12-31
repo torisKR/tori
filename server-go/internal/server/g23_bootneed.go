@@ -78,6 +78,12 @@ func (s *Server) bootNeedMore(ctx context.Context, db *sql.DB, now time.Time) st
 	if r := plainSecretsNeed(ctx, db, s.nodeGetenv("ALMA_SAFE_STORAGE_KEY")); r != "" {
 		return r
 	}
+	// Tori's app.ready stays disabled in source preview. Do not probe the
+	// upstream hooks.json (including the idle-thread-hook wake checks) or
+	// let its presence boot Node. Other startup needs above stay unchanged.
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return ""
+	}
 	home := s.nodeHome()
 	if home == "" { // os.homedir(): USERPROFILE on Windows
 		return "hooks.json unknown (no HOME)"
