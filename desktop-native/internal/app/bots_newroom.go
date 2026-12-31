@@ -170,6 +170,9 @@ func (a *App) botsNewRoomCreate() {
 	go func() {
 		room, err := client.CreateRoom(a.ctx, body)
 		a.update(func() {
+			if a.client != client {
+				return
+			}
 			nr.busy = false
 			if err != nil {
 				nr.err = d6ErrText(err)
@@ -185,6 +188,7 @@ func (a *App) botsNewRoomCreate() {
 				}
 			}
 			if !known {
+				a.botsRoomUnknown()
 				a.bots.rooms = append(a.bots.rooms, *room)
 			}
 			if !a.sbBotsOpen("rooms") {

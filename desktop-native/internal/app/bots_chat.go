@@ -378,19 +378,112 @@ func (a *App) sbBotsGroups(c *ui.Context, p *theme.Palette) {
 		for _, r := range a.bots.rooms {
 			room := r
 			active := a.current == room.ThreadID
-			row := a.sbBotsRow(c, p, "sb-room-"+room.ThreadID, room.Title, active)
+			row := a.sbBotRoomRow(c, p, &room, active, a.roomSidebarStatus(&room))
 			if row.Clicked() {
 				a.navigate(room.ThreadID)
 			}
-			row.Children(func() {
-				ui.Box(c).Size(16, 16).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-					ui.Icon(c, luHash).Size(13, 13).TextColor(p.MutedForeground.Alpha(0.75))
-				})
-				sbBotsRowText(c, p, room.Title, active)
-				if n := len(room.Members); n > 0 {
-					ui.Text(c, strconv.Itoa(n)).FontSize(mgTextSub).LineHeight(1.4).TextColor(p.MutedForeground).Shrink(0)
+		}
+	})
+}
+
+// roomSidebarStatusLabel preserves the exact reported counts for assistive
+// technology and the row's tooltip, even when a compact badge is abbreviated.
+func roomSidebarStatusLabel(members int, status roomSidebarStatus) string {
+	parts := []string{fmt.Sprintf("%s: %d", i18n.T("settings.bots.members", "Members"), members)}
+	if !status.Known {
+		return parts[0] + " · " + i18n.T("artifactsUi.unknownStatus", "Unknown")
+	}
+	parts = append(parts, i18n.T("lead.nWorking", "{{count}} working", "count", status.Working),
+		fmt.Sprintf("%s (%d)", i18n.T("chat.crew.queued", "Queued"), status.Queued))
+	if status.Paused {
+		parts = append(parts, i18n.T("settings.bots.paused", "Paused"))
+	}
+	return strings.Join(parts, " · ")
+}
+
+// sbBotRoomRow keeps the ordinary room button and its title's grid. Its
+// trailing markers describe the read model, not animation, progress, or
+// queue position. Unknown suppresses any stale working/queued/paused flags.
+func (a *App) sbBotRoomRow(c *ui.Context, p *theme.Palette, room *api.BotRoom, active bool, status roomSidebarStatus) ui.Element {
+	row := a.sbBotsRow(c, p, "sb-room-"+room.ThreadID, room.Title, active)
+	n := len(room.Members)
+	label := roomSidebarStatusLabel(n, status)
+	row.Description(label).Tooltip(room.Title + "\n" + label)
+	row.Children(func() {
+		ui.Box(c).Size(16, 16).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+			ui.Icon(c, luHash).Size(13, 13).TextColor(p.MutedForeground.Alpha(0.75))
+		})
+		sbBotsRowText(c, p, room.Title, active)
+		ui.Row(c.Key("room-status")).Shrink(0).Gap(2).AlignItems(ui.Center).PassThrough().Children(func() {
+			if !status.Known {
+				roomSidebarBadge(c.Key("unknown"), p, "neutral", nil, i18n.T("artifactsUi.unknownStatus", "Unknown"))
+			} else {
+				if status.Working > 0 {
+					roomSidebarBadge(c.Key("working"), p, "working", luActivity, roomSidebarBadgeCount(status.Working))
 				}
-			})
+				if status.Queued > 0 {
+					roomSidebarBadge(c.Key("queued"), p, "queued", luList, roomSidebarBadgeCount(status.Queued))
+				}
+				if status.Paused {
+					roomSidebarBadge(c.Key("paused"), p, "neutral", luCirclePause, "")
+				}
+				if status.Working == 0 && status.Queued == 0 && !status.Paused {
+					roomSidebarBadge(c.Key("idle"), p, "neutral", luActivity, "0")
+				}
+			}
+			if n > 0 {
+				// The plain, rightmost member count remains distinct from
+				// the icon/count capsules. The tooltip keeps full values.
+				ui.Box(c.Key("separator")).Width(1).Height(10).Shrink(0).Background(p.SidebarBorder).PassThrough()
+				fg := p.SidebarForeground
+				if active {
+					fg = p.SidebarAccFg
+				}
+				ui.Text(c.Key("members"), roomSidebarBadgeCount(n)).FontSize(mgTextSub).LineHeight(1.4).TextColor(fg).Shrink(0).Unselectable().PassThrough()
+			}
+		})
+	})
+	return row
+}
+
+// Cap the tiny visual counter, not the underlying count or description.
+func roomSidebarBadgeCount(n int) string {
+	if n > 99 {
+		return "99+"
+	}
+	return strconv.Itoa(n)
+}
+
+// Fixed, opaque semantic pairs retain readable small text on either theme,
+// including selected and hovered room rows. Icons and text convey status
+// independently of the optional hue.
+func roomSidebarBadgeColors(p *theme.Palette, kind string) (ink, fill ui.Color) {
+	switch kind {
+	case "working":
+		if p.Dark {
+			return ui.Hex("#a1efc0"), ui.Hex("#1d4630")
+		}
+		return ui.Hex("#17663f"), ui.Hex("#dcefe2")
+	case "queued":
+		if p.Dark {
+			return ui.Hex("#ffd08a"), ui.Hex("#583718")
+		}
+		return ui.Hex("#8f5306"), ui.Hex("#fff0d4")
+	default:
+		return p.SecondaryFg, p.Secondary
+	}
+}
+
+func roomSidebarBadge(c *ui.Context, p *theme.Palette, kind string, icon *ui.SVG, text string) {
+	ink, fill := roomSidebarBadgeColors(p, kind)
+	ui.Row(c).Padding(1, 2).Gap(2).Radius(4).AlignItems(ui.Center).Shrink(0).
+		Background(fill).PassThrough().Children(func() {
+		if icon != nil {
+			ui.Icon(c, icon).Size(11, 11).TextColor(ink).Shrink(0).PassThrough()
+		}
+		if text != "" {
+			ui.Text(c, text).FontSize(10.5).FontWeight(600).LineHeight(1.3).TextColor(ink).
+				MaxLines(1).Ellipsis("…").MaxWidth(64).MinWidth(0).Shrink(1).Unselectable().PassThrough()
 		}
 	})
 }
