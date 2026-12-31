@@ -46,3 +46,12 @@ daemon ownership, OS credentials, runtime asset downloads, file paths/symlinks,
 and mobile/debug signing; validate local networking and process lifetime in
 isolated synthetic native builds. Release, store and public deployment remain
 disabled until separately authorized and reviewed.
+
+Distribution planning does not lift this boundary. The packager's explicit
+web-only mode rejects mixed legacy packaging, signing and release flags before
+dispatch; this is not a sandbox or approval to run an inherited web build.
+The [offline distribution draft](docs/TORI-DISTRIBUTION-DRAFT.md) and
+[release CD plan](docs/TORI-RELEASE-CD.md) require independently reviewed native
+artifacts and separate publication approval before GitHub Releases, Homebrew
+or WinGet distribution can be enabled. No executable installer or publication
+workflow is provided by those documents.

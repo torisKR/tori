@@ -6,6 +6,8 @@ Tori 是源自 [Alma](https://github.com/yetone/alma) 的独立开源项目。�
 
 > **这是开发源码快照，并非可安装的发行版。** Go 后端和原生 Go 桌面端已在 Linux（amd64）上通过编译。尚未启动或打包实际可执行文件。Node 打包、macOS/Windows/iOS/Android 构建、完整的运行时隔离以及实际 CPU/RAM 节省均未验证。
 
+**目前尚未提供安装发行版。** GitHub Releases、Homebrew（macOS）和 WinGet（Windows）计划使用同一批经过验证的发行产物。[发行草案及验证条件](docs/TORI-DISTRIBUTION-DRAFT.md)。
+
 ## 快速开始：离线演示
 
 在经过审查的源码检出根目录运行，需已安装 Go 1.26.0 或兼容的更新版本。无需第三方 Go 模块或凭据。

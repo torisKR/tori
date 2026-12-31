@@ -6,6 +6,8 @@ Tori, [Alma](https://github.com/yetone/alma) temelinde geliştirilmiş bağıms�
 
 > **Kurulabilir bir sürüm değil, geliştirme amaçlı kaynak kod anlık görüntüsüdür.** Go arka ucu ve yerel Go masaüstü uygulaması Linux (amd64) üzerinde derlendi. Gerçek çalıştırılabilir dosyalar başlatılmadı veya paketlenmedi. Node paketleme, macOS/Windows/iOS/Android derlemeleri, tam çalışma zamanı yalıtımı ve gerçek CPU/RAM tasarrufu henüz doğrulanmadı.
 
+**Kurulum dağıtımı henüz mevcut değil.** GitHub Releases, Homebrew (macOS) ve WinGet (Windows) aynı doğrulanmış sürüm çıktılarını kullanacak şekilde planlanıyor. [Dağıtım taslağı ve sürüm doğrulama koşulları](docs/TORI-DISTRIBUTION-DRAFT.md).
+
 ## Hızlı başlangıç: çevrimdışı demo
 
 İncelenmiş bir kaynak kod kopyasının kökünden, kurulu Go 1.26.0 veya uyumlu daha yeni bir sürümle çalıştırın. Üçüncü taraf Go modülü ya da kimlik bilgisi gerekmez.

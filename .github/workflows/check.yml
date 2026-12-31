@@ -59,6 +59,13 @@ jobs:
         run: python -m unittest discover -s tools -p test_report_held_import.py -v
       - name: Verify actual Node startup guard fragments offline
         run: node --test tools/test_tori_node_startup.mjs
+      - name: Test offline blocked distribution drafts
+        run: python -B -m unittest discover -s tools -p test_prepare_tori_distribution.py -v
+      - name: Test the exclusive source-preview packager guard without executing it
+        working-directory: desktop-native/cmd/almapack
+        env:
+          GO111MODULE: 'off'
+        run: go test -count=1 -v tori_preview_pack_guard.go tori_preview_pack_guard_test.go
       - name: Linux resource sampler synthetic tests
         working-directory: tools/resource-sampler
         run: |
