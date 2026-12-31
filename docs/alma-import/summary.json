@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13469,
+  "unchanged_original_paths": 13467,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -428,6 +428,11 @@
       "candidate_blob": "8c41e4ca21ff351408d36039e21d4236591ee2ce"
     },
     {
+      "path": "desktop-native/internal/sidecar/fa6_path.go",
+      "original_blob": "17f5f8ad7845589767154a201d1e6385f1d3e110",
+      "candidate_blob": "3de17f06e594f464d13bbfb6271bdcba4bb22f61"
+    },
+    {
       "path": "desktop-native/internal/sidecar/fa6_proc_unix.go",
       "original_blob": "540ba8b628fcd0e544719bce2accaf412fb94e2c",
       "candidate_blob": "2a33f8a817c372dbd8032d159e3940f3b983ee71"
@@ -445,12 +450,17 @@
     {
       "path": "desktop-native/internal/sidecar/sidecar.go",
       "original_blob": "57288aa2e9629c94ef50d0a81251a35d2a5ad137",
-      "candidate_blob": "3db4e38ab48c976760cd02743f904a119d10597e"
+      "candidate_blob": "236e1bd2de059f0e167ea55bf1a22cc186ade477"
     },
     {
       "path": "desktop-native/internal/sidecar/sidecar_launch.go",
       "original_blob": "aa3a5868eb250e54d0f38d70dbd14745ff173d71",
-      "candidate_blob": "fdcd7891973bb1445f24cf43dc8e6c7016e24735"
+      "candidate_blob": "c538f1f756126f8f7791d97fbd113f046876ded3"
+    },
+    {
+      "path": "desktop-native/internal/sidecar/z1_runasnode.go",
+      "original_blob": "e04a65391cc70d039b4b9b00975c51c39a1cd088",
+      "candidate_blob": "2169548778a1093eae366134f30333c1f802ac23"
     },
     {
       "path": "desktop-native/internal/theme/assets.go",
@@ -470,7 +480,7 @@
     {
       "path": "desktop-native/main.go",
       "original_blob": "2d99f5f163f9612b0a3dec9acb9dffefb4a35a96",
-      "candidate_blob": "432e758bc355b3bcbdffcbce804a2d8ae05a352d"
+      "candidate_blob": "2b17eea04c87973a1181dafb227063646cfb3917"
     },
     {
       "path": "desktop-native/mygo.json",
