@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13467,
+  "unchanged_original_paths": 13462,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -168,6 +168,16 @@
       "candidate_blob": "70b067059e07f94a074d9010a85bcade5c1ef8a5"
     },
     {
+      "path": "desktop-native/internal/app/fa6_logs.go",
+      "original_blob": "366d91cacbbc62870b4cde9edb60e60b1635f7a5",
+      "candidate_blob": "a15776f6f683e37bc9af20d92465986b910aa6a4"
+    },
+    {
+      "path": "desktop-native/internal/app/fa6_zoom.go",
+      "original_blob": "a636645e2e5a63bbd702415cdbabff2062e1bf36",
+      "candidate_blob": "97e65bb303310f40fd533a383b5a08c7873c7c1c"
+    },
+    {
       "path": "desktop-native/internal/app/features_shown.go",
       "original_blob": "e8e478f1c39a4f7a702e1f28622b2fd51f33cdf8",
       "candidate_blob": "1b320f315330d2c3177b5100d6e51237a58e0329"
@@ -176,6 +186,11 @@
       "path": "desktop-native/internal/app/gb1_posthog.go",
       "original_blob": "144d946d23e10a148bc5626b3e1ab717ad513cd8",
       "candidate_blob": "b6c69b2ef52d14ab518269ed25de6d225128f568"
+    },
+    {
+      "path": "desktop-native/internal/app/handoff_pairing.go",
+      "original_blob": "357b6000435f766b9a0a2fab3140e7b736baad8f",
+      "candidate_blob": "e59380f3acd1f4ea4f4c7f6a40358b5005a8d007"
     },
     {
       "path": "desktop-native/internal/app/hdc_chatview.go",
@@ -348,6 +363,11 @@
       "candidate_blob": "5a4da8a4c76260814965176b19df3a2f56df2b05"
     },
     {
+      "path": "desktop-native/internal/app/settings_daemon.go",
+      "original_blob": "4c5bf5b2f07e1514a90e3b8d2c0068b684fa11ab",
+      "candidate_blob": "d3edcb7396db732be15042359b43c850a38d717a"
+    },
+    {
       "path": "desktop-native/internal/app/settings_general.go",
       "original_blob": "158c1fc4efb48d7801cac7500a6b664c826f14e2",
       "candidate_blob": "997b531526bfb254157d7eb14bcefa4d922cd40a"
@@ -371,6 +391,11 @@
       "path": "desktop-native/internal/app/sz_emojipicker.go",
       "original_blob": "bf3c1b24e4a4b1b7640743bd01efa1e41ec23b56",
       "candidate_blob": "c7c346e14da0e2986abdce49db091b1ff9b5f644"
+    },
+    {
+      "path": "desktop-native/internal/app/x3_handoff_import.go",
+      "original_blob": "171526fe7fd1abe29df2c21c54ca02baa6b93acc",
+      "candidate_blob": "0ea84e45219660f7cbe462bbac5f82a1f8919a0b"
     },
     {
       "path": "desktop-native/internal/daemon/daemon.go",

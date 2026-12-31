@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+
+	"github.com/yetone/alma/desktop-native/internal/sidecar"
 )
 
 // Origin keeps a main-process crash log (main.ts logMainGuard:
@@ -31,12 +33,9 @@ var (
 	fa6LogKeep       = 9
 )
 
-// fa6UserData is Electron's userData, which the server's data shares.
+// fa6UserData uses Tori's data-root policy, never the implicit Alma directory.
 func fa6UserData() string {
-	if d := os.Getenv("ALMA_DATA_DIR"); d != "" {
-		return d
-	}
-	return x3ElectronUserData()
+	return toriLogDataDir(os.Getenv("TORI_SOURCE_PREVIEW") == "1", os.Getenv, sidecar.DataDir)
 }
 
 // fa6Rotate rotates path when it is larger than fa6LogMax; a smaller one is
@@ -151,9 +150,7 @@ func Fa6Logs() {
 	if os.MkdirAll(logs, 0o700) != nil {
 		return
 	}
-	if native, err := mygo.App.Path(mygo.PathUserData); err == nil {
-		fa6MoveStrayHerdrFiles(native, dir)
-	}
+	// Tori never automatically relocates legacy Alma/Herdr log files.
 	path := filepath.Join(logs, "native.log")
 	fa6Rotate(path)
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)

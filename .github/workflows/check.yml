@@ -207,6 +207,16 @@ jobs:
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-preview-launch.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
           env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$gomodcache" GOCACHE="$gocache" GOMAXPROCS=2 "$go_bin" test -buildvcs=false -mod=readonly -p 1 ./internal/sidecar -run '^(TestToriPreview(DirectPathSkipsShell|PrewarmSkipsJob|FixPathDoesNotChangePATHOrConsumeOnce|PrewarmCancelsPendingOrdinaryJob|FixDiscardsCompletedOrdinaryJob|FixRechecksModeAfterTakenJob|StartWithDropsPathBeforeLaunch|LegacyHelperRejected|OverrideRejectedByResolvers|StartRejectsBeforeResolution|LaunchEnvExactMarkerAndEmpty|StartRejectsAndDiscardsPendingPath|NativeLaunchGuardBeforeSetup)|TestTori(LegacyHelperOffAndNonPreviewPreserved|NonPreviewOverrideResolutionPreserved)|TestFa6(ParseShellPath|MergePath)|TestZ1NodeArgs|TestZ1RunAsNodeOff|TestResolveBundle|TestBundleDir|TestCommandStripsBundleIdentifier)$' -count=1 -v
+      - name: Test legacy host and log migration refusal without loading the app
+        working-directory: desktop-native/internal/app
+        env:
+          GOPROXY: off
+        run: |
+          gocache="$(go env GOCACHE)"
+          go_bin="$(command -v go)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-legacy-isolation.XXXXXX")
+          mkdir -p "$test_home/tmp"
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOENV=off GOWORK=off GO111MODULE=off GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOCACHE="$gocache" GOMAXPROCS=2 "$go_bin" test tori_handoff_isolation_test.go tori_log_dir.go tori_log_dir_test.go tori_legacy_log_isolation_test.go -run '^(TestToriLegacyHandoffImportNotReachable|TestToriLegacyLogMigrationNotAutomatic|TestToriLegacyLogDataPolicyWired|TestToriLogDataDirNoLegacyFallback|TestToriZoomPathRequiresDataDir)$' -count=1 -v
       - name: Test read-only desktop preflight without loading the app
         working-directory: desktop-native
         env:
@@ -232,7 +242,7 @@ jobs:
           files_text=$(go list -mod=readonly -f '{{join .GoFiles "\n"}}' .)
           test -n "$files_text"
           mapfile -t files <<< "$files_text"
-          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go tori_kiro_quota_test.go menus_recorder_poll_test.go menus_tray_test.go quota_glance_test.go hdt_sidebar_layout_test.go tori_quota_freshness_test.go tori_quota_cockpit_test.go tori_room_sidebar_state_test.go tori_room_sidebar_presentation_test.go tori_room_sidebar_integration_test.go tori_bots_refresh_cancel_test.go app_test.go composer_perm_test.go settings_search_test.go settings_bots_slow_test.go bots_picture_test.go sidebar_personal_picture_test.go tori_bot_picture_admission_test.go tori_bot_picture_fairness_test.go tori_bot_picture_lifecycle_test.go -run '^(TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)|TestToriBotsRefresh.*|TestToriBotPicture.*|TestBotPicture|TestSidebarPersonalPicture|TestTori(KiroTerminalObservation|PairedQuotaStatusOnly|QuotaFailureAndLateHostResponse|QuotaCockpitPresentation|RoomSidebar(Projection|EventAndInvalidation|Presentation|LabelsAndContrast|Integration(Offscreen|Epoch|ReadRecovery)))|TestMenusRecorder.*|TestMenusTray.*|TestQuota(Left|Chosen|Fit|WindowsChosen|Glance|NoRoom|ResetTime|OldServer))$' -count=1 -v
+          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go tori_kiro_quota_test.go menus_recorder_poll_test.go menus_tray_test.go quota_glance_test.go hdt_sidebar_layout_test.go tori_quota_freshness_test.go tori_quota_cockpit_test.go tori_room_sidebar_state_test.go tori_room_sidebar_presentation_test.go tori_room_sidebar_integration_test.go tori_bots_refresh_cancel_test.go app_test.go composer_perm_test.go settings_search_test.go settings_bots_slow_test.go bots_picture_test.go sidebar_personal_picture_test.go tori_bot_picture_admission_test.go tori_bot_picture_fairness_test.go tori_bot_picture_lifecycle_test.go settings_daemon_test.go settings_daemon_preview_test.go -run '^(TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)|TestToriBotsRefresh.*|TestToriBotPicture.*|TestBotPicture|TestSidebarPersonalPicture|TestTori(KiroTerminalObservation|PairedQuotaStatusOnly|QuotaFailureAndLateHostResponse|QuotaCockpitPresentation|RoomSidebar(Projection|EventAndInvalidation|Presentation|LabelsAndContrast|Integration(Offscreen|Epoch|ReadRecovery)))|TestToriPreviewDaemon(EntryPoints|MarkerExact)|TestMenusRecorder.*|TestMenusTray.*|TestQuota(Left|Chosen|Fit|WindowsChosen|Glance|NoRoom|ResetTime|OldServer))$' -count=1 -v
       - name: Test metadata and pure desktop account guards without GUI
         working-directory: desktop-native
         env:

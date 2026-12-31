@@ -32,7 +32,7 @@ var fa6ZoomState struct {
 }
 
 // fa6ZoomFile is where the level is kept; a var for tests.
-var fa6ZoomFile = func() string { return filepath.Join(fa6UserData(), "native-zoom") }
+var fa6ZoomFile = func() string { return toriZoomPath(fa6UserData()) }
 
 // fa6ZoomLevel is the zoom factor, 1 when none was set.
 func fa6ZoomLevel() float64 {

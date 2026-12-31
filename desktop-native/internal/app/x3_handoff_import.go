@@ -3,17 +3,13 @@ package app
 import (
 	"encoding/json"
 	"errors"
-	"log"
 	"os"
 	"path/filepath"
 )
 
-// The remembered remote hosts Electron's Alma saved (RemoteHostStore,
-// electron/remoteHandoffHosts.ts, in <userData>/remote-handoff-hosts.json
-// with each pairing link sealed by safeStorage) come into the native list
-// once: each link is opened with Electron's safeStorage key
-// (x3_safestorage_*.go) and sealed again with the native one, keeping its
-// id, label and dates. A host the native list already has stays as it is.
+// Historical Alma remote-handoff migration parser retained for the upstream
+// synthetic tests and source provenance. Tori does not invoke this automatic
+// migration to load Alma's pairing links or open their safeStorage seals.
 
 const (
 	// x3ElectronHostsFile is Electron's list (main.ts getRemoteHostStore).
@@ -22,30 +18,14 @@ const (
 	x3ImportedMark = "remote-handoff-hosts-electron-imported"
 )
 
-// x3ElectronUserData is Electron's app.getPath('userData'): appData
-// joined with the app's name, "alma" (package.json; the keychain's
-// "alma Safe Storage" is named after it too).
+// x3ElectronUserData is the historical Electron Alma data path, retained
+// for source provenance. No production caller should use this helper.
 func x3ElectronUserData() string {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return ""
 	}
 	return filepath.Join(dir, "alma")
-}
-
-// x3HandoffImport runs the import for the app's store (handoff_pairing.go
-// hoHosts, on its first use, which is never on the UI thread: the
-// keychain may ask the user).
-func x3HandoffImport(s *hoStore) {
-	electron := x3ElectronUserData()
-	if electron == "" {
-		return
-	}
-	if err := x3ImportElectronHosts(s, electron, func(dir string) (func(string) (string, error), error) {
-		return x3SafeStorageUnsealer(dir)
-	}); err != nil {
-		log.Printf("[handoff] importing Electron's remembered hosts: %v", err)
-	}
 }
 
 // x3ImportElectronHosts imports electronDir's list into s once. unsealer

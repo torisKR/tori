@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -130,13 +131,23 @@ var daemonOps = daemonController{
 	handoffTimeout:       35 * time.Second,
 }
 
+// Source preview has no Tori-owned OS service or credential namespace yet.
+// Keep the preview out of the old Alma daemon path even when called directly.
+// The marker is established at native startup; this is not live mode switching.
+var errDaemonSourcePreview = errors.New("background daemon unavailable in Tori source preview")
+
+func daemonSourcePreview() bool { return os.Getenv("TORI_SOURCE_PREVIEW") == "1" }
+
 // daemonRowShown reports whether the Background Daemon setting should be drawn
 // on General Settings (and indexed by settings search).
 func (a *App) daemonRowShown() bool {
-	return !webBuild && !a.rcRemote() && daemonOps.supported()
+	return !daemonSourcePreview() && !webBuild && !a.rcRemote() && daemonOps.supported()
 }
 
 func (a *App) daemonRefresh(force bool) {
+	if daemonSourcePreview() {
+		return
+	}
 	st := a.daemonState()
 	st.mu.Lock()
 	if st.refreshing || st.busy {
@@ -153,6 +164,13 @@ func (a *App) daemonRefresh(force bool) {
 
 	ops := daemonOps
 	go func() {
+		// Also refuse queued refreshes before they start touching daemon ops.
+		if daemonSourcePreview() {
+			st.mu.Lock()
+			st.refreshing = false
+			st.mu.Unlock()
+			return
+		}
 		info := ops.status()
 		availErr := ops.checkAvailable()
 		a.update(func() {
@@ -263,6 +281,9 @@ func (a *App) settingsDaemonRow(c *ui.Context, p *theme.Palette) {
 // handoff on the active port so the open desktop window keeps working
 // uninterrupted and Quit respects the new ownership immediately.
 func (a *App) daemonSetEnabled(enable bool) {
+	if daemonSourcePreview() {
+		return
+	}
 	st := a.daemonState()
 	st.mu.Lock()
 	if st.busy {
@@ -296,6 +317,14 @@ func (a *App) daemonSetEnabled(enable bool) {
 		} else {
 			err = a.daemonDisableHandoff(ops, holder, port, prevBase)
 		}
+		// A direct handoff may refuse preview before any service operation.
+		// Do not follow that refusal with legacy status/availability calls.
+		if daemonSourcePreview() {
+			st.mu.Lock()
+			st.busy = false
+			st.mu.Unlock()
+			return
+		}
 		info := ops.status()
 		availErr := ops.checkAvailable()
 		a.update(func() {
@@ -317,6 +346,9 @@ func (a *App) daemonSetEnabled(enable bool) {
 }
 
 func (a *App) daemonEnableHandoff(ops daemonController, holder *atomic.Pointer[sidecar.Server], port int, prevBase string) error {
+	if daemonSourcePreview() {
+		return errDaemonSourcePreview
+	}
 	// Ensure the safe-storage key exists in the OS credential store before the
 	// standalone daemon boots and looks it up.
 	_ = ops.ensureSafeStorageKey()
@@ -387,6 +419,9 @@ func (a *App) daemonEnableHandoff(ops daemonController, holder *atomic.Pointer[s
 }
 
 func (a *App) daemonDisableHandoff(ops daemonController, holder *atomic.Pointer[sidecar.Server], port int, prevBase string) error {
+	if daemonSourcePreview() {
+		return errDaemonSourcePreview
+	}
 	if err := ops.uninstall(); err != nil {
 		return err
 	}
