@@ -275,7 +275,7 @@
     {
       "path": "desktop-native/internal/app/quota_glance.go",
       "original_blob": "e7f712429bd86de8006b342784f0f7780553d740",
-      "candidate_blob": "6d4d71dbb54d61a04e3f7468835168da105a9aef"
+      "candidate_blob": "0a12834dd16f3a0aff3fde13546930c8fe8ca62a"
     },
     {
       "path": "desktop-native/internal/app/qw_nt_triggers.go",
@@ -330,42 +330,42 @@
     {
       "path": "desktop-native/internal/i18n/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "2e0bf3810898a7bfb930444ff029f627dfa3b5eb"
+      "candidate_blob": "91e2e799268f2ada9b5486ffe206f9e4825f393c"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ja.json",
       "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
-      "candidate_blob": "3770503689e5de9c6ca34d8cebb9788f12b48462"
+      "candidate_blob": "1976e1b7433a94c71eb805d3f18791f4502d90d8"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "e6acf85ee21bfbabe86c427301f566db89dfcebb"
+      "candidate_blob": "b1f50320f93051978d8c15c0f8588f90323e14e2"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ru.json",
       "original_blob": "150f254853f42c98018162d1139115c203e35801",
-      "candidate_blob": "3cf0a7a059ed9ed03399c57fb093bf11989595a4"
+      "candidate_blob": "f8bbf5a1b4eba8094aeff0caa8f15d772c2f538c"
     },
     {
       "path": "desktop-native/internal/i18n/locales/tr.json",
       "original_blob": "66859f34ea3f1b777d05c711094b4927d9dd36cc",
-      "candidate_blob": "33d932c0805fbfeba709a077172aebd4157769e8"
+      "candidate_blob": "b7acc16016c91f7866361ae32d3971884cf8ad25"
     },
     {
       "path": "desktop-native/internal/i18n/locales/vi.json",
       "original_blob": "5fd250b6d271bc14e31309a9c366a2141c1cd539",
-      "candidate_blob": "c8c39719817775c5c236467c1e9bbc9d74cc585c"
+      "candidate_blob": "570a09074d32928f59fe06832153f2c51d916a55"
     },
     {
       "path": "desktop-native/internal/i18n/locales/zh-TW.json",
       "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
-      "candidate_blob": "f4b3f38e36d8f5218f2ebadbb87ca02f60ef099c"
+      "candidate_blob": "ac203aa29197f40b4b70a6eb2cbd2f05c99d2d54"
     },
     {
       "path": "desktop-native/internal/i18n/locales/zh.json",
       "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
-      "candidate_blob": "6882512f05b3bc47fcd48cbc1cf1736a02f95c5a"
+      "candidate_blob": "dc0bdee2a1a51efc0af7b96a1e7b8526d99e125a"
     },
     {
       "path": "desktop-native/internal/nupdate/feed.go",
@@ -590,42 +590,42 @@
     {
       "path": "shared/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "2e0bf3810898a7bfb930444ff029f627dfa3b5eb"
+      "candidate_blob": "91e2e799268f2ada9b5486ffe206f9e4825f393c"
     },
     {
       "path": "shared/locales/ja.json",
       "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
-      "candidate_blob": "3770503689e5de9c6ca34d8cebb9788f12b48462"
+      "candidate_blob": "1976e1b7433a94c71eb805d3f18791f4502d90d8"
     },
     {
       "path": "shared/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "e6acf85ee21bfbabe86c427301f566db89dfcebb"
+      "candidate_blob": "b1f50320f93051978d8c15c0f8588f90323e14e2"
     },
     {
       "path": "shared/locales/ru.json",
       "original_blob": "150f254853f42c98018162d1139115c203e35801",
-      "candidate_blob": "3cf0a7a059ed9ed03399c57fb093bf11989595a4"
+      "candidate_blob": "f8bbf5a1b4eba8094aeff0caa8f15d772c2f538c"
     },
     {
       "path": "shared/locales/tr.json",
       "original_blob": "66859f34ea3f1b777d05c711094b4927d9dd36cc",
-      "candidate_blob": "33d932c0805fbfeba709a077172aebd4157769e8"
+      "candidate_blob": "b7acc16016c91f7866361ae32d3971884cf8ad25"
     },
     {
       "path": "shared/locales/vi.json",
       "original_blob": "5fd250b6d271bc14e31309a9c366a2141c1cd539",
-      "candidate_blob": "c8c39719817775c5c236467c1e9bbc9d74cc585c"
+      "candidate_blob": "570a09074d32928f59fe06832153f2c51d916a55"
     },
     {
       "path": "shared/locales/zh-TW.json",
       "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
-      "candidate_blob": "f4b3f38e36d8f5218f2ebadbb87ca02f60ef099c"
+      "candidate_blob": "ac203aa29197f40b4b70a6eb2cbd2f05c99d2d54"
     },
     {
       "path": "shared/locales/zh.json",
       "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
-      "candidate_blob": "6882512f05b3bc47fcd48cbc1cf1736a02f95c5a"
+      "candidate_blob": "dc0bdee2a1a51efc0af7b96a1e7b8526d99e125a"
     }
   ],
   "omitted_cleared_paths": [],
