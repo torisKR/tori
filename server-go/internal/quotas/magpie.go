@@ -2,6 +2,7 @@ package quotas
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
@@ -37,10 +38,28 @@ func cardSource(name string, every time.Duration, cards func(ctx context.Context
 			ws, _ := c.Val("windows").([]any)
 			for _, e := range ws {
 				w := obj(e)
-				used, _ := num(w, "used")
+				windowName := text(w, "name")
+				if strings.TrimSpace(windowName) == "" {
+					continue
+				}
+				words := text(w, "text")
+				if strings.TrimSpace(words) == "" {
+					words = ""
+				}
+				unlimited := w.Val("unlimited") == true
+				used, numeric := num(w, "used")
+				// Cards carry normalized percentages. Missing, malformed,
+				// nonfinite or out-of-range values are not observations and
+				// must not masquerade as zero and replace a direct reading.
+				if !numeric || !(used >= 0 && used <= 100) {
+					if words == "" && !unlimited {
+						continue
+					}
+					used = 0 // only a text/unlimited row, not a numeric meter
+				}
 				a.Windows = append(a.Windows, Window{
-					Name: text(w, "name"), Group: text(w, "group"), Used: used, Display: text(w, "display"),
-					Text: text(w, "text"), Unlimited: w != nil && w.Val("unlimited") == true, ResetsAt: text(w, "resetsAt"),
+					Name: windowName, Group: text(w, "group"), Used: used, Display: text(w, "display"),
+					Text: words, Unlimited: unlimited, ResetsAt: text(w, "resetsAt"),
 				})
 			}
 			out = append(out, a)

@@ -10,6 +10,7 @@ package providers
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"sort"
 	"strings"
@@ -217,8 +218,12 @@ func magpieQuotaWindows(q *jsonx.Object) []any {
 	list, _ := q.Val("windows").([]any)
 	grouped := map[string]bool{}
 	for _, e := range list {
-		if w, ok := jsonx.AsObject(e); ok && str(w, "pool") != "" && str(w, "family") == "" {
-			grouped[str(w, "pool")] = true
+		if w, ok := jsonx.AsObject(e); ok && str(w, "name") != "" && str(w, "pool") != "" && str(w, "family") == "" {
+			_, numeric := magpieQuotaUsed(w)
+			// Only a real group observation may stand for its members.
+			if numeric || str(w, "text") != "" || w.Val("unlimited") == true {
+				grouped[str(w, "pool")] = true
+			}
 		}
 	}
 	out := make([]any, 0, len(list))
@@ -231,25 +236,44 @@ func magpieQuotaWindows(q *jsonx.Object) []any {
 		if grouped[pool] && str(w, "family") != "" {
 			continue
 		}
+		words := str(w, "text")
+		unlimited := w.Val("unlimited") == true
+		used, numeric := magpieQuotaUsed(w)
+		if words == "" && !unlimited && !numeric {
+			continue
+		}
 		o := jsonx.NewObject()
 		o.Set("name", str(w, "name"))
 		if grouped[pool] {
 			o.Set("group", pool)
 		}
-		if text := str(w, "text"); text != "" { // a row of words, with no share to draw
-			o.Set("text", text)
-		} else {
-			used, _ := w.Val("used").(float64)
-			o.Set("used", max(0, min(100, used)))
+		if words != "" { // a row of words, with no share to draw
+			o.Set("text", words)
+		} else if numeric {
+			o.Set("used", used)
 		}
 		setStr(o, "display", str(w, "display"))
-		if w.Val("unlimited") == true {
+		if unlimited {
 			o.Set("unlimited", true)
 		}
 		setStr(o, "resetsAt", str(w, "resetsAt"))
 		out = append(out, o)
 	}
 	return out
+}
+
+// magpieQuotaUsed keeps the gateway's established saturation for genuine
+// overages, but a missing, negative, nonnumeric or nonfinite value is not zero.
+func magpieQuotaUsed(w *jsonx.Object) (float64, bool) {
+	raw := w.Val("used")
+	if n, ok := raw.(int); ok {
+		raw = float64(n)
+	}
+	used, ok := number(raw)
+	if !ok || !(used >= 0) || math.IsInf(used, 0) {
+		return 0, false
+	}
+	return min(100, used), true
 }
 
 func str(o *jsonx.Object, key string) string {

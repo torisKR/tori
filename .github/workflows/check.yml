@@ -114,6 +114,16 @@ jobs:
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-quota.XXXXXX")
           mkdir -p "$test_home/tmp"
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 2 ./internal/quotas -run '^(TestToriElapsedResetIsNotZero|TestToriMachineOfflineRowsAreDated|TestToriRemoteQuota.*|TestToriGatewayQuota.*|TestOneLoginIsShownOnce|TestMachinesSameLoginOnce|TestHiddenAsksNobody|TestOldNumbersAreForgotten|TestServeShape)$' -count=1 -v
+      - name: Test gateway quota window validation with synthetic cards
+        working-directory: server-go
+        env:
+          GOPROXY: off
+        run: |
+          test -z "$(gofmt -l internal/providers/magpie_quotas.go internal/providers/tori_gateway_usage_test.go internal/quotas/magpie.go internal/quotas/tori_gateway_usage_test.go)"
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-gateway-quota.XXXXXX")
+          mkdir -p "$test_home/tmp"
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 2 ./internal/providers -run '^(TestToriGatewayQuotaCardsReject.*|TestGatewayQuotas|TestGatewayQuotasReasons|TestMagpieQuotasURL|TestMagpieQuotaCards|TestOpenCodeGoQuotaCards)$' -count=1 -v
       - name: Test ACP idle-reaper index using synthetic process snapshots
         working-directory: server-go
         env:
