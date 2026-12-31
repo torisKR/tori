@@ -48,6 +48,7 @@ func (a *App) botsRoomUnknown() {
 // from the old connection is no more authoritative than an old REST read.
 func (a *App) botsRoomInvalidate() {
 	a.botsRefreshCancel()
+	a.botPicInvalidate()
 	a.bots.roomEpoch++
 	a.bots.roomSession = 0
 	a.botsRoomUnknown()

@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13470,
+  "unchanged_original_paths": 13469,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -123,6 +123,11 @@
       "candidate_blob": "0275699736230bd96a9eb099a1ce97b8955aa13e"
     },
     {
+      "path": "desktop-native/internal/app/bots_picture.go",
+      "original_blob": "a6900be75bf131479cb2e19a90fd3f27a2701eff",
+      "candidate_blob": "3b9bd62bbc84c2a8d3f4f4b3cd2594bc5d7f4fc1"
+    },
+    {
       "path": "desktop-native/internal/app/bots_room_create.go",
       "original_blob": "30ba1a69a2bd8c469e213010b45c31d3a265ebde",
       "candidate_blob": "a8b6f6d9d3e14f6852ad7f5654885a59da9025fe"
@@ -135,7 +140,7 @@
     {
       "path": "desktop-native/internal/app/bots_state.go",
       "original_blob": "4491da1c49a850547312c916fc45f035909780b4",
-      "candidate_blob": "7b94b279889963743075275cecb98a1ae2b0d323"
+      "candidate_blob": "e69bc579ea9058e189261c0858344fb3dd337ade"
     },
     {
       "path": "desktop-native/internal/app/chatview_onboarding.go",

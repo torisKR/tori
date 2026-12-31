@@ -43,7 +43,8 @@ type botsState struct {
 	roomEpoch, roomSession, roomsFreshEpoch, roomsFreshSession uint64
 	roomsFreshClient                                           *api.Client
 	roomsFresh                                                 bool
-	picAsked                                                   map[string]time.Time // pictures asked for (bots_picture.go)
+	picAsked                                                   map[string]time.Time // recent retry stamps (bots_picture.go)
+	picFetch                                                   botPicFetchState
 	// changedAt is when something here was last changed from this app: a
 	// list asked for before that is thrown away, not shown.
 	changedAt time.Time

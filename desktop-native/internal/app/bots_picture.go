@@ -11,6 +11,7 @@ import (
 	"math"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -33,6 +34,11 @@ const (
 	botPicSize  = 320
 	botPicLimit = 4 << 20
 	botPicAgain = time.Minute // a picture that didn't come is asked for again
+
+	// A large roster must not launch a GET/decode for every picture at once.
+	botPicParallel    = 4
+	botPicDirectLimit = 32  // visible demands queued ahead of the roster
+	botPicRetryLimit  = 256 // recent retry stamps, not a history of every avatar
 )
 
 var botPicID = regexp.MustCompile(`^[0-9a-f]{32}$`)
@@ -62,59 +68,306 @@ func botPictureKeep(id string, img ui.ImageSource) {
 func botPictureLoading(id string, by int) {
 	botPics.Lock()
 	defer botPics.Unlock()
+	n := botPics.loading[id] + by
+	if n <= 0 {
+		delete(botPics.loading, id)
+		return
+	}
 	if botPics.loading == nil {
 		botPics.loading = map[string]int{}
 	}
-	botPics.loading[id] += by
+	botPics.loading[id] = n
 }
 
-// botPicNeed gets the picture of each avatar that has one and isn't here.
+// All admission state stays on the App's UI thread. The roster cursor keeps
+// only a reference to the last accepted roster, not a waiter or copied ID
+// for each picture. Direct demand comes from rendered chat/avatar views.
+type botPicFetchState struct {
+	scope                       roomReadScope
+	active                      map[*botPicRead]struct{}
+	direct                      []string
+	roster                      []api.BotProfile
+	rosterNext, rosterRemaining int
+	preferRoster                bool
+	retryBlockedUntil           time.Time
+}
+
+type botPicRead struct {
+	id          string
+	scope       roomReadScope
+	cancel      context.CancelFunc
+	stopLoading func() bool
+	releaseOnce sync.Once
+}
+
+// releaseLoading is also used by context cancellation, since a closed window
+// can discard the UI callback. It must not decrement another read's count.
+func (r *botPicRead) releaseLoading() {
+	r.releaseOnce.Do(func() { botPictureLoading(r.id, -1) })
+}
+
+// Retire queued work immediately on a source change. A canceled read still
+// owns an active slot until its worker (including decode) has returned to
+// the UI; replacement requests cannot temporarily exceed the same cap.
+func (a *App) botPicInvalidate() {
+	p := &a.bots.picFetch
+	for r := range p.active {
+		r.cancel()
+		r.releaseLoading()
+	}
+	p.scope = roomReadScope{}
+	clear(p.direct)
+	p.direct = p.direct[:0]
+	p.roster = nil
+	p.rosterNext, p.rosterRemaining = 0, 0
+	p.preferRoster = false
+	p.retryBlockedUntil = time.Time{}
+	a.bots.picAsked = nil
+}
+
+// The same transport may already have a new session before the UI has
+// accepted its connection callback. Do not launch reads in that gap.
+func (a *App) botPicPrepare() bool {
+	scope := a.botsRoomScope()
+	if a.bots.picFetch.scope != scope {
+		a.botPicInvalidate()
+		a.bots.picFetch.scope = scope
+	}
+	return scope.client != nil && a.ctx != nil && a.ctx.Err() == nil &&
+		scope.session == a.bots.roomSession
+}
+
+type botPicAdmission uint8
+
+const (
+	botPicSkip botPicAdmission = iota // present, in progress or in per-ID cooldown
+	botPicReady
+	botPicWait // retry metadata is full of recent stamps
+)
+
+func (a *App) botPicStatus(id string) botPicAdmission {
+	if id == "" {
+		return botPicSkip
+	}
+	if img, _ := botPicture(id); img != nil {
+		return botPicSkip
+	}
+	p := &a.bots.picFetch
+	for r := range p.active {
+		if r.scope == p.scope && r.id == id {
+			return botPicSkip
+		}
+	}
+	now := time.Now()
+	if at, ok := a.bots.picAsked[id]; ok {
+		if now.Sub(at) < botPicAgain {
+			return botPicSkip
+		}
+		return botPicReady // a known ID needs no extra metadata
+	}
+	if len(a.bots.picAsked) < botPicRetryLimit {
+		return botPicReady
+	}
+	// If more than the bounded number of pictures is failing in the
+	// retry interval, do not evict a recent stamp and make a request
+	// storm on repeated renders/roster refreshes. Pending work stays
+	// queued. A normal future demand after expiry can resume it; there
+	// is deliberately no idle retry timer.
+	if !p.retryBlockedUntil.After(now) {
+		var earliest time.Time
+		for _, at := range a.bots.picAsked {
+			if earliest.IsZero() || at.Before(earliest) {
+				earliest = at
+			}
+		}
+		p.retryBlockedUntil = earliest.Add(botPicAgain)
+	}
+	if p.retryBlockedUntil.After(now) {
+		return botPicWait
+	}
+	return botPicReady
+}
+
+// Stamp only a real started request. Admission ensures there is an expired
+// entry available when inserting a new ID at capacity; never discard a
+// recent failed request to immediately retry it on the next render.
+func (a *App) botPicRemember(id string, now time.Time) {
+	asked := a.bots.picAsked
+	if asked == nil {
+		asked = make(map[string]time.Time)
+		a.bots.picAsked = asked
+	}
+	if _, ok := asked[id]; !ok && len(asked) >= botPicRetryLimit {
+		var oldest string
+		var at time.Time
+		for k, t := range asked {
+			if oldest == "" || t.Before(at) {
+				oldest, at = k, t
+			}
+		}
+		delete(asked, oldest)
+	}
+	asked[id] = now
+	a.bots.picFetch.retryBlockedUntil = time.Time{}
+}
+
+// botPicNeed is invoked on render for avatars outside the roster, or to
+// prioritize a visible roster avatar. The small direct FIFO is bounded;
+// when saturated a rendered avatar keeps its face fallback and can request
+// again on the next update. Bulk roster demand is never truncated here.
 func (a *App) botPicNeed(avatars ...*string) {
+	if !a.botPicPrepare() {
+		return
+	}
+	p := &a.bots.picFetch
 	for _, av := range avatars {
 		if av == nil {
 			continue
 		}
 		id := botAvatarPicture(*av)
-		if id == "" || a.client == nil {
+		if a.botPicStatus(id) == botPicSkip {
 			continue
 		}
-		if img, _ := botPicture(id); img != nil {
-			continue
+		if !slices.Contains(p.direct, id) && len(p.direct) < botPicDirectLimit {
+			p.direct = append(p.direct, id)
 		}
-		if at, ok := a.bots.picAsked[id]; ok && time.Since(at) < botPicAgain {
-			continue
-		}
-		if a.bots.picAsked == nil {
-			a.bots.picAsked = map[string]time.Time{}
-		}
-		a.bots.picAsked[id] = time.Now()
-		botPictureLoading(id, 1)
-		client := a.client
-		go func() {
-			ctx, cancel := context.WithTimeout(a.ctx, 20*time.Second)
-			defer cancel()
-			raw, err := client.ArtFetchBytes(ctx, client.BotPictureURL(id), botPicLimit)
-			var img ui.ImageSource
-			if err == nil {
-				img, err = ui.DecodeImage(raw)
-			}
-			if err != nil {
-				log.Printf("bot picture: %v", err)
-			}
-			a.update(func() {
-				botPictureLoading(id, -1)
-				if img != nil {
-					botPictureKeep(id, img)
-				}
-			})
-		}()
+		// Pump while admitting a batch; no batch of rendered demands can
+		// take more than the active limit in the first place.
+		a.botPicPump()
 	}
+	// A normal render may also resume overflow previously held in
+	// cooldown even when this particular avatar is already available.
+	a.botPicPump()
 }
 
 func (a *App) botPicNeedAll(list []api.BotProfile) {
-	for i := range list {
-		a.botPicNeed(list[i].Avatar)
+	if !a.botPicPrepare() {
+		return
 	}
+	// A fresh roster supersedes the previous unexamined list, but keep
+	// the cyclic position within this scope. Repeated server refreshes
+	// cannot repeatedly put the same failed prefix ahead of its suffix.
+	p := &a.bots.picFetch
+	p.roster = list
+	p.rosterRemaining = len(list)
+	if len(list) == 0 {
+		p.roster, p.rosterNext = nil, 0
+	} else {
+		p.rosterNext %= len(list)
+	}
+	a.botPicPump()
+}
+
+func (a *App) botPicTakeDirect() string {
+	p := &a.bots.picFetch
+	for len(p.direct) > 0 {
+		id := p.direct[0]
+		status := a.botPicStatus(id)
+		if status == botPicWait {
+			return ""
+		}
+		copy(p.direct, p.direct[1:])
+		p.direct[len(p.direct)-1] = ""
+		p.direct = p.direct[:len(p.direct)-1]
+		if status == botPicReady {
+			return id
+		}
+	}
+	return ""
+}
+
+func (a *App) botPicTakeRoster() string {
+	p := &a.bots.picFetch
+	for p.rosterRemaining > 0 && len(p.roster) > 0 {
+		var id string
+		if av := p.roster[p.rosterNext].Avatar; av != nil {
+			id = botAvatarPicture(*av)
+		}
+		status := a.botPicStatus(id)
+		if status == botPicWait {
+			return ""
+		}
+		p.rosterNext = (p.rosterNext + 1) % len(p.roster)
+		p.rosterRemaining--
+		if p.rosterRemaining == 0 {
+			p.roster = nil
+		}
+		if status == botPicReady {
+			return id
+		}
+	}
+	return ""
+}
+
+func (a *App) botPicPump() {
+	if !a.botPicPrepare() {
+		return
+	}
+	p := &a.bots.picFetch
+	for len(p.active) < botPicParallel {
+		// Alternate direct/roster admissions when both have work, so
+		// repeated chat frames cannot starve hidden settings avatars.
+		var id string
+		if p.preferRoster {
+			if id = a.botPicTakeRoster(); id != "" {
+				p.preferRoster = false
+			} else {
+				id = a.botPicTakeDirect()
+			}
+		} else {
+			if id = a.botPicTakeDirect(); id != "" {
+				p.preferRoster = true
+			} else {
+				id = a.botPicTakeRoster()
+			}
+		}
+		if id == "" {
+			return
+		}
+		a.botPicStart(id)
+	}
+}
+
+func (a *App) botPicStart(id string) {
+	p := &a.bots.picFetch
+	ctx, cancel := context.WithCancel(a.ctx)
+	r := &botPicRead{id: id, scope: p.scope, cancel: cancel}
+	if p.active == nil {
+		p.active = make(map[*botPicRead]struct{})
+	}
+	p.active[r] = struct{}{}
+	a.botPicRemember(id, time.Now())
+	botPictureLoading(id, 1)
+	r.stopLoading = context.AfterFunc(ctx, r.releaseLoading)
+	client := r.scope.client
+	go func() {
+		// The timeout is a child, so its normal completion does not
+		// release loading before the UI can publish the decoded image.
+		fetchCtx, fetchCancel := context.WithTimeout(ctx, 20*time.Second)
+		defer fetchCancel()
+		raw, err := client.ArtFetchBytes(fetchCtx, client.BotPictureURL(id), botPicLimit)
+		var img ui.ImageSource
+		if err == nil && ctx.Err() == nil {
+			img, err = ui.DecodeImage(raw)
+		}
+		if err != nil && ctx.Err() == nil {
+			log.Printf("bot picture: %v", err)
+		}
+		a.update(func() {
+			delete(a.bots.picFetch.active, r)
+			if r.scope == a.botsRoomScope() && r.scope == a.bots.picFetch.scope &&
+				r.scope.session == a.bots.roomSession && ctx.Err() == nil && img != nil {
+				botPictureKeep(id, img)
+				delete(a.bots.picAsked, id)
+			}
+			// Preserve the visible loading→picture transition on normal
+			// success. On cancellation the same release is idempotent.
+			r.stopLoading()
+			r.releaseLoading()
+			cancel()
+			a.botPicPump()
+		})
+	}()
 }
 
 // botAvatarPicture is the picture id in an avatar; "" without one.
