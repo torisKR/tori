@@ -1,87 +1,71 @@
-# Tori
+# Tori: AI agent workspace for indie app and game development
 
-**An independent Alma-derived AI agent workspace for indie app and game developers.**
+[English](README.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md)
 
-Tori is being developed from the actual [Alma](https://github.com/yetone/alma)
-desktop, server and mobile source architecture, not rebuilt as an unrelated
-bot library. This is an independent repository, not the official Alma product.
+Tori is an independent open-source project derived from [Alma](https://github.com/yetone/alma). It preserves the actual native desktop, backend and mobile application source rather than replacing it with a standalone bot library. Current work focuses on bounded logical room admission, offline verification and transparent resource and usage status.
+
+한국어: Tori는 Alma 기반의 독립 오픈소스 AI 에이전트 작업공간으로, 앱·게임 개발자를 위한 논리적 동시 작업 제한과 오프라인 검증 도구를 개발합니다.
+
+> **Development source snapshot, not an installable release.** The Go backend and native Go desktop have compiled on Linux (amd64). Neither actual executable has been launched or packaged. Node bundling, macOS/Windows/iOS/Android builds, full runtime isolation and actual CPU/RAM savings remain unverified.
+
+## Quick start: offline demo
+
+Run from the root of a reviewed source checkout with Go 1.26.0 or a compatible later version already installed. No third-party Go module or credentials are needed.
+
+```sh
+go run ./cmd/tori-demo --profile eco
+go run ./cmd/tori-demo --profile eco --lang ko
+go run ./cmd/tori-demo --profile balanced --json
+```
+
+The standalone CLI text is available in English and Korean; its language-neutral JSON is marked `synthetic: true`. It uses fixed synthetic roles for mention planning and slot checks. It does not start an agent or model, call a provider, read a private project or change GitHub. This is not a report of running bots, a security boundary or an application performance benchmark. [First-run guide and expected output](docs/DEMO.ko-en.md).
 
 ## Application source
 
 | Component | Source directory |
-|---|---|
-| Desktop native client (Go/MyGo) | `desktop-native/` |
-| Go backend and bot orchestration | `server-go/` |
-| Node backend / sidecar | `electron/` |
-| SwiftUI iPhone and iPad client | `ios-native/` |
-| Kotlin/Compose Android client | `android-native/` |
-| Shared API contracts and locales | `shared/` |
-| Website and separate service source | `website/`, `relay-server/`, `share-server/` |
+| --- | --- |
+| Native desktop client (Go/MyGo) | [`desktop-native/`](desktop-native/) |
+| Go backend and bot orchestration source | [`server-go/`](server-go/) |
+| Node backend / sidecar | [`electron/`](electron/) |
+| SwiftUI iPhone/iPad client | [`ios-native/`](ios-native/) |
+| Kotlin/Compose Android client | [`android-native/`](android-native/) |
+| Shared API contracts and locales | [`shared/`](shared/) |
+| Website and separate service source | [`website/`](website/), [`relay-server/`](relay-server/), [`share-server/`](share-server/) |
 
-This source migration preserves Alma's real application structure at a pinned
-commit. It changes the welcome screen, neutral brand assets, source-level
-runtime identity and selected service/packaging boundaries, and adds the
-room admission profiles directly to the existing Go bot orchestrator. It
-intentionally omits protected music, existing branding, unreviewed assets
-and fixtures, operational workflows and service identities. **It is a
-development source snapshot, not an installable release.** The Go backend and native desktop Go frontend have both compiled on Linux (amd64). The application is not launched or packaged; full native/runtime isolation and real device performance have not yet been established. Default preview launch and packaging aliases are disabled.
+The pinned Alma source migration changes the welcome screen, Tori's neutral brand assets, runtime identity and selected service/packaging boundaries. It intentionally omits protected music, upstream branding, unreviewed assets and fixtures, operational workflows and service identities. [Application source migration and provenance](docs/ALMA-APP-IMPORT.md).
 
-## Room admission
+## Current scope and limits
 
-| Profile | Concurrent thinking admissions | Concurrent triage admissions |
-|---|---:|---:|
-| balanced (upstream default) | 6 | 8 |
-| eco | 2 | 2 |
-| focus | 1 | 1 |
+| Profile | Concurrent thinking slots | Concurrent triage slots |
+| --- | ---: | ---: |
+| `balanced` (upstream default) | 6 | 8 |
+| `eco` | 2 | 2 |
+| `focus` | 1 | 1 |
 
-These are independent logical room work slots. They do not cap OS process
-count, CPU percentage or RSS. The actual room queue defers hidden lane
-allocation until admission; see [queue semantics and synthetic measurements](docs/ROOM-QUEUE.md). Tori's initial actual backend integration
-uses `TORI_BOT_PROFILE` at startup; no live resizing. The isolated Tori desktop preview selects eco by default when no explicit profile is configured; the backend core retains balanced for an unset profile. No real model or
-provider call is needed for the synthetic tests. The original mention
-parser's output is a lexical plan, never authorization to execute work.
+These are independent logical room-work admission slots, not caps on OS process count, CPU or RSS. `TORI_BOT_PROFILE` is read at startup, with no live resizing. The unset backend profile is `balanced`; the desktop source-preview configuration selects `eco` by default. The actual room queue defers hidden lane allocation until admission; only synthetic checks are established here. The mention parser returns a lexical plan, not authorization to execute work. [Room queue and synthetic checks](docs/ROOM-QUEUE.md).
 
-The earlier [offline demo](docs/DEMO.ko-en.md) and
-[Linux resource sampler](tools/resource-sampler/README.md) remain separate
-experimental tools. Their synthetic results are not application-level
-performance benchmarks.
+- Claude/Codex controller-local preview preferences are in memory only; no automatic account switching, credential transfer or provider-account state changes. The inherited usage path may schedule source reads and is not a passive cache-only read; this preview adds no new probes or polling. Missing or stale usage is unknown, not zero; the reported server aggregate is not necessarily one device's allowance. Kiro terminal observation does not verify installation, sign-in or usage; unavailable paired quota has no fallback. [Account and usage preview limits](docs/TORI-ACCOUNT-PREFERENCES.md).
+- The separate Linux resource sampler observes synthetic test workloads. Its sampled CPU/RSS results are not actual Tori app performance measurements or resource-enforcement guarantees. [Linux resource sampler](tools/resource-sampler/README.md).
+- The focused preflight checks a synthetic Linux directory, not a launcher or proof of isolation. **Until the documented runtime isolation and build requirements are independently verified, do not launch the actual native app, backend, preflight executable or inherited self-test, and do not package or release it.** Only the standalone offline demo and scoped synthetic tests are currently verified for execution. Never test against a real user home or reuse Alma data, credentials or service identities. Default preview launch and packaging aliases remain disabled. [Source preview preflight](docs/TORI-PREVIEW-PREFLIGHT.md) · [Source preview boundaries](TORI_SOURCE_PREVIEW.md).
 
 ## Source checks
 
-Go 1.26.0 for the Go backend and first experimental CLI; the desktop
-module declares Go 1.27.3. Node and mobile targets have their own tooling
-and resource requirements. These checks are intentionally scoped:
+The root Go module and Go backend declare Go 1.26.0; the native desktop declares Go 1.27.3. Node and mobile targets have their own tooling. Run the root Go-module checks and source inventory verifier from the repository root. The Go commands do not test nested app modules:
 
 ```sh
 go test -race ./...
 go vet ./...
-go run ./cmd/tori-demo --profile eco --lang ko
 python3 tools/verify_alma_app_import.py
 ```
 
-Do not run the source-preview or release until the specific runtime checks
-in [TORI_SOURCE_PREVIEW.md](TORI_SOURCE_PREVIEW.md) and the actual build
-requirements have been verified. The current [source preview preflight](docs/TORI-PREVIEW-PREFLIGHT.md)
-checks a synthetic Linux directory in focused tests; it is not a launcher or
-proof of isolation. For the project-wide migration boundary, see
-[Alma application import](docs/ALMA-APP-IMPORT.md).
+The import verifier requires a complete reviewed source checkout. Existing CI also compiles the actual Linux Go backend and native desktop without launching them.
 
-## 한국어
+## Attribution and contributing
 
-Tori는 Alma 앱의 네이티브 데스크톱·백엔드·모바일 소스를 유지하며,
-앱/게임 개발자가 여러 봇을 저부하로 운용하는 방향으로 발전시키는
-독립 오픈소스입니다. 첫 번째 오프라인 도구는 검증 보조 용도로 남기고,
-실제 룸 봇 실행 구조에 경량 프로필을 통합합니다. Linux에서 실제 Go 백엔드와 네이티브 데스크톱 컴파일을 확인했습니다. 아직 통합 앱 설치·실행, Node sidecar, macOS/iOS/Android 빌드, 실제 CPU/RAM 절감 실측은 완료하지 않았습니다.
+Original Alma copyright and the original MIT license remain intact; applicable adjacent third-party notices still apply. Not every original bundled asset is present, and theme provenance is not fully cleared for distribution. Tori is not the official Alma product and implies no affiliation or endorsement. No upstream service or release configuration is authorized by this repository.
 
-## Attribution
+[Alma source provenance](docs/ALMA-APP-IMPORT.md) · [Source manifest](docs/alma-import/summary.json) · [Original Tori brand assets](docs/ALMA-BRAND-ASSETS.md) · [Theme notices](docs/theme-licenses/NOTICE.md) · [NOTICE](NOTICE) · [MIT license](LICENSE)
 
-[Alma source provenance](docs/ALMA-APP-IMPORT.md) ·
-[Source manifest](docs/alma-import/summary.json) ·
-[Original Tori brand assets](docs/ALMA-BRAND-ASSETS.md) ·
-[NOTICE](NOTICE) · [MIT license](LICENSE)
+Read the contribution and security policies before opening an issue. Do not post credentials, private logs or personal data.
 
-Original Alma copyright and applicable adjacent third-party license notices
-remain intact. The native desktop's third-party notices describe original
-bundled components; not every original asset is present in Tori. No
-affiliation or endorsement is implied. No upstream service or release
-configuration is authorized by this repository.
+[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [GitHub issues](https://github.com/torisKR/tori/issues)
