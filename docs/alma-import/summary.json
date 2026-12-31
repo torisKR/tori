@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13477,
+  "unchanged_original_paths": 13475,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -543,9 +543,19 @@
       "candidate_blob": "cc8cb7c73a562c2734b2ee453e3f582a50ed2a26"
     },
     {
+      "path": "server-go/internal/providers/magpie_quotas.go",
+      "original_blob": "134922afe886427fd41b5c73a99448893751c6f6",
+      "candidate_blob": "9fb451770b64517f7723a074da088f131d192ba0"
+    },
+    {
       "path": "server-go/internal/quotas/machines.go",
       "original_blob": "47ea53095cd1dfdd953f77134b4825c2696eb8db",
       "candidate_blob": "461a04990cd47002dad215b89c5d6bc81fd4c3c1"
+    },
+    {
+      "path": "server-go/internal/quotas/magpie.go",
+      "original_blob": "2f1abc0e0820054a19e846966485d0aba650b7c5",
+      "candidate_blob": "a3a6797ea06df664bd43859e107a433fc2c27390"
     },
     {
       "path": "server-go/internal/quotas/quotas.go",
