@@ -89,12 +89,17 @@ func (a *App) hdsLaunchOf(cr *hdsCreating, b *herdr.ChatBackend) *hdsLaunch {
 	if !herdr.AgentHasChat(string(cr.agent)) || cr.ws.Machine != "" {
 		return nil
 	}
+	a.hdsAccountApplyPolicy(cr)
+	if cr.agent == "codex" && !cr.accountRestored && len(cr.accounts()) > 0 {
+		cr.restoreAccount()
+	}
+	resolved, ok := a.hdsResolveAccount(cr)
+	if !ok {
+		return nil
+	}
 	account := ""
 	if cr.agent == "codex" {
-		if !cr.accountRestored && len(cr.accounts()) > 0 {
-			cr.restoreAccount()
-		}
-		account = cr.accountID()
+		account = resolved
 	}
 	if cr.launch == nil || cr.launch.account != account {
 		l := &hdsLaunch{agent: cr.agent, host: cr.host, account: account}

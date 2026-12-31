@@ -105,6 +105,15 @@ jobs:
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-backend-guard.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
           env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/server -run '^(TestToriPreview(UserDataPrecedence|LegacyStoreAdoptionDisabled|LegacyStoreNormalAdoptionPreserved|AppReadySuppressed|AppReadyNormalPlanPreserved|BootNeedSkipsLegacyHooks)|TestUserDataStoresWhereNodeKeptThem|TestAdoptConfigStoreMovesAndMerges|TestIdleThreadHooksBootNeed)$' -count=1 -v -timeout=120s
+      - name: Test cached quota freshness using synthetic observations
+        working-directory: server-go
+        env:
+          GOPROXY: off
+        run: |
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-quota.XXXXXX")
+          mkdir -p "$test_home/tmp"
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 2 ./internal/quotas -run '^(TestToriElapsedResetIsNotZero|TestToriMachineOfflineRowsAreDated|TestOldNumbersAreForgotten|TestServeShape)$' -count=1 -v
       - name: Build actual Go backend without running it
         working-directory: server-go
         env:
@@ -181,6 +190,30 @@ jobs:
           test -n "$files_text"
           mapfile -t files <<< "$files_text"
           go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go -run '^TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)$' -count=1 -v
+      - name: Test metadata and pure desktop account guards without GUI
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-account.XXXXXX")
+          mkdir -p "$test_home/tmp"
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 2 ./internal/herdr -run '^TestAccountPreferences' -count=1 -v
+          cd internal/app
+          trap 'rm -f tori_account_extract_tmp.go tori_quota_extract_tmp.go' EXIT
+          python3 - <<'PY_TEST'
+          import pathlib,re
+          h=pathlib.Path('hds_accounts.go').read_text()
+          q=pathlib.Path('quota_glance.go').read_text()
+          guard='\n'.join(re.search(r'(?ms)^func '+name+r'\(.*?^\}\n',h).group() for name in ('hdsAccountChoiceAllowed','hdsAccountStartAllowed'))
+          pathlib.Path('tori_account_extract_tmp.go').write_text('package app\n'+guard)
+          parts=[re.search(r'(?ms)^type quotaFrom struct \{.*?^\}\n',q).group()]
+          for name in ('quotaDisconnect','cachedAt','quotaComplete'):
+              parts.append(re.search(r'(?ms)^func \(f \*quotaFrom\) '+name+r'\(.*?^\}\n',q).group())
+          pathlib.Path('tori_quota_extract_tmp.go').write_text('package app\nimport("context";"time";"reflect";"github.com/yetone/alma/desktop-native/internal/api";"github.com/yetone/alma/desktop-native/internal/herdr")\nconst quotaEvery=time.Minute\n'+'\n'.join(parts))
+          PY_TEST
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -count=1 -v tori_account_extract_tmp.go tori_account_policy_ui_test.go
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -count=1 -v tori_quota_extract_tmp.go tori_quota_freshness_test.go
       - name: Compile native Linux desktop without launching or packaging
         working-directory: desktop-native
         env:

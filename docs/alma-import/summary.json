@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13490,
+  "unchanged_original_paths": 13483,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -158,9 +158,24 @@
       "candidate_blob": "3433b4d0a57df65778eb4f4e2b48039a7b879d22"
     },
     {
+      "path": "desktop-native/internal/app/hds_accounts.go",
+      "original_blob": "c2a62896e27e48df9a93a500c9f2968d0510f5d2",
+      "candidate_blob": "4d01bbb7bf48d6c671cd291faddda7d1dcf275cf"
+    },
+    {
+      "path": "desktop-native/internal/app/hds_launch.go",
+      "original_blob": "2504ae7590818059e3b254771950f37ef5b18312",
+      "candidate_blob": "17c7b5ca1647dae6ada361d62c6b4a8a4df93e59"
+    },
+    {
       "path": "desktop-native/internal/app/hds_onboard.go",
       "original_blob": "5651019487a068afa7a32c86e80d646b52014b63",
       "candidate_blob": "523c290da0bdeab8c4b1f03a8a4f97f6b4f6e429"
+    },
+    {
+      "path": "desktop-native/internal/app/hds_worktree.go",
+      "original_blob": "b13fab53ef31cae4cf78bc732a19f1f409dfbec1",
+      "candidate_blob": "d7fe65a148150e9a238c10c8b139ba2bf82c4f1e"
     },
     {
       "path": "desktop-native/internal/app/lz_gwcap.go",
@@ -258,6 +273,11 @@
       "candidate_blob": "d408aa0bbd3b507f52188516777ebb41d0e3bb6d"
     },
     {
+      "path": "desktop-native/internal/app/quota_glance.go",
+      "original_blob": "e7f712429bd86de8006b342784f0f7780553d740",
+      "candidate_blob": "6d4d71dbb54d61a04e3f7468835168da105a9aef"
+    },
+    {
       "path": "desktop-native/internal/app/qw_nt_triggers.go",
       "original_blob": "d233ae7cbbeeaeb9d443b0aeef169af8bad9b2a8",
       "candidate_blob": "8b8ad48fd6931248dece701bd0deacd3b7564aab"
@@ -310,7 +330,7 @@
     {
       "path": "desktop-native/internal/i18n/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "f3df095225c37676fd8a6048a34294a2d35e5a08"
+      "candidate_blob": "72e45d6792923ef2864f9e11ef0bb724539f9fff"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ja.json",
@@ -320,7 +340,7 @@
     {
       "path": "desktop-native/internal/i18n/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "e85c5151c9ce35678b6fa5ed9be36797ea89abec"
+      "candidate_blob": "0c0669640a58e91c72592e7cf4647e6c8ce2399a"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ru.json",
@@ -493,6 +513,21 @@
       "candidate_blob": "cc8cb7c73a562c2734b2ee453e3f582a50ed2a26"
     },
     {
+      "path": "server-go/internal/quotas/machines.go",
+      "original_blob": "47ea53095cd1dfdd953f77134b4825c2696eb8db",
+      "candidate_blob": "7263f92f52fb73fb4238e64a5e6fd3e51386100b"
+    },
+    {
+      "path": "server-go/internal/quotas/quotas.go",
+      "original_blob": "3f2a1941091aeb76ca2a172de12a6539dffc96b6",
+      "candidate_blob": "2f5ce93af190d74d681225b9e31c08b7c6841ac2"
+    },
+    {
+      "path": "server-go/internal/quotas/quotas_test.go",
+      "original_blob": "35f627fa03a3a5f874e05b5024668e1fac417c2d",
+      "candidate_blob": "44583c82d355f2da5350e5f54df5961713d33fbf"
+    },
+    {
       "path": "server-go/internal/secrets/daemon_key.go",
       "original_blob": "c2693323b38fa967447a1fe699ffdf2ee4cc562a",
       "candidate_blob": "81a503fce74b9918a8653119e6158042d2474ebc"
@@ -555,7 +590,7 @@
     {
       "path": "shared/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "f3df095225c37676fd8a6048a34294a2d35e5a08"
+      "candidate_blob": "72e45d6792923ef2864f9e11ef0bb724539f9fff"
     },
     {
       "path": "shared/locales/ja.json",
@@ -565,7 +600,7 @@
     {
       "path": "shared/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "e85c5151c9ce35678b6fa5ed9be36797ea89abec"
+      "candidate_blob": "0c0669640a58e91c72592e7cf4647e6c8ce2399a"
     },
     {
       "path": "shared/locales/ru.json",
