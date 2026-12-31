@@ -135,7 +135,7 @@
     {
       "path": "desktop-native/internal/app/bots_state.go",
       "original_blob": "4491da1c49a850547312c916fc45f035909780b4",
-      "candidate_blob": "1769c7affb9c2a02eb5efaa4db15b46979659a93"
+      "candidate_blob": "7b94b279889963743075275cecb98a1ae2b0d323"
     },
     {
       "path": "desktop-native/internal/app/chatview_onboarding.go",
