@@ -290,7 +290,7 @@
     {
       "path": "desktop-native/internal/app/quota_glance.go",
       "original_blob": "e7f712429bd86de8006b342784f0f7780553d740",
-      "candidate_blob": "0a12834dd16f3a0aff3fde13546930c8fe8ca62a"
+      "candidate_blob": "e19ad5cb1df09ade57c45f7a144933ec6bc889cd"
     },
     {
       "path": "desktop-native/internal/app/qw_nt_triggers.go",
