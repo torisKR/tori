@@ -248,6 +248,15 @@ jobs:
           PY_TEST
           cd "$test_home"
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOENV=off GOWORK=off GO111MODULE=off GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -count=1 -v infographic.go infographic_test.go
+      - name: Test static room goal progress with in-memory renderer only
+        working-directory: desktop-native/internal/app
+        env:
+          GOPROXY: off
+        run: |
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-goal-progress.XXXXXX")
+          mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
+          env -i HOME="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 2 tori_room_goal_progress.go tori_room_goal_progress_test.go -count=1 -v
       - name: Compile native Linux desktop without launching or packaging
         working-directory: desktop-native
         env:

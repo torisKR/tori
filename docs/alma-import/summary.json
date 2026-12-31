@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13483,
+  "unchanged_original_paths": 13482,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -101,6 +101,11 @@
       "path": "desktop-native/internal/app/bots_im.go",
       "original_blob": "e7e2b2c239b241debdf9d76fdac619fc60dc846a",
       "candidate_blob": "e2094dec9385e33f32667a1ce8ad851982532838"
+    },
+    {
+      "path": "desktop-native/internal/app/bots_room_header.go",
+      "original_blob": "7cbb3598553258e27a2c2aeb1a8fe16515e39b9f",
+      "candidate_blob": "236fb8fbaf3a787441b6850c668c5bcf9dabd094"
     },
     {
       "path": "desktop-native/internal/app/bots_state.go",
