@@ -230,7 +230,7 @@
     {
       "path": "desktop-native/internal/app/messages_md_blocks.go",
       "original_blob": "fcd9725b732628bf48a8c8df2620ace65118414c",
-      "candidate_blob": "5e47287b811fccef01f42c7042230c0ce676a92d"
+      "candidate_blob": "97a07093c05ffacb6317aaf712919fb1b692b42f"
     },
     {
       "path": "desktop-native/internal/app/messages_md_math.go",

@@ -163,7 +163,8 @@ func igParse(src string) (*igDoc, string) {
 		it     *igItem
 	}
 	var stack []open
-	for _, raw := range strings.Split(src, "\n") {
+	// Iterate directly: a render should not allocate a slice of every line.
+	for raw := range strings.SplitSeq(src, "\n") {
 		line := strings.TrimRight(raw, " \t\r")
 		text := strings.TrimLeft(line, " \t")
 		if text == "" || strings.HasPrefix(text, "#") {

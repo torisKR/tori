@@ -228,6 +228,26 @@ jobs:
         run: |
           export GOCACHE="$(go env GOCACHE)"
           python3 ../tools/test_tori_kiro_scope.py "$GITHUB_WORKSPACE" "$(command -v go)"
+      - name: Test actual infographic parser with synthetic DSL without GUI
+        working-directory: desktop-native/internal/app
+        env:
+          GOPROXY: off
+        run: |
+          export GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-infographic.XXXXXX")
+          trap 'rm -rf "$test_home"' EXIT
+          mkdir -p "$test_home/tmp"
+          python3 - "$test_home" <<'PY_TEST'
+          import pathlib,re,shutil,sys
+          src=pathlib.Path('messages_md_blocks.go').read_text()
+          parts=[re.search(r'(?ms)^type '+name+r' struct \{.*?^\}\n',src).group() for name in ('igItem','igDoc')]
+          parts.append(re.search(r'(?ms)^func igParse\(.*?^\}\n',src).group())
+          out=pathlib.Path(sys.argv[1])
+          (out/'infographic.go').write_text('package app\nimport "strings"\n'+'\n'.join(parts))
+          shutil.copyfile('tori_infographic_parse_test.go',out/'infographic_test.go')
+          PY_TEST
+          cd "$test_home"
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOENV=off GOWORK=off GO111MODULE=off GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -count=1 -v infographic.go infographic_test.go
       - name: Compile native Linux desktop without launching or packaging
         working-directory: desktop-native
         env:
