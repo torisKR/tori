@@ -136,8 +136,9 @@ func hoHosts() *hoStore {
 		if err != nil {
 			dir = os.TempDir()
 		}
+		// Keep Tori's native encrypted host store separate from Alma's saved
+		// pairing links. Do not discover or decrypt the old Electron store.
 		hoStoreInst = &hoStore{path: filepath.Join(dir, hoHostsFile), sealer: &hoKeychainSealer{}, now: time.Now}
-		x3HandoffImport(hoStoreInst) // x3_handoff_import.go: Electron's remembered hosts, once
 	})
 	return hoStoreInst
 }

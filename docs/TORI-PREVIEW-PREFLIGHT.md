@@ -84,12 +84,26 @@ user's home or account. A test of the checker is not a test of GUI execution.
   Other inherited executable-selection, direct helper, PATH and environment
   paths are still unreviewed; this is not an execution sandbox.
 
+- Native desktop no longer automatically imports Alma's remembered pairing
+  links or invokes the historical migration's safeStorage unsealer; the
+  original source parser is retained for synthetic tests. Native preview
+  refuses the managed background daemon settings and direct handoff methods
+  before controller status, credential, configuration, install or uninstall
+  callbacks. The desktop log path no longer implicitly falls back to Alma's
+  directory or automatically moves/removes historical Herdr log files.
+  Preview ignores the old `ALMA_DATA_DIR` override in this log-path selector,
+  and an empty data root cannot become a relative zoom preference path.
+  These source guards and synthetic callbacks do not establish safe
+  ownership of `TORI_DATA_DIR`, other preference roots, existing native
+  remembered-host storage, or OS credential access. The preview marker is
+  established at startup, not a supported live mode switch.
+
 ## Remaining gates before a runnable preview
 
 | Remaining path or capability | Required evidence before executing the real app |
 | --- | --- |
 | Desktop startup, package initialization and filesystem identity | A dedicated fresh, canonical owner-controlled directory and synthetic HOME/XDG paths; no user mounts, legacy database or settings; no unsafe aliases, symlinks or inherited paths; test actual import initialization inside a constrained process. |
-| OS credentials | `SafeStorageEnv` can still call the system credential store. First disable or replace access with ephemeral synthetic keys and prove that no system keychain, Secret Service, or existing credential store can be read or modified. Never enter real credentials. |
+| OS credentials | `SafeStorageEnv` can still call the system credential store. First deny access or replace it with synthetic keys and prove that no system keychain, Secret Service, or existing credential store can be read or modified. A missing key must not trigger plaintext secret storage. The existing native remembered-host sealer and server credential/provider storage still need validation. Never enter real credentials. |
 | Shell / helpers / executable selection | Login-shell prewarm and the arbitrary `TORI_SERVER_CMD` / legacy Electron helper override are now denied in source preview. Other Node selection, inherited PATH/environment and helper entrypoints still need early validation and an allowlist of known, hashed executables. No real shell/profile, agent socket, or arbitrary command override. |
 | Old config, hooks, tasks, plugins and MCP | Other Go config helpers still refer to `~/.config/alma`; boot may initialize mail, MCP and skills or watch Herdr. Node module imports and plugin activation initiated outside the guarded boot chain can still execute other callbacks; explicit hooks and plugin routes are not comprehensively disabled. Each side effect needs a scoped synthetic substitute or a deny-by-default guard. |
 | Egress and IPC | Backend run can prewarm model catalogs and other providers; local route deny lists do not provide a network firewall or authorization boundary. Use a private process identity/mount namespace and verified no-egress or specifically isolated loopback networking, private IPC/display, no host credential sockets, and no live service/provider connections. |
