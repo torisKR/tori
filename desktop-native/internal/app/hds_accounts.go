@@ -190,6 +190,21 @@ func (cr *hdsCreating) restoreAccount() {
 	}
 }
 
+// A failed retry must expose account selection even while its prompt is queued.
+func (cr *hdsCreating) accountPickerAvailable() bool {
+	return cr.pending == "" || (!cr.busy && cr.accountRejected)
+}
+
+func (cr *hdsCreating) hdsAccountSelectionMade() {
+	if cr.pending != "" && cr.accountRejected {
+		// Keep the failure card and its explicit retry buttons visible.
+		cr.err = i18n.T("herdr.launch.pendingRetryRequired", "Retry the queued message before sending another.")
+		return
+	}
+	cr.err = ""
+	cr.accountRejected = false
+}
+
 // hdsAccountChip picks the login a new chat starts on; nothing while the
 // agent has only the default one.
 func (a *App) hdsAccountChip(c *ui.Context, p *theme.Palette, cr *hdsCreating) {
@@ -212,7 +227,8 @@ func (a *App) hdsAccountChip(c *ui.Context, p *theme.Palette, cr *hdsCreating) {
 			name = hdsAccountLabel(x.Name, cr.accountPolicyKnown && cr.accountPolicy.IsPaused(x.ID))
 		}
 	}
-	if cr.account != "" && id == "" && (cr.accountPolicyStale || cr.accountManualPaused != "" || cr.accountPolicyKnown && cr.accountPolicy.IsPaused(cr.account)) {
+	needsChoice := !hdsAccountStartAllowed(cr.account, id, cr.accountManualPaused, cr.accountPolicyKnown, cr.accountPolicyStale)
+	if needsChoice {
 		name = T("herdr.launch.chooseAccount", "Choose account")
 	}
 	pop := &cr.accountPop
@@ -246,7 +262,7 @@ func (a *App) hdsAccountChip(c *ui.Context, p *theme.Palette, cr *hdsCreating) {
 				if cr.agent == "codex" && (cr.account != to || cr.accountPolicyStale || cr.accountManualPaused != "" && cr.accountManualStore != cr.store) {
 					cr.launch = nil
 				}
-				cr.account, cr.accountManualPaused, cr.err = to, "", ""
+				cr.account, cr.accountManualPaused = to, ""
 				cr.accountManualStore = nil
 				cr.accountRestored = true
 				if paused {
@@ -255,8 +271,9 @@ func (a *App) hdsAccountChip(c *ui.Context, p *theme.Palette, cr *hdsCreating) {
 				} else if cr.accountHost() == herdr.LocalHostID && !cr.accountPolicyStale {
 					hdsRememberAccount(cr.agent, to)
 				}
+				cr.hdsAccountSelectionMade()
 			}
-			if row("default", T("herdr.launch.defaultAccount", "Default account"), id == "", p.Foreground) {
+			if row("default", T("herdr.launch.defaultAccount", "Default account"), id == "" && !needsChoice, p.Foreground) {
 				pick("", false)
 			}
 			for _, x := range list {

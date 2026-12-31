@@ -160,7 +160,7 @@
     {
       "path": "desktop-native/internal/app/hds_accounts.go",
       "original_blob": "c2a62896e27e48df9a93a500c9f2968d0510f5d2",
-      "candidate_blob": "4d01bbb7bf48d6c671cd291faddda7d1dcf275cf"
+      "candidate_blob": "ab342d63949b4aad56bbac5b6308679a8018b520"
     },
     {
       "path": "desktop-native/internal/app/hds_launch.go",
@@ -175,7 +175,7 @@
     {
       "path": "desktop-native/internal/app/hds_worktree.go",
       "original_blob": "b13fab53ef31cae4cf78bc732a19f1f409dfbec1",
-      "candidate_blob": "d7fe65a148150e9a238c10c8b139ba2bf82c4f1e"
+      "candidate_blob": "23a19e193ff3a7e1e2271e8f6aa38caaeee63c63"
     },
     {
       "path": "desktop-native/internal/app/lz_gwcap.go",
@@ -330,7 +330,7 @@
     {
       "path": "desktop-native/internal/i18n/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "72e45d6792923ef2864f9e11ef0bb724539f9fff"
+      "candidate_blob": "2e0bf3810898a7bfb930444ff029f627dfa3b5eb"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ja.json",
@@ -340,7 +340,7 @@
     {
       "path": "desktop-native/internal/i18n/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "0c0669640a58e91c72592e7cf4647e6c8ce2399a"
+      "candidate_blob": "e6acf85ee21bfbabe86c427301f566db89dfcebb"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ru.json",
@@ -590,7 +590,7 @@
     {
       "path": "shared/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "72e45d6792923ef2864f9e11ef0bb724539f9fff"
+      "candidate_blob": "2e0bf3810898a7bfb930444ff029f627dfa3b5eb"
     },
     {
       "path": "shared/locales/ja.json",
@@ -600,7 +600,7 @@
     {
       "path": "shared/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "0c0669640a58e91c72592e7cf4647e6c8ce2399a"
+      "candidate_blob": "e6acf85ee21bfbabe86c427301f566db89dfcebb"
     },
     {
       "path": "shared/locales/ru.json",

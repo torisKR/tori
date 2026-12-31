@@ -380,6 +380,7 @@ type hdsCreating struct {
 	accountManualStore                     *herdr.Store
 	accountPolicy                          herdr.AccountPreferences
 	accountPolicyKnown, accountPolicyStale bool
+	accountRejected                        bool // the selected account must be chosen again before dispatch
 	accountPop                             cmpHover
 }
 
@@ -445,15 +446,41 @@ func (a *App) hdsSeedFresh(cr *hdsCreating, id string, worktree bool) {
 // also waits for the agent to start and delivers the queued first prompt.
 // Once ready, the real pane replaces cr's route if cr is still shown.
 func (a *App) hdsCreate(cr *hdsCreating, worktree bool) {
+	a.hdsCreatePrepared(cr, worktree, nil)
+}
+
+// Validate the account exactly once before staging the first prompt. The
+// resolved ID is passed to launch, never resolved again after consuming a draft.
+func (a *App) hdsCreatePrepared(cr *hdsCreating, worktree bool, prepare func()) bool {
 	if cr.busy {
-		return
+		return false
 	}
 	resolvedAccount, accountOK := a.hdsResolveAccount(cr)
 	if !accountOK {
-		cr.err = i18n.T("herdr.launch.accountChoiceRequired", "Account changed or was paused. Select an account again before starting.")
-		a.pushToast(toastError, cr.err, "")
-		return
+		a.hdsRejectAccount(cr)
+		return false
 	}
+	if prepare != nil {
+		prepare()
+	}
+	cr.accountRejected = false
+	a.hdsCreateResolved(cr, worktree, resolvedAccount)
+	return true
+}
+
+func (a *App) hdsRejectAccount(cr *hdsCreating) {
+	cr.err = i18n.T("herdr.launch.accountChoiceRequired", "Account changed or was paused. Select an account again before starting.")
+	cr.accountRejected = cr.lazy
+	a.pushToast(toastError, cr.err, "")
+}
+
+// A selected model or effort from one Codex account is not portable to
+// another. A stale catalogue contributes no launch flags.
+func hdsLaunchMatchesAccount(agent, catalogAccount, resolvedAccount string) bool {
+	return agent != "codex" || catalogAccount == resolvedAccount
+}
+
+func (a *App) hdsCreateResolved(cr *hdsCreating, worktree bool, resolvedAccount string) {
 	s := &a.hds
 	cr.attempt++
 	attempt := cr.attempt
@@ -465,7 +492,11 @@ func (a *App) hdsCreate(cr *hdsCreating, worktree bool) {
 	}
 	lazy, prompt, typed, atts := cr.lazy, cr.pending, cr.pendingTyped, cr.pendingAtts
 	pane, permMode := cr.pane, cr.resolvePermMode()
-	opt := herdr.StartOptions{PermMode: permMode, Account: resolvedAccount, Launch: cr.launch.Args()}
+	launch := cr.launch
+	if launch != nil && !hdsLaunchMatchesAccount(string(cr.agent), launch.account, resolvedAccount) {
+		launch = nil
+	}
+	opt := herdr.StartOptions{PermMode: permMode, Account: resolvedAccount, Launch: launch.Args()}
 	onStep := func(st herdr.WorktreeStep) {
 		a.update(func() {
 			if cr.busy && cr.attempt == attempt && len(cr.log) < 16 {
@@ -597,35 +628,43 @@ func (a *App) hdsCreate(cr *hdsCreating, worktree bool) {
 	}()
 }
 
-func (a *App) hdsLazySubmit(cr *hdsCreating, sel hdsSel) {
+func (a *App) hdsLazySubmit(cr *hdsCreating, sel hdsSel) bool {
 	d := cr.draft
 	if d == nil {
-		return
+		return false
 	}
-	if cr.busy && strings.TrimSpace(d.text) != "" {
+	if cr.busy {
 		a.showToast(i18n.T("herdr.dock.stillSending", "The last message is still being sent. Send this one when it's through."))
-		return
+		return false
+	}
+	// A previous failed launch owns the queued message. Retry that message
+	// explicitly rather than overwrite it with a newer composer draft.
+	if cr.pending != "" {
+		a.showToast(i18n.T("herdr.launch.pendingRetryRequired", "Retry the queued message before sending another."))
+		return false
 	}
 	if !d.canSend() {
-		return
+		return false
 	}
 	typed, atts := d.text, d.atts
 	msg := hdcJoinMessage(atts, typed)
 	if msg == "" {
-		return
+		return false
 	}
+	// Refresh the workspace scope before resolving the account against it.
 	if w := sel.State.Snapshot.FindWorkspace(cr.ws.ID); w != nil {
 		cr.ws = *w
 	}
-	cr.pending = msg
-	cr.pendingTyped = typed
-	cr.pendingAtts = atts
-	cr.pendingItem = herdr.ChatItem{ID: "sending:wt", Kind: herdr.KindUser, Text: msg, Time: time.Now()}
-	d.text, d.atts, d.caret, d.err = "", nil, 0, ""
-	if cr.launch != nil {
-		cr.launch.mpop.open, cr.launch.epop.open = false, false
-	}
-	a.hdsCreate(cr, cr.worktree)
+	return a.hdsCreatePrepared(cr, cr.worktree, func() {
+		cr.pending = msg
+		cr.pendingTyped = typed
+		cr.pendingAtts = atts
+		cr.pendingItem = herdr.ChatItem{ID: "sending:wt", Kind: herdr.KindUser, Text: msg, Time: time.Now()}
+		d.text, d.atts, d.caret, d.err = "", nil, 0, ""
+		if cr.launch != nil {
+			cr.launch.mpop.open, cr.launch.epop.open = false, false
+		}
+	})
 }
 
 // hdsWtSettingBase: the Default base branch setting is on. Its branch isn't
@@ -1005,9 +1044,7 @@ func (a *App) hdsLazyComposer(c *ui.Context, p *theme.Palette, sel hdsSel, cr *h
 
 	expanded := false
 	submit := func() {
-		can := d.canSend() && !cr.busy
-		a.hdsLazySubmit(cr, sel)
-		if can && d.text == "" { // it went
+		if a.hdsLazySubmit(cr, sel) {
 			a.cmpSetExpanded(cmpExpandHdc(ps.key), false)
 		}
 	}
@@ -1019,6 +1056,9 @@ func (a *App) hdsLazyComposer(c *ui.Context, p *theme.Palette, sel hdsSel, cr *h
 	col.Children(func() {
 		if d.err != "" {
 			ui.Text(c.Key("err"), d.err).FontSize(12).TextColor(p.Destructive).Padding(0, 3.25).TextAlign(ui.Start).FillWidth()
+		}
+		if cr.accountRejected && cr.pending == "" {
+			ui.Text(c.Key("account-err"), cr.err).FontSize(12).TextColor(p.Destructive).Padding(0, 3.25).TextAlign(ui.Start).FillWidth()
 		}
 		card := ui.Column(c.Key("card")).FillWidth()
 		cardR := n1ConcentricRadius(c, card.Bounds(), 14)
@@ -1145,6 +1185,8 @@ func (a *App) hdsLazyComposer(c *ui.Context, p *theme.Palette, sel hdsSel, cr *h
 					l := a.hdsLaunchOf(cr, ps.sel.Backend)
 					a.hdsLaunchPickers(c, p, l, cr.busy)
 					a.hdsLazyPermChip(c, p, cr, l)
+				}
+				if cr.accountPickerAvailable() {
 					a.hdsAccountChip(c, p, cr)
 				}
 				ui.Box(c.Key("spacer")).Grow(1)

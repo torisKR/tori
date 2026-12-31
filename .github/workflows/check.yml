@@ -214,6 +214,13 @@ jobs:
           PY_TEST
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -count=1 -v tori_account_extract_tmp.go tori_account_policy_ui_test.go
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -count=1 -v tori_quota_extract_tmp.go tori_quota_freshness_test.go
+      - name: Test first-send draft and account retry guard using extracted synthetic fixture
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          export GOCACHE="$(go env GOCACHE)"
+          python3 ../tools/test_tori_draft_preflight.py "$GITHUB_WORKSPACE" "$(command -v go)"
       - name: Compile native Linux desktop without launching or packaging
         working-directory: desktop-native
         env:
