@@ -114,6 +114,16 @@ jobs:
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-quota.XXXXXX")
           mkdir -p "$test_home/tmp"
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 2 ./internal/quotas -run '^(TestToriElapsedResetIsNotZero|TestToriMachineOfflineRowsAreDated|TestToriRemoteQuota.*|TestToriGatewayQuota.*|TestOneLoginIsShownOnce|TestMachinesSameLoginOnce|TestHiddenAsksNobody|TestOldNumbersAreForgotten|TestServeShape)$' -count=1 -v
+      - name: Test ACP idle-reaper index using synthetic process snapshots
+        working-directory: server-go
+        env:
+          GOPROXY: off
+        run: |
+          test -z "$(gofmt -l internal/acpsession/manager.go internal/acpsession/processes.go internal/acpsession/process_index_test.go)"
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-acp-index.XXXXXX")
+          mkdir -p "$test_home/tmp"
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 2 ./internal/acpsession -run '^(TestReapIdleSnapshotAllocationBudget|TestBackgroundProcessesSnapshotKeepsOrder|TestBackgroundProcessesSnapshotWindowsQueryOrder|TestBackgroundProcessesPOSIX|TestBackgroundProcessesWindows|TestBackgroundProcessesIgnoresAgyAndCodexInfra|TestManagerTTLReap|TestManagerNeverReapsInFlight|TestManagerIdleCap|TestManagerReapDefersWhileBackgroundProcessesAlive|TestManagerReapIdleCapSparesBackgroundSession|TestManagerReapWindowsDefersAndFormatsLogs)$' -count=1 -v -timeout=120s
       - name: Build actual Go backend without running it
         working-directory: server-go
         env:
