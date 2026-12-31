@@ -562,10 +562,9 @@ func (a *App) botRoomGoalBoard(c *ui.Context, p *theme.Palette, room *api.BotRoo
 		if len(g.Tasks) == 0 {
 			return
 		}
-		runs := false
-		for i := range g.Tasks {
-			runs = runs || g.Tasks[i].RunThreadID != nil && *g.Tasks[i].RunThreadID != ""
-		}
+		progress := roomGoalProgressOf(g.Tasks)
+		roomGoalProgressView(c, p, progress)
+		runs := progress.hasRuns
 		ui.Scroll(c.Key("tasks")).FillWidth().MaxHeight(182).Margin(5, 0, 0, 0).Children(func() {
 			ui.Column(c).FillWidth().Children(func() {
 				for i := range g.Tasks {
