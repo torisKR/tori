@@ -325,7 +325,7 @@
     {
       "path": "desktop-native/internal/app/settings_usage.go",
       "original_blob": "ba7411cbce128740a7697ec598dec875b087a738",
-      "candidate_blob": "218f000c5062e5045cb54d20e3b05c4b0ff657d9"
+      "candidate_blob": "9b4e50edb37713fd3c56b26088837da43c69e91a"
     },
     {
       "path": "desktop-native/internal/app/settings_whisper.go",

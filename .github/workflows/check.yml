@@ -281,6 +281,13 @@ jobs:
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-usage-summary.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
           env -i HOME="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 2 tori_usage_summary.go tori_usage_summary_test.go -count=1 -v
+      - name: Test exact selected Usage cache with synthetic renderer controls
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          export GOCACHE="$(go env GOCACHE)"
+          python3 ../tools/test_tori_usage_scope.py "$GITHUB_WORKSPACE" "$(command -v go)"
       - name: Compile native Linux desktop without launching or packaging
         working-directory: desktop-native
         env:
