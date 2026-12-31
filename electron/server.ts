@@ -37065,9 +37065,13 @@ ${memoryList}`;
         });
 
         // Initialize file-based hooks manager
-        hooksManager.initialize().catch(error => {
-            console.error('[Hooks] Background initialization failed:', error);
-        });
+        // The source preview must not read, create or watch inherited
+        // ~/.config/alma/hooks.json at startup.
+        if (process.env.TORI_SOURCE_PREVIEW !== '1') {
+            hooksManager.initialize().catch(error => {
+                console.error('[Hooks] Background initialization failed:', error);
+            });
+        }
 
         // Initialize plugin manager with database callbacks
         pluginManager.setDBCallbacks(
@@ -37165,22 +37169,30 @@ ${memoryList}`;
             this.replayThreadActivated(id);
             reportPluginLiveness(); // G46
         });
-        pluginManager
-            .loadPlugins()
-            .then(() => pluginManager.activateEnabledPlugins())
-            .finally(() => {
-                markPluginsBootSettled(); // G46
-                reportPluginLiveness();
-            })
-            // G52: the Go server ran hooks.json's app.ready rules at launch.
-            .then(() =>
-                process.env.ALMA_GO_APP_READY === '1'
-                    ? pluginHooks.triggerExcept('__file-hooks__', 'app.ready', { version: app.getVersion() })
-                    : pluginHooks.trigger('app.ready', { version: app.getVersion() })
-            )
-            .catch(error => {
-                console.error('[Plugins] Background initialization failed:', error);
-            });
+        if (process.env.TORI_SOURCE_PREVIEW === '1') {
+            // Do not scan inherited plugin directories, activate plugin code
+            // or dispatch app.ready (including the Go-delegated path). G46's
+            // plugin boot waiters still need to observe a settled boot.
+            markPluginsBootSettled();
+            reportPluginLiveness();
+        } else {
+            pluginManager
+                .loadPlugins()
+                .then(() => pluginManager.activateEnabledPlugins())
+                .finally(() => {
+                    markPluginsBootSettled(); // G46
+                    reportPluginLiveness();
+                })
+                // G52: the Go server ran hooks.json's app.ready rules at launch.
+                .then(() =>
+                    process.env.ALMA_GO_APP_READY === '1'
+                        ? pluginHooks.triggerExcept('__file-hooks__', 'app.ready', { version: app.getVersion() })
+                        : pluginHooks.trigger('app.ready', { version: app.getVersion() })
+                )
+                .catch(error => {
+                    console.error('[Plugins] Background initialization failed:', error);
+                });
+        }
 
         // Subscribe to provider registry changes to auto-broadcast when plugin providers are registered/unregistered
         providerRegistry.onProvidersChanged(() => {

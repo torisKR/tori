@@ -61,8 +61,10 @@ python3 tools/verify_alma_app_import.py
 
 Do not run the source-preview or release until the specific runtime checks
 in [TORI_SOURCE_PREVIEW.md](TORI_SOURCE_PREVIEW.md) and the actual build
-requirements have been verified. For the project-wide migration boundary,
-see [Alma application import](docs/ALMA-APP-IMPORT.md).
+requirements have been verified. The current [source preview preflight](docs/TORI-PREVIEW-PREFLIGHT.md)
+checks a synthetic Linux directory in focused tests; it is not a launcher or
+proof of isolation. For the project-wide migration boundary, see
+[Alma application import](docs/ALMA-APP-IMPORT.md).
 
 ## 한국어
 

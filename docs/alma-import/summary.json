@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13493,
+  "unchanged_original_paths": 13490,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -20,17 +20,12 @@
     {
       "path": "README.md",
       "original_blob": "64b3be289126d839d26a043a2fa615d7b9fb58ae",
-      "candidate_blob": "09ff4198112788d54d7e85108119aa8b9f844db2"
+      "candidate_blob": "5eb53c5f24d0e6df87b71aba15554f69d70b0adb"
     },
     {
       "path": "SECURITY.md",
       "original_blob": "c1630eb115259fe0d93ee60ee1ba9d9b811e1c2a",
       "candidate_blob": "fc7d3a59a5e4b6187a85d99d10f841fdbf5f25b4"
-    },
-    {
-      "path": "package.json",
-      "original_blob": "7a4943019508c79d77178d3f77b3aa3ae9393846",
-      "candidate_blob": "cbd36294c38ba587757fc464af269a51d000a74c"
     },
     {
       "path": "android-native/app/build.gradle.kts",
@@ -98,9 +93,19 @@
       "candidate_blob": "b33308ef7e4cde12787d6bcf431d2cb64ed641c3"
     },
     {
+      "path": "desktop-native/internal/app/bots_chat.go",
+      "original_blob": "5da48aba517334850f114e931f7a67c54daa8dba",
+      "candidate_blob": "e612984f5b1215d001b6f0a8f0c9eee33f14c991"
+    },
+    {
       "path": "desktop-native/internal/app/bots_im.go",
       "original_blob": "e7e2b2c239b241debdf9d76fdac619fc60dc846a",
       "candidate_blob": "e2094dec9385e33f32667a1ce8ad851982532838"
+    },
+    {
+      "path": "desktop-native/internal/app/bots_state.go",
+      "original_blob": "4491da1c49a850547312c916fc45f035909780b4",
+      "candidate_blob": "9d7c46a664a0a1c0e5353890101ab7ca5d151668"
     },
     {
       "path": "desktop-native/internal/app/chatview_onboarding.go",
@@ -308,14 +313,14 @@
       "candidate_blob": "f3df095225c37676fd8a6048a34294a2d35e5a08"
     },
     {
-      "path": "desktop-native/internal/i18n/locales/ko.json",
-      "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "e85c5151c9ce35678b6fa5ed9be36797ea89abec"
-    },
-    {
       "path": "desktop-native/internal/i18n/locales/ja.json",
       "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
       "candidate_blob": "bbbed82afd3cf70419e53e7731e050705f3184de"
+    },
+    {
+      "path": "desktop-native/internal/i18n/locales/ko.json",
+      "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
+      "candidate_blob": "e85c5151c9ce35678b6fa5ed9be36797ea89abec"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ru.json",
@@ -333,14 +338,14 @@
       "candidate_blob": "7b9057982b2f5acb97453da312d2376b355bce7f"
     },
     {
-      "path": "desktop-native/internal/i18n/locales/zh.json",
-      "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
-      "candidate_blob": "6a045db198c91cabe3fb937d64ee9dac812bcba4"
-    },
-    {
       "path": "desktop-native/internal/i18n/locales/zh-TW.json",
       "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
       "candidate_blob": "76366f25aa6321412d7052e77f2b9e6275f31ad5"
+    },
+    {
+      "path": "desktop-native/internal/i18n/locales/zh.json",
+      "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
+      "candidate_blob": "6a045db198c91cabe3fb937d64ee9dac812bcba4"
     },
     {
       "path": "desktop-native/internal/nupdate/feed.go",
@@ -395,7 +400,7 @@
     {
       "path": "desktop-native/main.go",
       "original_blob": "2d99f5f163f9612b0a3dec9acb9dffefb4a35a96",
-      "candidate_blob": "7b87346bd765df57d830decce449f62f7955760c"
+      "candidate_blob": "432e758bc355b3bcbdffcbce804a2d8ae05a352d"
     },
     {
       "path": "desktop-native/mygo.json",
@@ -435,7 +440,7 @@
     {
       "path": "electron/server.ts",
       "original_blob": "fb61a7d85cae56817035dba07352e26c77db9813",
-      "candidate_blob": "1d9d17ece68cc1df8a8e6d4e1dde74c09e19ef96"
+      "candidate_blob": "2aa044d5018c63b8a920a4c49f2ee014f8201eaf"
     },
     {
       "path": "electron/turn-prompt.ts",
@@ -451,6 +456,11 @@
       "path": "ios-native/project.yml",
       "original_blob": "5c3c72f629140ee576c0be9dceb1d3a5a2555d3d",
       "candidate_blob": "1397aa17674db2a3faf93fec5fbc53de79e7aa14"
+    },
+    {
+      "path": "package.json",
+      "original_blob": "7a4943019508c79d77178d3f77b3aa3ae9393846",
+      "candidate_blob": "cbd36294c38ba587757fc464af269a51d000a74c"
     },
     {
       "path": "scripts/build-server-package.ts",
@@ -493,14 +503,29 @@
       "candidate_blob": "f4ae1b2ff322e7ca4b9e0177b86f81f0152ffb43"
     },
     {
+      "path": "server-go/internal/server/g159_userdata.go",
+      "original_blob": "59b718c406502954fe84662674d49d9a49af2170",
+      "candidate_blob": "81a77f9ae88f842d7670329209830b6984c18c75"
+    },
+    {
       "path": "server-go/internal/server/g182_selfupdate.go",
       "original_blob": "5b52b0f8931a4f13fd9f71610816ddda7105785e",
       "candidate_blob": "bf8b429ff9bd7a68c002f57d9b4154b4f7500353"
     },
     {
+      "path": "server-go/internal/server/g23_bootneed.go",
+      "original_blob": "00d276435d78cf6d1604c26dbc5bd77585e3e57d",
+      "candidate_blob": "9790a13125866ac84e72a8c604f560ecd8d026ee"
+    },
+    {
       "path": "server-go/internal/server/g283_teamhost.go",
       "original_blob": "ac3fead36161a6244ff0ea3b7912e87bed98ea32",
       "candidate_blob": "001781bbb22f8de9d14a59855dcfb8ff00d4eedb"
+    },
+    {
+      "path": "server-go/internal/server/g52_appready.go",
+      "original_blob": "836cd8c9bf3923fdfbd847674511104d726f36d8",
+      "candidate_blob": "0735dc5c24e2cb3bc1ec1bb87d82e7042495bb7b"
     },
     {
       "path": "server-go/internal/server/relay.go",
@@ -510,7 +535,7 @@
     {
       "path": "server-go/internal/store/store.go",
       "original_blob": "b205414feedd1fd960bbd69f9417022f6c8c3a91",
-      "candidate_blob": "9a5320c050567b6480f9907016eda900e812ea62"
+      "candidate_blob": "4ddbbe5c8dd976e841524c22d708c3ef691c0958"
     },
     {
       "path": "server-go/internal/turnprompt/texts.go",
@@ -533,14 +558,14 @@
       "candidate_blob": "f3df095225c37676fd8a6048a34294a2d35e5a08"
     },
     {
-      "path": "shared/locales/ko.json",
-      "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "e85c5151c9ce35678b6fa5ed9be36797ea89abec"
-    },
-    {
       "path": "shared/locales/ja.json",
       "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
       "candidate_blob": "bbbed82afd3cf70419e53e7731e050705f3184de"
+    },
+    {
+      "path": "shared/locales/ko.json",
+      "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
+      "candidate_blob": "e85c5151c9ce35678b6fa5ed9be36797ea89abec"
     },
     {
       "path": "shared/locales/ru.json",
@@ -558,24 +583,14 @@
       "candidate_blob": "7b9057982b2f5acb97453da312d2376b355bce7f"
     },
     {
-      "path": "shared/locales/zh.json",
-      "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
-      "candidate_blob": "6a045db198c91cabe3fb937d64ee9dac812bcba4"
-    },
-    {
       "path": "shared/locales/zh-TW.json",
       "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
       "candidate_blob": "76366f25aa6321412d7052e77f2b9e6275f31ad5"
     },
     {
-      "path": "desktop-native/internal/app/bots_chat.go",
-      "original_blob": "5da48aba517334850f114e931f7a67c54daa8dba",
-      "candidate_blob": "e612984f5b1215d001b6f0a8f0c9eee33f14c991"
-    },
-    {
-      "path": "desktop-native/internal/app/bots_state.go",
-      "original_blob": "4491da1c49a850547312c916fc45f035909780b4",
-      "candidate_blob": "9d7c46a664a0a1c0e5353890101ab7ca5d151668"
+      "path": "shared/locales/zh.json",
+      "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
+      "candidate_blob": "6a045db198c91cabe3fb937d64ee9dac812bcba4"
     }
   ],
   "omitted_cleared_paths": [],

@@ -30,6 +30,11 @@ type appReadyState struct {
 func (s *Server) appReadyPlan() *appReadyState {
 	st := &s.appReady
 	st.plan.Do(func() {
+		// Never look for the upstream hooks.json in Tori's source preview.
+		if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+			st.why = "disabled in Tori preview"
+			return
+		}
 		home := s.nodeHome()
 		switch {
 		case os.Getenv("ALMA_NODE_APP_READY") == "1":
@@ -46,11 +51,18 @@ func (s *Server) appReadyPlan() *appReadyState {
 	return st
 }
 
-// appReadyInGo: Go runs hooks.json's app.ready rules this launch.
-func (s *Server) appReadyInGo() bool { return s.appReadyPlan().why == "" }
+// appReadyInGo: Go owns the app.ready decision this launch (preview disables
+// the event instead of running it or delegating it to Node).
+func (s *Server) appReadyInGo() bool {
+	return os.Getenv("TORI_SOURCE_PREVIEW") == "1" || s.appReadyPlan().why == ""
+}
 
 // appReadyFire runs the rules (once; in the background).
 func (s *Server) appReadyFire() {
+	// Guard dispatch itself, not just planning, in case rules are cached.
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return
+	}
 	st := s.appReadyPlan()
 	if st.why != "" {
 		return
@@ -72,6 +84,12 @@ func (s *Server) appReadyFire() {
 // appReadyChildEnv is Node's ALMA_GO_APP_READY: set when Go runs the rules,
 // which a Node start makes sure of.
 func (s *Server) appReadyChildEnv() []string {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		// Keep the child from running legacy file hooks even if it only knows
+		// the upstream skip marker. Tori's Node runtime separately disables
+		// all inherited app.ready handlers in source preview.
+		return []string{hooks.AppReadyEnv + "=1"}
+	}
 	if !s.appReadyInGo() {
 		return nil
 	}

@@ -18,8 +18,20 @@ import (
 
 // userDataDir is <userData>/<name>: dataDir (chat_threads.db's folder, else
 // the default). ALMA_USER_DATA_DIR still wins, as in userConfigDir, so a
-// test or a dev run keeps to its own folder.
+// test or a dev run keeps to its own folder outside Tori's source preview.
 func userDataDir(dataDir, name string) string {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		// Do not let either legacy Alma override select a different store.
+		// An explicit server data directory has priority; legacy call sites
+		// with no cfg.DataDir use the Tori override or Tori platform default.
+		if dataDir == "" {
+			dataDir = os.Getenv("TORI_DATA_DIR")
+			if dataDir == "" {
+				dataDir = store.DefaultDataDir()
+			}
+		}
+		return filepath.Join(dataDir, name)
+	}
 	if d := os.Getenv("ALMA_USER_DATA_DIR"); d != "" {
 		return filepath.Join(d, name)
 	}
@@ -43,6 +55,11 @@ func (s *Server) legionFile() string {
 // <file> into the store at want, then renames that file aside (.moved) so
 // it is merged once. Nothing happens when they are the same file.
 func adoptConfigStore(want, name string, merge func(into, from *jsonx.Object)) {
+	// This compatibility migration moves the upstream user's data. A Tori
+	// preview must not discover, read, merge or rename that store.
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return
+	}
 	home, err := os.UserHomeDir()
 	if err != nil || os.Getenv("ALMA_USER_DATA_DIR") != "" {
 		return
