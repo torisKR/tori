@@ -50,18 +50,19 @@ func toriRoomQARooms() []api.BotRoom {
 }
 
 type toriRoomQASidebarBackend struct {
-	rooms     []api.BotRoom
-	mu        sync.Mutex
-	requests  map[string]int
-	failRooms map[int]bool
-	failBots  map[int]bool
-	nextRoom  chan struct{}
-	roomRead  chan int
+	rooms        []api.BotRoom
+	mu           sync.Mutex
+	requests     map[string]int
+	failRooms    map[int]bool
+	failBots     map[int]bool
+	nextRoom     chan struct{}
+	roomRead     chan int
+	roomCanceled chan int
 }
 
 func toriRoomQASidebarNew(t *testing.T) (*toriRoomQASidebarBackend, *httptest.Server) {
 	t.Helper()
-	b := &toriRoomQASidebarBackend{rooms: toriRoomQARooms(), requests: make(map[string]int), failRooms: make(map[int]bool), failBots: make(map[int]bool), nextRoom: make(chan struct{}, 16), roomRead: make(chan int, 16)}
+	b := &toriRoomQASidebarBackend{rooms: toriRoomQARooms(), requests: make(map[string]int), failRooms: make(map[int]bool), failBots: make(map[int]bool), nextRoom: make(chan struct{}, 16), roomRead: make(chan int, 16), roomCanceled: make(chan int, 16)}
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b.mu.Lock()
 		b.requests[r.URL.Path]++
@@ -82,6 +83,7 @@ func toriRoomQASidebarNew(t *testing.T) (*toriRoomQASidebarBackend, *httptest.Se
 				select {
 				case <-b.nextRoom:
 				case <-r.Context().Done():
+					b.roomCanceled <- n
 					return
 				}
 			}
@@ -118,6 +120,21 @@ func toriRoomQARead(t *testing.T, b *toriRoomQASidebarBackend, want int) {
 		}
 	case <-time.After(8 * time.Second):
 		t.Fatalf("room request %d did not arrive", want)
+	}
+}
+
+// The client may post a canceled completion before the HTTP server sees its
+// context close. Wait for that handler to leave the shared release channel,
+// so it cannot consume a release meant for the replacement read.
+func toriRoomQACanceled(t *testing.T, b *toriRoomQASidebarBackend, want int) {
+	t.Helper()
+	select {
+	case n := <-b.roomCanceled:
+		if n != want {
+			t.Fatalf("canceled room request %d want %d", n, want)
+		}
+	case <-time.After(8 * time.Second):
+		t.Fatalf("room request %d cancellation did not reach server", want)
 	}
 }
 func toriRoomQAUI(t *testing.T, post <-chan func()) {
@@ -446,22 +463,18 @@ func TestToriRoomSidebarIntegrationEpoch(t *testing.T) {
 	if s2 == s1 || !a.botsRoomSocketConnected(client, q.sock, s2) {
 		t.Fatalf("new session not bound: %d -> %d", s1, s2)
 	}
-	a.botsRefresh()       // coalesces behind old read
+	a.botsRefresh()       // starts in the accepted generation immediately
 	toriRoomQAUI(t, post) // old queued WS event, now in wrong Session
 	if _, ok := a.bots.thinking["r0"]; ok {
 		t.Fatal("old event survived reconnect")
 	}
 	toriRoomQAStatus(t, a, "r0", roomSidebarStatus{})
 	oldTitle := a.bots.rooms[0].Title
-	b.mu.Lock()
-	b.rooms[0].Title = "OLD SESSION RESPONSE"
-	b.rooms[0].Runtime.ThinkingBotIDs = []string{"r0m1", "r0m2"}
-	b.mu.Unlock()
-	b.nextRoom <- struct{}{}
-	toriRoomQAUI(t, post)
-	toriRoomQARead(t, b, 3)
-	if got := a.bots.rooms[0].Title; got != oldTitle {
-		t.Fatalf("old HTTP replaced current room: %q", got)
+	toriRoomQARead(t, b, 3) // the previous held read was canceled, not released
+	toriRoomQACanceled(t, b, 2)
+	toriRoomQAUI(t, post) // canceled read's stale completion
+	if !a.bots.loading || a.bots.rooms[0].Title != oldTitle {
+		t.Fatal("old canceled HTTP finished or replaced the new read")
 	}
 	toriRoomQAStatus(t, a, "r0", roomSidebarStatus{})
 	b.mu.Lock()
@@ -475,7 +488,7 @@ func TestToriRoomSidebarIntegrationEpoch(t *testing.T) {
 	}
 	toriRoomQAStatus(t, a, "r0", roomSidebarStatus{Known: true, Working: 1})
 	// A replacement host can have the same room id. Clear old rows,
-	// coalesce the pending previous client's ListRooms, reject old events.
+	// cancel the pending previous client's ListRooms, reject old events.
 	a.botsRefresh()
 	toriRoomQARead(t, b, 4)
 	a.botsRoomSocketEvent(client, q.sock, api.Event{Type: "room_state_changed", Data: json.RawMessage(`{"threadId":"r0","thinkingBotIds":["r0m2"]}`)})
@@ -492,13 +505,13 @@ func TestToriRoomSidebarIntegrationEpoch(t *testing.T) {
 	if !a.botsRoomSocketConnected(newClient, q2.sock, sNew) {
 		t.Fatal("replacement socket rejected")
 	}
-	a.botsRefresh()
 	toriRoomQAUI(t, post) // old-client event
 	if len(a.bots.thinking) != 0 {
 		t.Fatal("old client event leaked")
 	}
-	b.nextRoom <- struct{}{}
-	toriRoomQAUI(t, post)
+	toriRoomQACanceled(t, b, 4)
+	toriRoomQAUI(t, post) // canceled old-client completion
+	a.botsRefresh()
 	toriRoomQARead(t, b2, 1)
 	toriRoomQAUI(t, post)
 	if got := a.bots.rooms[0].Title; got == "FRESH SESSION RESPONSE" {

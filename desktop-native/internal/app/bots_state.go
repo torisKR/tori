@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -13,6 +14,13 @@ import (
 	"github.com/yetone/alma/desktop-native/internal/i18n"
 )
 
+// botsRefreshRead is the identity of one UI-owned list refresh; only
+// this pointer may complete the loading state it acquired.
+type botsRefreshRead struct {
+	scope  roomReadScope
+	cancel context.CancelFunc
+}
+
 // botsState holds the multi-bot roster, collaborative Bot Rooms, pending
 // proposals, discoverable group targets, and live speaking-bot state.
 type botsState struct {
@@ -24,11 +32,12 @@ type botsState struct {
 	groupMemberships []api.BotGroupMembership
 	channelBindings  []api.BotChannelBinding
 
-	loaded   bool
-	loading  bool
-	dirty    bool
-	loadedAt time.Time
-	failure  string // why the last read of the bots or rooms failed (server_problem.go)
+	loaded      bool
+	loading     bool
+	refreshRead *botsRefreshRead // only this UI-owned read may complete loading
+	dirty       bool
+	loadedAt    time.Time
+	failure     string // why the last read of the bots or rooms failed (server_problem.go)
 	// Sidebar room activity is certified only by a successful room list
 	// from this connected client/epoch; roster failures are independent.
 	roomEpoch, roomSession, roomsFreshEpoch, roomsFreshSession uint64
@@ -88,31 +97,78 @@ func (a *App) botsEnsureMaps() {
 	}
 }
 
+// botsRefreshCancel retires only the owned list read. It is not a
+// cancellation of any bot action, room mutation, or the App context.
+func (a *App) botsRefreshCancel() {
+	if read := a.bots.refreshRead; read != nil {
+		a.bots.refreshRead = nil
+		a.bots.loading = false
+		read.cancel()
+	}
+}
+
 // botsRefresh reloads bots, proposals, rooms, templates, and group targets.
 func (a *App) botsRefresh() {
-	client := a.client
-	if client == nil || a.bots.loading {
+	scope := a.botsRoomScope()
+	client := scope.client
+	if read := a.bots.refreshRead; read != nil && read.scope != scope {
+		// The transport can already be in a different session while its
+		// connection callback is still waiting for the UI thread.
+		a.botsRefreshCancel()
+	}
+	if client == nil || a.bots.loading || a.ctx == nil || a.ctx.Err() != nil {
 		return
 	}
+	// Allow the existing pre-connect REST bootstrap (both sessions zero),
+	// but leave a transport transition to its accepted UI callback.
+	if scope.session != a.bots.roomSession {
+		return
+	}
+	ctx, cancel := context.WithCancel(a.ctx)
+	read := &botsRefreshRead{scope: scope, cancel: cancel}
+	a.bots.refreshRead = read
 	a.bots.loading = true
 	a.bots.dirty = false
 	started := time.Now()
-	scope := a.botsRoomScope()
 	go func() {
-		botsRes, botsErr := client.ListBots(a.ctx, true)
-		rooms, roomsErr := client.ListRooms(a.ctx)
-		templates, _ := client.ListBotTemplates(a.ctx)
-		groupsRes, _ := client.ListGroupTargets(a.ctx)
+		defer cancel()
+		var botsRes *api.BotsListResponse
+		var botsErr error
+		var rooms []api.BotRoom
+		var roomsErr error
+		var templates []api.BotTemplate
+		var groupsRes *api.GroupTargetsResponse
+		// Cancel the request in progress and do not start the rest of an
+		// obsolete serial read (each request has its own HTTP timeout).
+		if ctx.Err() == nil {
+			botsRes, botsErr = client.ListBots(ctx, true)
+		}
+		if ctx.Err() == nil {
+			rooms, roomsErr = client.ListRooms(ctx)
+		}
+		if ctx.Err() == nil {
+			templates, _ = client.ListBotTemplates(ctx)
+		}
+		if ctx.Err() == nil {
+			groupsRes, _ = client.ListGroupTargets(ctx)
+		}
+		canceled := ctx.Err() != nil
 		a.update(func() {
+			// An older callback may already be queued even when its HTTP
+			// requests succeeded. It never owns the replacement's state.
+			if a.bots.refreshRead != read {
+				return
+			}
+			a.bots.refreshRead = nil
 			a.bots.loading = false
-			// A connection can be replaced, or reconnect on the same socket,
-			// while these requests are in flight. Never install its old data.
-			// A connect's refreshAll may have coalesced behind this read.
 			current := a.botsRoomScope()
 			if current != scope {
 				if a.botsRoomLive(current) {
 					a.botsRefresh()
 				}
+				return
+			}
+			if canceled || a.ctx.Err() != nil {
 				return
 			}
 			if started.Before(a.bots.changedAt) {

@@ -47,6 +47,7 @@ func (a *App) botsRoomUnknown() {
 // botsRoomInvalidate separates connection epochs. An explicit-empty event
 // from the old connection is no more authoritative than an old REST read.
 func (a *App) botsRoomInvalidate() {
+	a.botsRefreshCancel()
 	a.bots.roomEpoch++
 	a.bots.roomSession = 0
 	a.botsRoomUnknown()
