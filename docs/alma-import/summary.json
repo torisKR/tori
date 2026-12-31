@@ -515,12 +515,12 @@
     {
       "path": "server-go/internal/quotas/machines.go",
       "original_blob": "47ea53095cd1dfdd953f77134b4825c2696eb8db",
-      "candidate_blob": "7263f92f52fb73fb4238e64a5e6fd3e51386100b"
+      "candidate_blob": "461a04990cd47002dad215b89c5d6bc81fd4c3c1"
     },
     {
       "path": "server-go/internal/quotas/quotas.go",
       "original_blob": "3f2a1941091aeb76ca2a172de12a6539dffc96b6",
-      "candidate_blob": "2f5ce93af190d74d681225b9e31c08b7c6841ac2"
+      "candidate_blob": "f50e96f69091a9c143d2bff59df47596310800be"
     },
     {
       "path": "server-go/internal/quotas/quotas_test.go",

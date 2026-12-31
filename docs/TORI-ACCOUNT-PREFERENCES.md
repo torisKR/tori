@@ -10,6 +10,14 @@ Tori builds on Alma's native agent-account picker, Settings > General > Agent ac
 - Quota information is observational and may be stale or unavailable. A missing measurement is not zero usage, and the passing of an advertised reset time is not evidence of a replenished balance. A connection arriving from another machine does not imply authentication there.
 - Do not send a login token, cookie, API key, original session transcript or authorization file through the relay. Do not launch an agent or perform a new remote shell probe to discover usage by default. No new remote account mutation API is introduced. Existing inherited account-list reads and ordinary nonpaused local explicit selection remain as before; the new preference controls add no credential access or persisted writes.
 
+## Account reports and identity limits
+
+The existing reporting-server aggregate can receive direct reports and gateway cards. Account strings may be aliases; matching reset timestamps do not prove that two devices share one account. Cached observations and reported identity are not necessarily captured in one provider transaction. This is not an identity-bound per-device registry. Rows with uncertain identity or conflicting reports can coexist and must not be summed or used to route work.
+
+The preview now avoids collapsing contradictory explicit identities or unrelated provider families based on reset coincidence. Across-machine direct deduplication needs matching reported identity; partial records bridging contradictory complete identities remain separate. Direct/gateway suppression requires an unambiguous one-to-one match, retaining useful direct windows when the matching gateway is dated, incomplete or no longer usable. The legacy anonymous *local* same-window reset heuristic remains for compatibility and is not identity proof. Whole-sample selection avoids mixing plan/balance/windows across observations; it is not guaranteed to retain every window from every source.
+
+Existing local and owner-mobile aggregate consumers can receive a row that the old deduplication heuristic suppressed, including previously suppressed reported account strings (such as email), user and machine display labels, plan/balance, and usage/reset fields. No new route, remote access grant, persistent identifier, source probe, polling call or credential field is introduced. The inherited display ID can still collide for ambiguous/anonymous rows; a visible row is not proof of provider identity. Reported figures, including zero, are not independently verified by Tori, and the inherited gateway-card parser can misrepresent a missing or malformed `used` field as zero.
+
 ## Provider capabilities and limits
 
 | Agent | Official interface | Tori scope |
