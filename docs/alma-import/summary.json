@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13483,
+  "unchanged_original_paths": 13481,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -491,6 +491,16 @@
       "path": "server-go/cmd/alma-server/main.go",
       "original_blob": "54837e7a5cb3951560027acb8039134b95787ce3",
       "candidate_blob": "7826f356cbaf2124896722a2f9bbbb6a03345562"
+    },
+    {
+      "path": "server-go/internal/acpsession/manager.go",
+      "original_blob": "9b17b4e3ddbfa3474db1569ffbbee671ebf9d860",
+      "candidate_blob": "c6251a6c4d2439848eb305e21a2305779f531a46"
+    },
+    {
+      "path": "server-go/internal/acpsession/processes.go",
+      "original_blob": "8f24abc38293f0863d4cba3e9027c0cc2f846f8d",
+      "candidate_blob": "a0afc13444673bfef326e7aa1aa595aabb552569"
     },
     {
       "path": "server-go/internal/bots/orchestrator.go",
