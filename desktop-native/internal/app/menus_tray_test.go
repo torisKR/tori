@@ -2,6 +2,8 @@ package app
 
 import (
 	"bytes"
+	"image"
+	"image/color"
 	"image/png"
 	"testing"
 
@@ -74,39 +76,105 @@ func TestMenusTrayIconSelection(t *testing.T) {
 	}
 }
 
-// A template is alpha only and its ink is white on a dark bar: the portrait
-// for that bar has a lit face with eyes cut out of it, the one for a light bar
-// a clear face with eyes of ink (X: @hyou_yhb, whose dark menu bar showed a
-// black face in white hair). Both are 36 pixels tall, the 18 points mygo
-// shows on a Retina display; 32 came out blurred.
-func TestMenusTrayFaceReadsOnBothBars(t *testing.T) {
-	for _, tc := range []struct {
-		name            string
-		data            []byte
-		hair, face, eye bool // whether each is ink
+// The original Tori brand generator draws a rounded T (crossbar and
+// stem) on a 64px transparent canvas, not Alma's portrait. Check the
+// actual visible strokes, negative space, and both template polarities;
+// the color icon must preserve the same silhouette.
+func TestMenusTrayMarkReadsOnBothBars(t *testing.T) {
+	const size = 64
+	regions := []struct {
+		name string
+		rect image.Rectangle
+		ink  bool
 	}{
-		{"light bar", menusTrayTemplate, true, false, true},
-		{"dark bar", menusTrayTemplateDark, true, true, false},
+		{"left crossbar", image.Rect(14, 14, 22, 19), true},
+		{"center crossbar", image.Rect(28, 14, 36, 19), true},
+		{"right crossbar", image.Rect(42, 14, 50, 19), true},
+		{"upper stem", image.Rect(29, 25, 35, 31), true},
+		{"lower stem", image.Rect(29, 39, 35, 47), true},
+		{"left negative space", image.Rect(10, 28, 22, 48), false},
+		{"right negative space", image.Rect(42, 28, 54, 48), false},
+		{"left margin", image.Rect(0, 0, 5, size), false},
+		{"right margin", image.Rect(59, 0, size, size), false},
+		{"top margin", image.Rect(0, 0, size, 7), false},
+		{"bottom margin", image.Rect(0, 57, size, size), false},
+	}
+	var mask []byte
+	for _, tc := range []struct {
+		name     string
+		data     []byte
+		template bool
+		bar, ink uint8
+	}{
+		{"light bar", menusTrayTemplate, true, 242, 0},
+		{"dark bar", menusTrayTemplateDark, true, 32, 255},
+		{"color silhouette", menusTrayColor, false, 0, 0},
 	} {
-		img, err := png.Decode(bytes.NewReader(tc.data))
-		if err != nil {
-			t.Fatalf("%s: %v", tc.name, err)
-		}
-		if b := img.Bounds(); b.Dx() != 36 || b.Dy() != 36 {
-			t.Errorf("%s: %dx%d pixels, want 36x36", tc.name, b.Dx(), b.Dy())
-		}
-		for _, p := range []struct {
-			what string
-			x, y int
-			ink  bool
-		}{
-			{"hair", 18, 6, tc.hair}, {"face", 20, 28, tc.face},
-			{"left eye", 11, 20, tc.eye}, {"right eye", 22, 19, tc.eye},
-		} {
-			_, _, _, a := img.At(p.x, p.y).RGBA()
-			if a >>= 8; (a > 160) != p.ink || a > 95 && a <= 160 {
-				t.Errorf("%s: %s has alpha %d, want ink %v", tc.name, p.what, a, p.ink)
+		t.Run(tc.name, func(t *testing.T) {
+			img, err := png.Decode(bytes.NewReader(tc.data))
+			if err != nil {
+				t.Fatal(err)
 			}
-		}
+			if b := img.Bounds(); b != image.Rect(0, 0, size, size) {
+				t.Fatalf("tray dimensions %v, want %dx%d", b, size, size)
+			}
+			alpha := make([]byte, 0, size*size)
+			strong, wrongInk, lowContrast := 0, 0, 0
+			for y := 0; y < size; y++ {
+				for x := 0; x < size; x++ {
+					c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+					alpha = append(alpha, c.A)
+					if c.A < 224 {
+						continue // anti-aliased edges are allowed
+					}
+					strong++
+					if !tc.template {
+						continue // color mode retains the mark; no OS contrast claim
+					}
+					// The template's stored black/white ink and alpha must
+					// remain strongly visible on representative opposite bars.
+					for _, ch := range []uint8{c.R, c.G, c.B} {
+						d := int(ch) - int(tc.ink)
+						if d < -8 || d > 8 {
+							wrongInk++
+							break
+						}
+					}
+					gray := (int(c.R) + int(c.G) + int(c.B)) / 3
+					composite := (gray*int(c.A) + int(tc.bar)*(255-int(c.A)) + 127) / 255
+					delta := composite - int(tc.bar)
+					if delta > -160 && delta < 160 {
+						lowContrast++
+					}
+				}
+			}
+			// The T must occupy real area, neither a tiny dot nor a filled tile.
+			if strong < 600 || strong > 1400 {
+				t.Errorf("strong ink area %d pixels, want 600–1400", strong)
+			}
+			if wrongInk != 0 || lowContrast != 0 {
+				t.Errorf("template has %d wrong-polarity and %d low-contrast strong pixels", wrongInk, lowContrast)
+			}
+			for _, r := range regions {
+				good := 0
+				for y := r.rect.Min.Y; y < r.rect.Max.Y; y++ {
+					for x := r.rect.Min.X; x < r.rect.Max.X; x++ {
+						a := alpha[y*size+x]
+						if r.ink && a >= 224 || !r.ink && a <= 31 {
+							good++
+						}
+					}
+				}
+				area := r.rect.Dx() * r.rect.Dy()
+				if good*100 < area*95 {
+					t.Errorf("%s: %d/%d expected %s pixels", r.name, good, area, map[bool]string{true: "ink", false: "transparent"}[r.ink])
+				}
+			}
+			if mask == nil {
+				mask = alpha
+			} else if !bytes.Equal(mask, alpha) {
+				t.Error("tray themes must preserve identical mark alpha geometry")
+			}
+		})
 	}
 }

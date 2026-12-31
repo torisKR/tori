@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"strconv"
 )
@@ -62,6 +63,22 @@ func (c *Client) ActivityRecorderStatus(ctx context.Context) (*ActivityStatus, e
 		return nil, err
 	}
 	return &out, nil
+}
+
+// ActivityRecorderRunning is the tray's strict status read. An empty or
+// malformed success response must not be interpreted as a stopped recorder:
+// that would enable an unintended Start recording action.
+func (c *Client) ActivityRecorderRunning(ctx context.Context) (bool, error) {
+	var out struct {
+		Running *bool `json:"running"`
+	}
+	if err := c.do(ctx, "GET", "/api/activity-recorder/status", nil, &out); err != nil {
+		return false, err
+	}
+	if out.Running == nil {
+		return false, errors.New("activity recorder status unknown")
+	}
+	return *out.Running, nil
 }
 
 // ActivityRecorderPermissions is GET /api/activity-recorder/permissions.

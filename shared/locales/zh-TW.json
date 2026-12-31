@@ -6,6 +6,7 @@
         "recording": "記錄中",
         "startRecording": "開始記錄",
         "stopRecording": "停止記錄",
+        "recorderStatusUnknown": "無法取得記錄狀態",
         "showDigest": "檢視最近活動摘要",
         "recorderSettings": "開啟活動記錄器設定…",
         "settings": "設定",

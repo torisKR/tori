@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	_ "embed"
 	"log"
 	"runtime"
@@ -70,6 +71,7 @@ func (a *App) menusTray(show bool) {
 	s := &a.menus.sys
 	if !show {
 		if s.tray != nil {
+			a.menusRecorderRetire()
 			s.tray.Destroy()
 			s.tray = nil
 			s.trayStyle, s.trayDark = "", false
@@ -86,6 +88,7 @@ func (a *App) menusTray(show bool) {
 		log.Printf("[Tray] %v", err)
 		return
 	}
+	a.menusRecorderRetire()
 	s.tray, s.trayMenu, s.trayStyle, s.trayDark = t, "", style, false
 	// macOS says how dark the bar is a moment after the icon is in it, and
 	// again as the system's appearance or the wallpaper turns.
@@ -100,6 +103,7 @@ func (a *App) menusTray(show bool) {
 	// The double click (and Linux's activation) shows the window.
 	t.OnClick(func() { a.update(a.menusShowWindow) })
 	a.menusTrayMenu()
+	go a.menusPollRecorderFor(t, a.client)
 }
 
 // menusApplyTrayIcon updates the live tray icon when general.trayIconStyle
@@ -126,27 +130,34 @@ func (a *App) menusApplyTrayIcon(style string) {
 // the labels ("Start recording" / "Stop recording") stay accurate.
 func (a *App) menusTrayMenu() {
 	s := &a.menus.sys
-	if s.tray == nil {
+	if s.tray == nil || !a.menusLive() {
 		return
 	}
+	on, store, canToggle := a.menusRecorderState()
 	key := "idle"
-	if s.recOn {
+	if on {
 		key = "rec"
 	}
-	if s.recStore {
+	if store {
 		key += "+store"
+	}
+	if canToggle {
+		key += "+toggle"
+	}
+	if s.recAction != nil {
+		key += "+changing"
 	}
 	// The language is part of the key: a switch in Settings rebuilds the
 	// menu in the new language.
 	key += "+" + i18n.Catalog()
-	if key == s.trayMenu {
+	if key == s.trayMenu && s.trayMenuClient == a.client {
 		return
 	}
-	s.trayMenu = key
+	s.trayMenu, s.trayMenuClient = key, a.client
 	rec := i18n.T("tray.activityRecorder", "Activity Recorder")
 	toggle := i18n.T("tray.startRecording", "Start recording")
 	tip := "Tori"
-	if s.recOn {
+	if on {
 		recording := i18n.T("tray.recording", "recording")
 		rec += " • " + recording
 		toggle = i18n.T("tray.stopRecording", "Stop recording")
@@ -159,6 +170,14 @@ func (a *App) menusTrayMenu() {
 // menusTrayItems is the tray's menu, in the current language.
 func (a *App) menusTrayItems(rec, toggle string) []*mygo.MenuItem {
 	s := &a.menus.sys
+	tray, client := s.tray, a.client
+	on, store, canToggle := a.menusRecorderState()
+	if !canToggle {
+		toggle = i18n.T("tray.recorderStatusUnknown", "Recorder status unavailable")
+		if s.recAction != nil {
+			toggle = i18n.T("common.loading", "Loading…")
+		}
+	}
 	click := func(fn func()) func(*mygo.MenuItem, *mygo.Window) {
 		return func(*mygo.MenuItem, *mygo.Window) { a.update(fn) }
 	}
@@ -167,8 +186,8 @@ func (a *App) menusTrayItems(rec, toggle string) []*mygo.MenuItem {
 		{Label: i18n.T("tray.quickChat", "Quick Chat"), Click: click(a.qwQcShow)}, // qw_a3.go
 		mygo.Separator(),
 		{Label: rec, Submenu: []*mygo.MenuItem{
-			{Label: toggle, Click: click(a.menusToggleRecording)},
-			{Label: i18n.T("tray.showDigest", "Show recent activity digest"), Disabled: !s.recStore, Click: click(a.menusDigest)},
+			{Label: toggle, Disabled: !canToggle, Click: click(func() { a.menusToggleRecording(tray, client, on) })},
+			{Label: i18n.T("tray.showDigest", "Show recent activity digest"), Disabled: !store, Click: click(func() { a.menusDigest(tray, client) })},
 			{Label: i18n.T("tray.recorderSettings", "Open recorder settings…"), Click: click(func() { a.showSettings("", "") })},
 		}},
 		mygo.Separator(),
@@ -197,47 +216,134 @@ func (a *App) menusTrayTicker() {
 	}
 }
 
-// menusPollRecorder runs off the UI thread.
+// menusRecorderState is meaningful only for the currently visible tray and
+// its current client. An unknown recorder status must not become a Start
+// command: the activity recorder can capture screen activity.
+func (a *App) menusRecorderState() (on, store, canToggle bool) {
+	s := &a.menus.sys
+	if s.tray == nil || a.client == nil || s.recTray != s.tray || s.recClient != a.client {
+		return false, false, false
+	}
+	return s.recKnown && s.recOn, s.recStore, s.recKnown && s.recAction == nil
+}
+
+// menusRecorderCancelPoll is called only on the UI thread.
+func (a *App) menusRecorderCancelPoll() {
+	s := &a.menus.sys
+	if s.recPoll != nil {
+		s.recPoll.cancel()
+		s.recPoll = nil
+	}
+}
+
+// menusRecorderRetire forgets a removed tray's observations. An explicit
+// recording action already in flight remains bound to its original client.
+func (a *App) menusRecorderRetire() {
+	s := &a.menus.sys
+	a.menusRecorderCancelPoll()
+	s.recTray, s.recClient, s.trayMenuClient = nil, nil, nil
+	s.recOn, s.recKnown, s.recStore = false, false, false
+}
+
+// menusPollRecorder runs off the UI thread. With no tray there is no menu
+// to update; do not retrieve activity status or a full rich digest.
 func (a *App) menusPollRecorder() {
-	got := make(chan *api.Client, 1)
-	a.onUI(func() { got <- a.client })
-	var cl *api.Client
+	a.menusPollRecorderFor(nil, nil)
+}
+
+// menusPollRecorderFor is also the immediate poll on show or after an
+// explicit action. A non-nil expected tray binds it to that scope.
+func (a *App) menusPollRecorderFor(tray *mygo.Tray, client *api.Client) {
+	got := make(chan *menusRecorderPoll, 1)
+	a.onUI(func() {
+		s := &a.menus.sys
+		cl := a.client
+		if a.ctx.Err() != nil || s.tray == nil || cl == nil ||
+			(tray != nil && (s.tray != tray || cl != client)) {
+			got <- nil
+			return
+		}
+		if p := s.recPoll; p != nil {
+			if p.tray == s.tray && p.client == cl {
+				got <- nil // one active request per scope
+				return
+			}
+			a.menusRecorderCancelPoll()
+		}
+		if s.recTray != s.tray || s.recClient != cl {
+			a.menusRecorderRetire()
+			a.menusTrayMenu()
+		}
+		if s.recAction != nil && s.recAction.client == cl {
+			got <- nil // the action will refresh when it settles
+			return
+		}
+		ctx, cancel := context.WithCancel(a.ctx)
+		p := &menusRecorderPoll{tray: s.tray, client: cl, ctx: ctx, cancel: cancel}
+		s.recPoll = p
+		got <- p
+	})
+	var p *menusRecorderPoll
 	select {
-	case cl = <-got:
+	case p = <-got:
 	case <-a.ctx.Done():
 		return
 	}
-	if cl == nil {
+	if p == nil {
 		return
 	}
-	on := false
-	if st, err := cl.ActivityRecorderStatus(a.ctx); err == nil {
-		on = st.Running
+	defer p.cancel()
+	if p.ctx.Err() != nil {
+		return
 	}
-	store := false
-	if _, err := cl.PalActivityDigest(a.ctx, 5, 1); err == nil {
-		store = true
+	on, known := false, false
+	if running, err := p.client.ActivityRecorderRunning(p.ctx); err == nil {
+		on, known = running, true
+	}
+	if p.ctx.Err() != nil {
+		return
+	}
+	_, err := p.client.PalActivityDigest(p.ctx, 5, 1)
+	store := err == nil
+	if p.ctx.Err() != nil {
+		return
 	}
 	a.onUI(func() {
 		s := &a.menus.sys
-		if s.recOn == on && s.recStore == store {
+		if s.recPoll != p {
 			return
 		}
-		s.recOn, s.recStore = on, store
-		a.menusTrayMenu()
-		a.redrawAll()
+		s.recPoll = nil
+		if a.ctx.Err() != nil || s.tray != p.tray || a.client != p.client {
+			return
+		}
+		changed := s.recTray != p.tray || s.recClient != p.client ||
+			s.recOn != on || s.recKnown != known || s.recStore != store
+		s.recTray, s.recClient = p.tray, p.client
+		s.recOn, s.recKnown, s.recStore = on, known, store
+		if changed {
+			a.menusTrayMenu()
+		}
+		// Only the tray reads this state; no whole-window redraw is needed.
 	})
 }
 
-// menusToggleRecording starts or stops the recorder.
-func (a *App) menusToggleRecording() {
-	cl, on := a.client, a.menus.sys.recOn
-	if cl == nil {
+// menusToggleRecording executes the action that was actually displayed.
+// Do not turn a delayed Stop click into Start, switch to another backend,
+// or let duplicate clicks overlap an in-flight screen recording action.
+func (a *App) menusToggleRecording(tray *mygo.Tray, cl *api.Client, wasOn bool) {
+	s := &a.menus.sys
+	on, _, canToggle := a.menusRecorderState()
+	if a.ctx.Err() != nil || tray == nil || s.tray != tray || a.client != cl || !canToggle || on != wasOn {
 		return
 	}
+	action := &menusRecorderAction{tray: tray, client: cl}
+	s.recAction = action
+	a.menusRecorderCancelPoll()
+	a.menusTrayMenu()
 	go func() {
 		var err error
-		if on {
+		if wasOn {
 			err = cl.ActivityRecorderStop(a.ctx)
 		} else {
 			err = cl.ActivityRecorderStart(a.ctx)
@@ -245,14 +351,29 @@ func (a *App) menusToggleRecording() {
 		if err != nil {
 			log.Printf("[Tray] toggle recording failed: %v", err)
 		}
-		a.menusPollRecorder()
+		a.onUI(func() {
+			s := &a.menus.sys
+			if a.ctx.Err() != nil || s.recAction != action {
+				return
+			}
+			s.recAction = nil
+			if a.client == cl {
+				s.recKnown = false
+				a.menusTrayMenu()
+				if s.tray != nil {
+					go a.menusPollRecorderFor(s.tray, cl)
+				}
+			} else {
+				a.menusTrayMenu()
+			}
+		})
 	}()
 }
 
 // menusDigest shows the last hour's digest in a message box.
-func (a *App) menusDigest() {
-	cl := a.client
-	if cl == nil {
+func (a *App) menusDigest(tray *mygo.Tray, cl *api.Client) {
+	_, store, _ := a.menusRecorderState()
+	if a.ctx.Err() != nil || tray == nil || a.menus.sys.tray != tray || a.client != cl || !store {
 		return
 	}
 	go func() {
@@ -264,9 +385,16 @@ func (a *App) menusDigest() {
 		if msg == "" {
 			msg = "No recent activity recorded yet."
 		}
-		_, _ = mygo.Dialog.Message(mygo.MessageOptions{
-			Type: mygo.MessageInfo, Title: "Activity Digest", Message: "Recent activity", Detail: msg,
-			Buttons: []string{"OK"},
+		a.onUI(func() {
+			if a.ctx.Err() != nil || a.menus.sys.tray != tray || a.client != cl {
+				return
+			}
+			go func() {
+				_, _ = mygo.Dialog.Message(mygo.MessageOptions{
+					Type: mygo.MessageInfo, Title: "Activity Digest", Message: "Recent activity", Detail: msg,
+					Buttons: []string{"OK"},
+				})
+			}()
 		})
 	}()
 }
