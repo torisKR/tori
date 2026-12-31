@@ -1465,6 +1465,13 @@
       "git": "Değişiklikler ve Commit"
     },
     "general": {
+      "accountPriorityLocal": "Öncelik ve duraklatma yalnızca bu denetleyici oturumunda geçerlidir. Elle seçim yapılabilir; otomatik geçiş yoktur.",
+      "accountPriorityOffline": "Bu önizlemede öncelik denetimleri için bağlı yerel bilgisayar gerekir.",
+      "accountPriorityDrag": "Önceliği ayarlamak için sürükle: {{name}}",
+      "accountPriorityUp": "Yukarı taşı: {{name}}",
+      "accountPriorityDown": "Aşağı taşı: {{name}}",
+      "accountPauseLocal": "Yerel olarak duraklat",
+      "accountUnpauseLocal": "Yerel duraklatmayı kaldır",
       "title": "Genel",
       "keepAwake": "Agentlar çalışırken bilgisayarı uyakalıkta tut",
       "herdrSkipPermissions": "Kodlama agentları için izin istemleri olmadan başlat",
@@ -4233,6 +4240,13 @@
       "menu": "Grup seçenekleri"
     },
     "quota": {
+      "usage": "Kullanım",
+      "cached": "Son bildirilen değerler; mevcut kullanım bilinmiyor",
+      "disconnected": "Bilgisayarın bağlantısı kesildi; mevcut kullanım bilinmiyor",
+      "responseAt": "Son sunucu yanıtı",
+      "notReported": "Henüz kullanım bildirilmedi",
+      "kiroUnavailable": "Kiro kullanım verileri henüz mevcut değil; kurulum ve oturum açma durumu kontrol edilmedi.",
+      "resetUnknown": "Sıfırlama zamanı geçti; kullanım bilinmiyor",
       "title": "Kalan kota",
       "pin": "Kenar çubuğunda göster",
       "unpin": "Kenar çubuğundan çıkar",
@@ -6680,6 +6694,9 @@
       }
     },
     "launch": {
+      "pausedAccount": "{{name}} · yerel olarak duraklatıldı",
+      "chooseAccount": "Hesap seç",
+      "accountChoiceRequired": "Hesap değişti veya yerel olarak duraklatıldı. Başlatmadan önce yeniden bir hesap seçin.",
       "ready": "Yeni {{name}} sohbeti",
       "openFailed": "Sohbet açılamadı",
       "defaultModel": "Varsayılan model",

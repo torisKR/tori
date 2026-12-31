@@ -1464,6 +1464,13 @@
             "git": "Thay đổi & Commit"
         },
         "general": {
+            "accountPriorityLocal": "Ưu tiên và tạm dừng chỉ áp dụng trong phiên bộ điều khiển này. Có thể chọn thủ công; không tự động chuyển đổi tài khoản.",
+            "accountPriorityOffline": "Bản xem trước này chỉ cho phép điều chỉnh ưu tiên khi máy tính cục bộ được kết nối.",
+            "accountPriorityDrag": "Kéo để đặt mức ưu tiên của {{name}}",
+            "accountPriorityUp": "Chuyển {{name}} lên",
+            "accountPriorityDown": "Chuyển {{name}} xuống",
+            "accountPauseLocal": "Tạm dừng cục bộ",
+            "accountUnpauseLocal": "Bỏ tạm dừng cục bộ",
             "title": "Chung",
             "keepAwake": "Giữ máy tính thức khi tác nhân làm việc",
             "herdrSkipPermissions": "Khởi động tác nhân lập trình mà không hỏi quyền",
@@ -4053,6 +4060,13 @@
             "shelf": "Đã lưu trữ"
         },
         "quota": {
+            "usage": "Mức sử dụng",
+            "cached": "Giá trị được báo cáo lần cuối; chưa biết mức sử dụng hiện tại",
+            "disconnected": "Máy tính đã ngắt kết nối; chưa biết mức sử dụng hiện tại",
+            "responseAt": "Phản hồi gần nhất từ máy chủ",
+            "notReported": "Chưa có dữ liệu sử dụng được báo cáo",
+            "kiroUnavailable": "Chưa hỗ trợ hiển thị mức sử dụng Kiro; chưa kiểm tra cài đặt và đăng nhập.",
+            "resetUnknown": "Đã qua thời điểm đặt lại; chưa biết mức sử dụng",
             "title": "Hạn mức còn lại",
             "pin": "Hiện trong thanh bên",
             "unpin": "Gỡ khỏi thanh bên",
@@ -6669,6 +6683,9 @@
             }
         },
         "launch": {
+            "pausedAccount": "{{name}} · tạm dừng cục bộ",
+            "chooseAccount": "Chọn tài khoản",
+            "accountChoiceRequired": "Tài khoản đã thay đổi hoặc được tạm dừng cục bộ. Hãy chọn lại tài khoản trước khi bắt đầu.",
             "ready": "Cuộc trò chuyện {{name}} mới",
             "openFailed": "Không thể mở cuộc trò chuyện",
             "defaultModel": "Mô hình mặc định",

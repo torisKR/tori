@@ -1565,6 +1565,13 @@
             "git": "変更とコミット"
         },
         "general": {
+            "accountPriorityLocal": "優先順位と一時停止は、このコントローラーのセッション中にのみ適用されます。手動選択は可能ですが、自動切り替えは行いません。",
+            "accountPriorityOffline": "このプレビューでは、優先順位の操作にはローカルのパソコンとの接続が必要です。",
+            "accountPriorityDrag": "ドラッグして{{name}}の優先順位を設定",
+            "accountPriorityUp": "{{name}}を上へ移動",
+            "accountPriorityDown": "{{name}}を下へ移動",
+            "accountPauseLocal": "ローカルで一時停止",
+            "accountUnpauseLocal": "ローカルの一時停止を解除",
             "title": "一般",
             "keepAwake": "エージェントの作業中はコンピュータをスリープさせない",
             "herdrSkipPermissions": "コーディングエージェントを権限確認なしで起動",
@@ -4046,6 +4053,13 @@
             "shelf": "アーカイブ済み"
         },
         "quota": {
+            "usage": "使用量",
+            "cached": "最終報告値。現在の使用量は不明です",
+            "disconnected": "パソコンとの接続が切断されました。現在の使用量は不明です",
+            "responseAt": "最終サーバー応答",
+            "notReported": "使用量はまだ報告されていません",
+            "kiroUnavailable": "Kiroの使用量はまだ表示できません。インストールとログインは未確認です。",
+            "resetUnknown": "リセット時刻を過ぎています。使用量は不明です",
             "title": "利用枠の残り",
             "pin": "サイドバーに表示",
             "unpin": "サイドバーに表示しない",
@@ -6675,6 +6689,9 @@
             }
         },
         "launch": {
+            "pausedAccount": "{{name}} · ローカルで一時停止中",
+            "chooseAccount": "アカウントを選択",
+            "accountChoiceRequired": "アカウントが変更されたか、ローカルで一時停止されました。開始する前にアカウントを選び直してください。",
             "ready": "新しい {{name}} チャット",
             "openFailed": "チャットを開けませんでした",
             "defaultModel": "デフォルトのモデル",

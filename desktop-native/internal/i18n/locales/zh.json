@@ -1468,6 +1468,13 @@
             "git": "变更和提交"
         },
         "general": {
+            "accountPriorityLocal": "优先级和暂停仅在本次控制器会话中生效。可以手动选择，不会自动切换账号。",
+            "accountPriorityOffline": "此预览版仅在连接本地计算机时提供优先级控制。",
+            "accountPriorityDrag": "拖动以设置 {{name}} 的优先级",
+            "accountPriorityUp": "将 {{name}} 上移",
+            "accountPriorityDown": "将 {{name}} 下移",
+            "accountPauseLocal": "本地暂停",
+            "accountUnpauseLocal": "解除本地暂停",
             "title": "通用",
             "keepAwake": "智能体工作时保持电脑唤醒",
             "herdrSkipPermissions": "新开编程智能体时跳过权限确认",
@@ -4060,6 +4067,13 @@
             "shelf": "已归档"
         },
         "quota": {
+            "usage": "用量",
+            "cached": "上次报告的数值；当前用量未知",
+            "disconnected": "计算机已断开连接；当前用量未知",
+            "responseAt": "上次服务器响应",
+            "notReported": "尚未报告用量",
+            "kiroUnavailable": "暂不提供 Kiro 用量；未检查安装和登录状态。",
+            "resetUnknown": "重置时间已过；用量未知",
             "title": "剩余额度",
             "pin": "在侧边栏显示",
             "unpin": "不在侧边栏显示",
@@ -6698,6 +6712,9 @@
             }
         },
         "launch": {
+            "pausedAccount": "{{name}} · 本地已暂停",
+            "chooseAccount": "选择账号",
+            "accountChoiceRequired": "账号已变更或在本地暂停。请在开始前重新选择账号。",
             "ready": "新的 {{name}} 对话",
             "openFailed": "无法打开对话",
             "defaultModel": "默认模型",

@@ -1459,6 +1459,13 @@
             "git": "變更和提交"
         },
         "general": {
+            "accountPriorityLocal": "優先順序和暫停僅在此控制器工作階段生效。可手動選擇，不會自動切換帳號。",
+            "accountPriorityOffline": "此預覽版須連線本機電腦才能調整優先順序。",
+            "accountPriorityDrag": "拖曳以設定 {{name}} 的優先順序",
+            "accountPriorityUp": "將 {{name}} 上移",
+            "accountPriorityDown": "將 {{name}} 下移",
+            "accountPauseLocal": "本機暫停",
+            "accountUnpauseLocal": "解除本機暫停",
             "title": "通用",
             "keepAwake": "代理程式工作時保持電腦喚醒",
             "herdrSkipPermissions": "新開程式設計代理程式時跳過權限確認",
@@ -3983,6 +3990,13 @@
     },
     "sidebar": {
         "quota": {
+            "usage": "用量",
+            "cached": "上次回報的數值；目前用量未知",
+            "disconnected": "電腦已中斷連線；目前用量未知",
+            "responseAt": "上次伺服器回應",
+            "notReported": "尚未回報用量",
+            "kiroUnavailable": "暫不提供 Kiro 用量；未檢查安裝和登入狀態。",
+            "resetUnknown": "重設時間已過；用量未知",
             "off": "關閉",
             "offDone": "剩餘額度已關閉",
             "offHint": "不再讀取。可在「設定 → 通用 → 顯示哪些功能」重新開啟。"
@@ -6633,6 +6647,9 @@
             }
         },
         "launch": {
+            "pausedAccount": "{{name}} · 本機暫停",
+            "chooseAccount": "選擇帳號",
+            "accountChoiceRequired": "帳號已變更或在本機暫停。請在開始前重新選擇帳號。",
             "ready": "新的 {{name}} 對話",
             "openFailed": "無法開啟對話",
             "defaultModel": "預設模型",
