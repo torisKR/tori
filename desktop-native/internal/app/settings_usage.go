@@ -27,7 +27,6 @@ type usSState struct {
 	period  string
 	filter  string             // ux25_usagefilter.go: "", "p:<provider>" or "m:<provider>\x00<model>"
 	known   []api.UsageByModel // every model seen unfiltered, for the filter's menu
-	last    string             // the key of the stats last shown
 
 	stats   map[string]*api.UsageStats
 	errs    map[string]error
@@ -70,13 +69,6 @@ func (a *App) settingsUsage(c *ui.Context, p *theme.Palette) {
 		}
 	}
 	T := i18n.T
-	key := usSKey(st.period, st.filter)
-	data, err := st.stats[key], st.errs[key]
-	if data == nil && err == nil && st.stats[st.last] != nil {
-		data = st.stats[st.last] // the last answer stays up while the next one loads
-	} else if data != nil {
-		st.last = key
-	}
 	sgStack(c, func() {
 		sgToolbar(c, func() {
 			ui.Box(c).Grow(1)
@@ -96,6 +88,11 @@ func (a *App) settingsUsage(c *ui.Context, p *theme.Palette) {
 			})
 		})
 		a.usSMigrationBanner(c, p, st)
+		// The toolbar's callbacks may change period or filter during this
+		// build. An earlier scope's totals are not the selected scope's
+		// data: use only its exact cached result, or the loading row.
+		key := usSKey(st.period, st.filter)
+		data, err := st.stats[key], st.errs[key]
 		switch {
 		case err != nil: // a2: `if (error)` comes before the data, as UsageSettings.tsx:259
 			sGroup(c.Key("error"), p, "", func() {
