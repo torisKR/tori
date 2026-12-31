@@ -369,8 +369,13 @@ func (o *Orchestrator) ListRooms(ctx context.Context) ([]BotRoomSummary, error) 
 		return nil, err
 	}
 	out := make([]BotRoomSummary, 0, len(ids))
+	// A shared bot's display fields are the same in each room of this
+	// response. Resolve them once per list, not once per membership.
+	// Only successful exact-ID projections are kept, never failures or
+	// a full profile with permissions/routing. The map dies with the list.
+	memberDisplay := make(map[string]BotRoomMemberView)
 	for _, id := range ids {
-		if r, err := o.GetRoom(ctx, id); err == nil && r != nil {
+		if r, err := o.getRoom(ctx, id, memberDisplay); err == nil && r != nil {
 			out = append(out, *r)
 		}
 	}
@@ -379,6 +384,10 @@ func (o *Orchestrator) ListRooms(ctx context.Context) ([]BotRoomSummary, error) 
 
 // GetRoom returns a single hydrated BotRoomSummary or nil.
 func (o *Orchestrator) GetRoom(ctx context.Context, threadID string) (*BotRoomSummary, error) {
+	return o.getRoom(ctx, threadID, nil)
+}
+
+func (o *Orchestrator) getRoom(ctx context.Context, threadID string, memberDisplay map[string]BotRoomMemberView) (*BotRoomSummary, error) {
 	if threadID == "" {
 		return nil, nil
 	}
@@ -451,24 +460,46 @@ func (o *Orchestrator) GetRoom(ctx context.Context, threadID string) (*BotRoomSu
 	}
 	r.Members = []BotRoomMemberView{}
 	for _, m := range roster {
-		bot, _ := o.Registry.GetBot(ctx, m.botID)
-		if bot == nil {
+		view, ok := o.roomMemberDisplay(ctx, m.botID, memberDisplay)
+		if !ok {
 			continue
 		}
-		role := m.role
-		if !validRoles[role] {
-			role = "member"
+		view.Role = m.role
+		if !validRoles[view.Role] {
+			view.Role = "member"
 		}
-		r.Members = append(r.Members, BotRoomMemberView{
-			BotID: bot.ID, Slug: bot.Slug, Name: bot.Name, Avatar: bot.Avatar,
-			Color: bot.Color, Description: bot.Description, Role: role,
-			Enabled: bot.Enabled, JoinedAt: m.joinedAt,
-		})
+		view.JoinedAt = m.joinedAt
+		r.Members = append(r.Members, view)
 	}
 	r.Goal, _ = o.Goals.GetActiveGoal(ctx, threadID)
 
 	r.Runtime = o.roomRuntime(threadID)
 	return &r, nil
+}
+
+// roomMemberDisplay resolves one member's display fields; the optional
+// list-local map never holds a full bot profile or failed resolution.
+func (o *Orchestrator) roomMemberDisplay(ctx context.Context, botID string, cache map[string]BotRoomMemberView) (BotRoomMemberView, bool) {
+	if view, ok := cache[botID]; ok && ctx.Err() == nil {
+		// Each room keeps its own avatar pointer as before.
+		if view.Avatar != nil {
+			avatar := *view.Avatar
+			view.Avatar = &avatar
+		}
+		return view, true
+	}
+	bot, err := o.Registry.GetBot(ctx, botID)
+	if bot == nil {
+		return BotRoomMemberView{}, false
+	}
+	view := BotRoomMemberView{
+		BotID: bot.ID, Slug: bot.Slug, Name: bot.Name, Avatar: bot.Avatar,
+		Color: bot.Color, Description: bot.Description, Enabled: bot.Enabled,
+	}
+	if cache != nil && err == nil && bot.ID == botID {
+		cache[botID] = view
+	}
+	return view, true
 }
 
 // CreateRoom creates a thread and binds a Bot Room + member roster to it.

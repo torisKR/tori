@@ -525,7 +525,7 @@
     {
       "path": "server-go/internal/bots/orchestrator.go",
       "original_blob": "101358e2a973090745720d7f7e70940dce13f76b",
-      "candidate_blob": "9ba04abb64bec6259f3526a11badb532113cba4b"
+      "candidate_blob": "5a6f3b7d919e3a2415bbe14c80eb3cebf14eea16"
     },
     {
       "path": "server-go/internal/bots/room_lanes.go",
