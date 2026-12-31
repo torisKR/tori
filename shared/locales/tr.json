@@ -6,6 +6,7 @@
     "recording": "Kayıt",
     "startRecording": "Kaydı başlat",
     "stopRecording": "Kaydı durdur",
+    "recorderStatusUnknown": "Kayıt durumu kullanılamıyor",
     "showDigest": "Son etkinlik özetini göster",
     "recorderSettings": "Kaydedici ayarlarını aç…",
     "settings": "Ayarlar",

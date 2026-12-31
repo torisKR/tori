@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13479,
+  "unchanged_original_paths": 13477,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -76,6 +76,11 @@
       "path": "desktop-native/cmd/almapack/stage.go",
       "original_blob": "ef7b41ff7f5639fc9a279a37390a6bf712328c66",
       "candidate_blob": "b6be074505fa62b967ff4ef30060ae4f2042ea3a"
+    },
+    {
+      "path": "desktop-native/internal/api/settings_activity.go",
+      "original_blob": "2c706862d4ccebb763118ed0468f44d0b3190d41",
+      "candidate_blob": "90625540e38eab25ff5e37aa2a4fcaf779287097"
     },
     {
       "path": "desktop-native/internal/app/ap_server.go",
@@ -223,14 +228,19 @@
       "candidate_blob": "61c5421b22ffc9db0b7e4f3322abe1c2fd2d0bd5"
     },
     {
+      "path": "desktop-native/internal/app/menus_sys.go",
+      "original_blob": "df58aafee9c7661785e244483d04c7f1ff07ffc6",
+      "candidate_blob": "8efb1f69edea96b5fd874b5dd102a33a25f6096b"
+    },
+    {
       "path": "desktop-native/internal/app/menus_tray.go",
       "original_blob": "cbe23b94e3240152a5414f0d7e3932d524e105cc",
-      "candidate_blob": "4e68313a619c54c68d4901755dd66cdf67d64159"
+      "candidate_blob": "36e56ece4c8ec7c1127618958eca22dd28f75465"
     },
     {
       "path": "desktop-native/internal/app/menus_tray_test.go",
       "original_blob": "6facabcf06b85f6ec9aa7a2fa627f9c08374ea06",
-      "candidate_blob": "9938b84802fefaee93baca7a45a70a87d8559fbe"
+      "candidate_blob": "88f3a49d135ab83a189d43b2a5058af904a5f353"
     },
     {
       "path": "desktop-native/internal/app/messages_md_blocks.go",
@@ -280,7 +290,7 @@
     {
       "path": "desktop-native/internal/app/quota_glance.go",
       "original_blob": "e7f712429bd86de8006b342784f0f7780553d740",
-      "candidate_blob": "0a12834dd16f3a0aff3fde13546930c8fe8ca62a"
+      "candidate_blob": "e19ad5cb1df09ade57c45f7a144933ec6bc889cd"
     },
     {
       "path": "desktop-native/internal/app/qw_nt_triggers.go",
@@ -340,42 +350,42 @@
     {
       "path": "desktop-native/internal/i18n/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "91e2e799268f2ada9b5486ffe206f9e4825f393c"
+      "candidate_blob": "6c317021470bad9269e94ee864d28b8f8526dede"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ja.json",
       "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
-      "candidate_blob": "1976e1b7433a94c71eb805d3f18791f4502d90d8"
+      "candidate_blob": "382c061b1cdb56bfe73b57df8c46d886c76243ca"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "b1f50320f93051978d8c15c0f8588f90323e14e2"
+      "candidate_blob": "c2dfeac5c0e3ede48fb3b667beac3e7b3d87ea31"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ru.json",
       "original_blob": "150f254853f42c98018162d1139115c203e35801",
-      "candidate_blob": "f8bbf5a1b4eba8094aeff0caa8f15d772c2f538c"
+      "candidate_blob": "2590dde3d20a6c8a1a679fa95f26c9ed640cd849"
     },
     {
       "path": "desktop-native/internal/i18n/locales/tr.json",
       "original_blob": "66859f34ea3f1b777d05c711094b4927d9dd36cc",
-      "candidate_blob": "b7acc16016c91f7866361ae32d3971884cf8ad25"
+      "candidate_blob": "00ba2e2ec52a7f44ab37ec7719c2575d7d7cf17d"
     },
     {
       "path": "desktop-native/internal/i18n/locales/vi.json",
       "original_blob": "5fd250b6d271bc14e31309a9c366a2141c1cd539",
-      "candidate_blob": "570a09074d32928f59fe06832153f2c51d916a55"
+      "candidate_blob": "ff76d43c7a12d35bbc9ac6ebf8076eac9f0eeddd"
     },
     {
       "path": "desktop-native/internal/i18n/locales/zh-TW.json",
       "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
-      "candidate_blob": "ac203aa29197f40b4b70a6eb2cbd2f05c99d2d54"
+      "candidate_blob": "e3b823aae3366f5e7d6b2273dfeab16257c89acb"
     },
     {
       "path": "desktop-native/internal/i18n/locales/zh.json",
       "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
-      "candidate_blob": "dc0bdee2a1a51efc0af7b96a1e7b8526d99e125a"
+      "candidate_blob": "854bcfd2d81386a80edcb6f6518905d79943f89e"
     },
     {
       "path": "desktop-native/internal/nupdate/feed.go",
@@ -610,42 +620,42 @@
     {
       "path": "shared/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "91e2e799268f2ada9b5486ffe206f9e4825f393c"
+      "candidate_blob": "6c317021470bad9269e94ee864d28b8f8526dede"
     },
     {
       "path": "shared/locales/ja.json",
       "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
-      "candidate_blob": "1976e1b7433a94c71eb805d3f18791f4502d90d8"
+      "candidate_blob": "382c061b1cdb56bfe73b57df8c46d886c76243ca"
     },
     {
       "path": "shared/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "b1f50320f93051978d8c15c0f8588f90323e14e2"
+      "candidate_blob": "c2dfeac5c0e3ede48fb3b667beac3e7b3d87ea31"
     },
     {
       "path": "shared/locales/ru.json",
       "original_blob": "150f254853f42c98018162d1139115c203e35801",
-      "candidate_blob": "f8bbf5a1b4eba8094aeff0caa8f15d772c2f538c"
+      "candidate_blob": "2590dde3d20a6c8a1a679fa95f26c9ed640cd849"
     },
     {
       "path": "shared/locales/tr.json",
       "original_blob": "66859f34ea3f1b777d05c711094b4927d9dd36cc",
-      "candidate_blob": "b7acc16016c91f7866361ae32d3971884cf8ad25"
+      "candidate_blob": "00ba2e2ec52a7f44ab37ec7719c2575d7d7cf17d"
     },
     {
       "path": "shared/locales/vi.json",
       "original_blob": "5fd250b6d271bc14e31309a9c366a2141c1cd539",
-      "candidate_blob": "570a09074d32928f59fe06832153f2c51d916a55"
+      "candidate_blob": "ff76d43c7a12d35bbc9ac6ebf8076eac9f0eeddd"
     },
     {
       "path": "shared/locales/zh-TW.json",
       "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
-      "candidate_blob": "ac203aa29197f40b4b70a6eb2cbd2f05c99d2d54"
+      "candidate_blob": "e3b823aae3366f5e7d6b2273dfeab16257c89acb"
     },
     {
       "path": "shared/locales/zh.json",
       "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
-      "candidate_blob": "dc0bdee2a1a51efc0af7b96a1e7b8526d99e125a"
+      "candidate_blob": "854bcfd2d81386a80edcb6f6518905d79943f89e"
     }
   ],
   "omitted_cleared_paths": [],

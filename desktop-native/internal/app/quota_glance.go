@@ -33,7 +33,9 @@ const (
 	quotaPinKey  = "alma-quota-pins"
 	quotaWinKey  = "alma-quota-windows"
 
-	quotaPanelW = 332
+	quotaPanelW = 356
+	quotaPanelH = 600
+	quotaTrackH = 5
 	quotaNameW  = 96 // the windows' names, so every bar starts at one line
 	quotaLeftW  = 34
 	quotaResetW = 88
@@ -57,8 +59,8 @@ type quotaFrom struct {
 	failed, disconnected bool
 	generation           uint64 // invalidates a reply from a disconnected tunnel
 	label                string
-	remote               bool // this is a paired server, not a local legacy route
-	kiroReported         int  // eligible panes in the selected live server snapshot, not processes or logins
+	remote               bool         // this is a paired server, not a local legacy route
+	kiroReported         int          // eligible panes in the selected live server snapshot, not processes or logins
 	store                *herdr.Store // actual paired connection scope, not URL or label
 	client               *api.Client  // local connection scope
 	busy                 bool
@@ -772,7 +774,20 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 	}
 	keep := true
 	ui.PopoverBase(c, b, &keep, func(panel ui.Element) {
-		menuPanel(panel, p, quotaPanelW).MaxHeight(460)
+		// A usage panel is an opaque sheet, not a frosted menu. Avoid
+		// backdrop sampling for an often-open control; keep the existing
+		// popover lifecycle and retro-theme menu styling.
+		ww, wh := c.Size()
+		width := float32(quotaPanelW)
+		height := float32(quotaPanelH)
+		if ww > 0 {
+			width = max(0, min(width, ww-12))
+		}
+		if wh > 0 {
+			height = max(0, min(height, wh-48))
+		}
+		w3Menu(panel.Width(width).MaxHeight(height).Padding(6).Gap(4).Radius(12).
+			Clip().Background(p.Popover).Border(1, p.Border))
 		panel.AttachTo(b, ui.AnchorTopLeft, ui.AnchorBottomLeft).Margin(0, 0, 6.5, 0)
 		v := g.pres.progress(panel, g.open, radixDuration, ui.CubicBezier(.23, 1, .32, 1))
 		sc := .95 + .05*v
@@ -782,15 +797,17 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 		}
 		panel.Children(func() {
 			source := i18n.T("sidebar.quota.reportedByServer", "Reported by this server; may include other computers.")
+			hostName := f.label
 			if !f.remote {
-				source = hdsHostName(nil) + " · " + source
+				hostName = hdsHostName(nil)
 			}
-			ui.Row(c.Key("quota-head")).Shrink(0).Padding(1.625, 1.625, 1.625, 6.5).AlignItems(ui.Center).Children(func() {
-				labelTitle := title
-				if f.label != "" {
-					labelTitle += " · " + f.label
-				}
-				ui.Text(c, labelTitle).FontSize(textXs).FontWeight(500).LineHeight(lhXs).TextColor(p.Foreground).Grow(1).MinWidth(0).Tooltip(source)
+			ui.Row(c.Key("quota-head")).Shrink(0).Padding(4, 4).AlignItems(ui.Center).Children(func() {
+				ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
+					ui.Text(c, title).FontSize(14).FontWeight(600).TextColor(p.PopoverForeground).MaxLines(1).Ellipsis("…").Tooltip(title)
+					if hostName != "" {
+						ui.Text(c, hostName).FontSize(11).TextColor(p.SecondaryFg).MaxLines(1).Ellipsis("…").Tooltip(hostName)
+					}
+				})
 				label := i18n.T("common.refresh", "Refresh")
 				rb := ui.ButtonBase(c.Key("refresh")).Size(22.75, 22.75).Shrink(0).Radius(radiusSm).Justify(ui.Center).AlignItems(ui.Center).
 					Label(label).Tooltip(label).Disabled(!f.quotaCanFetch())
@@ -822,24 +839,32 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 					a.quotaTurn(false)
 				}
 			})
-			ui.Text(c, source).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
-			if f.off {
-				ui.Text(c, i18n.T("sidebar.quota.pairedUnavailable", "Usage is unavailable through this paired server; current usage unknown.")).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
-				if f.disconnected {
-					ui.Text(c, i18n.T("sidebar.quota.disconnected", "Computer disconnected; current usage unknown")).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
+			now := time.Now()
+			ui.Column(c.Key("quota-provenance")).Shrink(0).Radius(8).Padding(8).Gap(4).
+				Background(p.Secondary).Children(func() {
+				ui.Text(c, source).FontSize(11).TextColor(p.SecondaryFg)
+				if f.off {
+					ui.Text(c, i18n.T("sidebar.quota.pairedUnavailable", "Usage is unavailable through this paired server; current usage unknown.")).FontSize(11).FontWeight(500).TextColor(p.SecondaryFg)
+					if f.disconnected {
+						ui.Text(c, i18n.T("sidebar.quota.disconnected", "Computer disconnected; current usage unknown")).FontSize(11).TextColor(p.SecondaryFg)
+					}
+				} else if f.cachedAt(now) {
+					msg := i18n.T("sidebar.quota.cached", "Last reported values; current usage unknown")
+					if f.disconnected {
+						msg = i18n.T("sidebar.quota.disconnected", "Computer disconnected; current usage unknown")
+					}
+					ui.Text(c, msg).FontSize(11).FontWeight(500).TextColor(p.SecondaryFg)
+				} else if f.pending {
+					ui.Text(c, i18n.T("common.loading", "Loading…")).FontSize(11).FontWeight(500).TextColor(p.SecondaryFg)
+				} else if len(list) == 0 {
+					ui.Text(c, i18n.T("sidebar.quota.notReported", "No usage reported yet")).FontSize(11).TextColor(p.SecondaryFg)
 				}
-			} else if f.cachedAt(time.Now()) {
-				msg := i18n.T("sidebar.quota.cached", "Last reported values; current usage unknown")
-				if f.disconnected {
-					msg = i18n.T("sidebar.quota.disconnected", "Computer disconnected; current usage unknown")
+				// lastOK is a transport response, not a vendor observation.
+				// Keep the two times separate: rows have their own AsOf.
+				if !f.off && !f.lastOK.IsZero() {
+					ui.Text(c, i18n.T("sidebar.quota.responseAt", "Last server response")+": "+brOaResetTime(f.lastOK.UTC().Format(time.RFC3339), now)).FontSize(11).TextColor(p.SecondaryFg)
 				}
-				ui.Text(c, msg).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
-				if !f.lastOK.IsZero() {
-					ui.Text(c, i18n.T("sidebar.quota.responseAt", "Last server response")+": "+brOaResetTime(f.lastOK.UTC().Format(time.RFC3339), time.Now())).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
-				}
-			} else if len(list) == 0 {
-				ui.Text(c, i18n.T("sidebar.quota.notReported", "No usage reported yet")).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
-			}
+			})
 			ui.Scroll(c.Key("quota-list")).Grow(1).Shrink(1).Children(func() {
 				ui.Column(c).Children(func() {
 					for i, q := range list {
@@ -854,7 +879,10 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 					if f.kiroReported > 0 && !f.disconnected {
 						msg = i18n.T("sidebar.quota.kiroTerminalReported", "Kiro terminal reported on this connection ({{count}}); login and usage unknown.", "count", f.kiroReported)
 					}
-					ui.Text(c, msg).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
+					ui.Column(c.Key("quota-kiro-status")).Radius(8).Padding(8).Margin(4, 0, 0, 0).
+						Border(1, p.Border).Children(func() {
+						ui.Text(c, msg).FontSize(11).TextColor(p.PopoverForeground)
+					})
 				})
 			})
 		})
@@ -939,6 +967,37 @@ func quotaByGroup(all []api.GatewayQuotaWindow) []api.GatewayQuotaWindow {
 	return out
 }
 
+// The default light/dark popovers wear a restrained Tori blue, amber and
+// red. Custom palettes keep the original meter colours; their surfaces may
+// have a different luminance. Text always carries the exact remaining value.
+var (
+	quotaMeterLight = [...]ui.Color{ui.Hex("#3155ac"), ui.Hex("#83521b"), ui.Hex("#a9364f")}
+	quotaMeterDark  = [...]ui.Color{ui.Hex("#9eb8ff"), ui.Hex("#efc385"), ui.Hex("#ff9fae")}
+)
+
+func quotaMeterInk(p *theme.Palette, left float64) ui.Color {
+	i := 0
+	if left <= quotaLow {
+		i = 2
+	} else if left <= 30 {
+		i = 1
+	}
+	c := p.Popover
+	if c.R == 255 && c.G == 255 && c.B == 255 && c.A == 255 {
+		return quotaMeterLight[i]
+	}
+	if c.A == 255 && ((c.R == 0x26 && c.G == 0x26 && c.B == 0x2b) || (c.R == 0x2d && c.G == 0x2d && c.B == 0x33)) {
+		return quotaMeterDark[i]
+	}
+	if i == 2 {
+		return brOaRed500
+	}
+	if i == 1 {
+		return brOaYellow
+	}
+	return p.Foreground.Alpha(0.55)
+}
+
 func (a *App) quotaRow(c *ui.Context, p *theme.Palette, q *api.QuotaAccount) {
 	g := &a.sb.quota
 	small := func(text string, fg ui.Color) ui.Element {
@@ -946,9 +1005,8 @@ func (a *App) quotaRow(c *ui.Context, p *theme.Palette, q *api.QuotaAccount) {
 	}
 	row := ui.Column(c.Key("acct-" + q.ID)).Padding(6.5).Gap(3.25)
 	row.Children(func() {
-		ui.Row(c).Height(19.5).Gap(6.5).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Gap(6.5).AlignItems(ui.Center).Children(func() {
 			quotaIcon(c, p, q, 14)
-			ui.Text(c, q.Name).FontSize(textXs).FontWeight(500).LineHeight(lhXs).TextColor(p.Foreground).NoWrap().Shrink(0)
 			who := q.Account
 			if q.Label != "" {
 				who = q.Label
@@ -956,9 +1014,14 @@ func (a *App) quotaRow(c *ui.Context, p *theme.Palette, q *api.QuotaAccount) {
 			if q.Plan != "" {
 				who = strings.TrimPrefix(who+" · "+q.Plan, " · ")
 			}
-			small(who, p.MutedForeground).Grow(1).Shrink(1).MinWidth(0)
+			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
+				ui.Text(c, q.Name).FontSize(textXs).FontWeight(600).LineHeight(lhXs).TextColor(p.PopoverForeground).MaxLines(1).Ellipsis("…").Tooltip(q.Name)
+				if who != "" {
+					small(who, p.SecondaryFg).Tooltip(who)
+				}
+			})
 			if q.Balance != "" {
-				small(q.Balance, p.Foreground).FontWeight(500).Shrink(0)
+				small(q.Balance, p.PopoverForeground).FontWeight(500).MaxWidth(96).MinWidth(0).Shrink(1).Tooltip(q.Balance)
 			}
 			on := slices.Contains(g.pinned(), q.ID)
 			if on || row.Hovered() {
@@ -970,7 +1033,7 @@ func (a *App) quotaRow(c *ui.Context, p *theme.Palette, q *api.QuotaAccount) {
 				if pb.Hovered() {
 					pb.Background(p.Muted)
 				}
-				pb.Children(func() { ui.Icon(c, icon).Size(11, 11).TextColor(p.MutedForeground) })
+				pb.Children(func() { ui.Icon(c, icon).Size(11, 11).TextColor(p.SecondaryFg) })
 				if pb.Clicked() {
 					g.togglePin(q.ID)
 				}
@@ -983,7 +1046,7 @@ func (a *App) quotaRow(c *ui.Context, p *theme.Palette, q *api.QuotaAccount) {
 			if w.Group != group {
 				group = w.Group
 				if group != "" {
-					name := small(group, p.Foreground.Alpha(0.8)).PaddingStart(20.5)
+					name := small(group, p.PopoverForeground).PaddingStart(20.5)
 					if i > 0 {
 						name.Margin(3.25, 0, 0, 0)
 					}
@@ -993,12 +1056,12 @@ func (a *App) quotaRow(c *ui.Context, p *theme.Palette, q *api.QuotaAccount) {
 			w.Group = ""
 			if w.Text != "" || w.Unlimited {
 				ui.Row(c.Key(i)).Height(16.25).Gap(8).AlignItems(ui.Center).PaddingStart(20.5).Children(func() {
-					small(gwQuotaWindowName(w), p.MutedForeground).Grow(1).MinWidth(0)
+					small(gwQuotaWindowName(w), p.SecondaryFg).Grow(1).MinWidth(0)
 					text := gwQuotaWindowLeft(w)
 					if w.Text == "Reset passed; usage unknown" {
 						text = i18n.T("sidebar.quota.resetUnknown", "Reset passed; usage unknown")
 					}
-					small(text, p.MutedForeground).Shrink(1).MinWidth(0)
+					small(text, p.SecondaryFg).Shrink(1).MinWidth(0)
 				})
 				continue
 			}
@@ -1014,44 +1077,39 @@ func (a *App) quotaRow(c *ui.Context, p *theme.Palette, q *api.QuotaAccount) {
 			if line.Clicked() {
 				g.toggleWindow(q.ID, id)
 			}
-			name := p.MutedForeground
+			name := p.SecondaryFg
 			if line.Hovered() {
-				name = p.Foreground
+				name = p.PopoverForeground
 			}
 			line.Children(func() {
 				ui.Row(c).Size(12.5, 14).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 					if on || line.Hovered() {
-						ui.Icon(c, icon).Size(10, 10).TextColor(p.MutedForeground)
+						ui.Icon(c, icon).Size(10, 10).TextColor(p.SecondaryFg)
 					}
 				})
 				left := max(0, min(100, 100-w.Used))
-				ink := p.Foreground.Alpha(0.55)
-				switch {
-				case left <= quotaLow:
-					ink = brOaRed500
-				case left <= 30:
-					ink = brOaYellow
-				}
-				small(gwQuotaWindowName(w), name).Width(quotaNameW).Shrink(0)
-				ui.Row(c).Height(3).Grow(1).MinWidth(0).Radius(999).Background(p.Foreground.Alpha(0.08)).Clip().Children(func() {
-					ui.Box(c).Height(3).Grow(float32(left / 100)).Background(ink)
-					ui.Box(c).Height(3).Grow(float32(1 - left/100))
+				ink := quotaMeterInk(p, left)
+				windowName := gwQuotaWindowName(w)
+				small(windowName, name).Width(quotaNameW).Shrink(1).MinWidth(0)
+				ui.Row(c).Height(quotaTrackH).Grow(1).MinWidth(16).Radius(999).Background(p.Foreground.Alpha(0.08)).Clip().Children(func() {
+					ui.Box(c).Height(quotaTrackH).Grow(float32(left / 100)).Background(ink)
+					ui.Box(c).Height(quotaTrackH).Grow(float32(1 - left/100))
 				})
-				small(brOaPct(math.Round(left)), p.Foreground).FontWeight(500).Width(quotaLeftW).Shrink(0).TextAlign(ui.End)
+				small(brOaPct(math.Round(left)), p.PopoverForeground).FontWeight(500).Width(quotaLeftW).Shrink(0).TextAlign(ui.End)
 				reset, full := "", ""
 				if w.ResetsAt != "" {
 					now := time.Now()
 					reset = brOaClT("resetsAt", "resets {{time}}", "time", quotaResetTime(w.ResetsAt, now))
 					full = brOaClT("resetsAt", "resets {{time}}", "time", brOaResetTime(w.ResetsAt, now))
 				}
-				at := small(reset, p.MutedForeground).Width(quotaResetW).Shrink(0).TextAlign(ui.End)
+				at := small(reset, p.SecondaryFg).Width(quotaResetW).Shrink(1).MinWidth(0).TextAlign(ui.End)
 				if full != reset {
 					at.Tooltip(full)
 				}
 			})
 		}
 		if q.AsOf != "" {
-			small(gwQuotaT("asOf", "as of {{time}}", "time", brOaResetTime(q.AsOf, time.Now())), p.MutedForeground).PaddingStart(20.5)
+			small(gwQuotaT("asOf", "as of {{time}}", "time", brOaResetTime(q.AsOf, time.Now())), p.SecondaryFg).PaddingStart(20.5)
 		}
 	})
 }

@@ -184,13 +184,18 @@ jobs:
         env:
           GOPROXY: off
         run: go test -mod=readonly -count=1 preview_preflight.go preview_preflight_linux.go preview_preflight_test.go preview_preflight_linux_test.go
-      - name: Test desktop room queue renderer without launching app
+      - name: Test desktop room queue, quota cockpit, Kiro scope and tray recorder without launching app
         working-directory: desktop-native/internal/app
         env:
           GOPROXY: off
         run: |
           # Full package setup references an intentionally held import dependency.
-          # Compile actual platform-selected production files and the scoped room tests.
+          # Compile actual platform-selected production files and scoped native tests.
+          # TestQuotaBrand is excluded from this quota selector only: exact baseline
+          # c9aea227 already fails its Kimi mark check. All other quota tests,
+          # including the previously clipped balance-pin integration, are selected.
+          # hdt_sidebar_layout_test.go provides the synthetic local UI harness;
+          # its unrelated sidebar tests are not added to this scoped gate.
           # Keep all renderer preferences in a new synthetic home, not the runner home.
           export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-room-renderer.XXXXXX")
@@ -199,7 +204,7 @@ jobs:
           files_text=$(go list -mod=readonly -f '{{join .GoFiles "\n"}}' .)
           test -n "$files_text"
           mapfile -t files <<< "$files_text"
-          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go tori_kiro_quota_test.go -run '^(TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)|TestTori(KiroTerminalObservation|PairedQuotaStatusOnly))$' -count=1 -v
+          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go tori_kiro_quota_test.go menus_recorder_poll_test.go menus_tray_test.go quota_glance_test.go hdt_sidebar_layout_test.go tori_quota_freshness_test.go tori_quota_cockpit_test.go -run '^(TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)|TestTori(KiroTerminalObservation|PairedQuotaStatusOnly|QuotaFailureAndLateHostResponse|QuotaCockpitPresentation)|TestMenusRecorder.*|TestMenusTray.*|TestQuota(Left|Chosen|Fit|WindowsChosen|Glance|NoRoom|ResetTime|OldServer))$' -count=1 -v
       - name: Test metadata and pure desktop account guards without GUI
         working-directory: desktop-native
         env:

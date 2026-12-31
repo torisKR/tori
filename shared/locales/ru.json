@@ -6,6 +6,7 @@
         "recording": "запись",
         "startRecording": "Начать запись",
         "stopRecording": "Остановить запись",
+        "recorderStatusUnknown": "Статус записи недоступен",
         "showDigest": "Показать сводку активности",
         "recorderSettings": "Открыть настройки записи…",
         "settings": "Настройки",

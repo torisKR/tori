@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/yetone/alma/desktop-native/internal/api"
 )
 
 // The window- and app-level behaviour electron/main.ts gives the main
@@ -21,27 +23,48 @@ import (
 
 // menusSys is that state. UI thread only, except where noted.
 type menusSys struct {
-	setUp        bool
-	tree         uintptr           // the settings tree last applied
-	quick        string            // the registered Quick Chat accelerator
-	apps         map[string]string // prompt app id → its registered accelerator
-	tray         *mygo.Tray
-	icons        iconWish  // what the settings ask of the two icons (dock_follow.go)
-	iconsKnown   bool      // icons was set
-	dockAt       time.Time // the Dock icon's last turn
-	dockWaits    bool      // a turn waits for dockSettle
-	trayStyle    string
-	trayDark     bool // the icon is the one for a dark bar
-	recOn        bool // the activity recorder is running
-	recStore     bool // the activity store answers (the digest item's enabled)
-	trayMenu     string
-	quitting     bool   // isIntentionalQuit
-	openHooksSet bool   // OnOpenURL / OnOpenFile already wired (menus_global.go)
-	link         string // pendingDeepLink, until the app has settled
+	setUp          bool
+	tree           uintptr           // the settings tree last applied
+	quick          string            // the registered Quick Chat accelerator
+	apps           map[string]string // prompt app id → its registered accelerator
+	tray           *mygo.Tray
+	icons          iconWish  // what the settings ask of the two icons (dock_follow.go)
+	iconsKnown     bool      // icons was set
+	dockAt         time.Time // the Dock icon's last turn
+	dockWaits      bool      // a turn waits for dockSettle
+	trayStyle      string
+	trayDark       bool // the icon is the one for a dark bar
+	recOn          bool // the activity recorder is running
+	recKnown       bool // status succeeded for this exact tray/client
+	recStore       bool // the activity store answers (the digest item's enabled)
+	recTray        *mygo.Tray
+	recClient      *api.Client
+	recPoll        *menusRecorderPoll
+	recAction      *menusRecorderAction
+	trayMenu       string
+	trayMenuClient *api.Client
+	quitting       bool   // isIntentionalQuit
+	openHooksSet   bool   // OnOpenURL / OnOpenFile already wired (menus_global.go)
+	link           string // pendingDeepLink, until the app has settled
 	// suspended and resumedAt are powerSuspended and lastPowerResumeAt,
 	// which the stall reports read.
 	suspended bool
 	resumedAt time.Time
+}
+
+// A poll belongs to the exact tray and client that requested it. Fields in
+// menusSys are UI-thread-owned; the immutable snapshot and its context travel
+// with the request goroutine.
+type menusRecorderPoll struct {
+	tray   *mygo.Tray
+	client *api.Client
+	ctx    context.Context
+	cancel context.CancelFunc
+}
+
+type menusRecorderAction struct {
+	tray   *mygo.Tray
+	client *api.Client
 }
 
 // menusLive reports whether the app drives a real window.
