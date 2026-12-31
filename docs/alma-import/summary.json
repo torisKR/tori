@@ -240,7 +240,7 @@
     {
       "path": "desktop-native/internal/app/menus_tray_test.go",
       "original_blob": "6facabcf06b85f6ec9aa7a2fa627f9c08374ea06",
-      "candidate_blob": "9938b84802fefaee93baca7a45a70a87d8559fbe"
+      "candidate_blob": "88f3a49d135ab83a189d43b2a5058af904a5f353"
     },
     {
       "path": "desktop-native/internal/app/messages_md_blocks.go",
