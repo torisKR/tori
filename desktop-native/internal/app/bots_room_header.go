@@ -227,6 +227,9 @@ func (a *App) botRoomCall(threadID string, call func(*api.Client) (*api.BotRoom,
 	go func() {
 		room, err := call(client)
 		a.update(func() {
+			if a.client != client {
+				return
+			}
 			if err != nil {
 				a.showError(d6ErrText(err))
 			}
@@ -243,6 +246,7 @@ func (a *App) botRoomPut(threadID string, room *api.BotRoom) {
 	}
 	for i := range a.bots.rooms {
 		if a.bots.rooms[i].ThreadID == threadID {
+			a.botsRoomUnknown()
 			a.bots.rooms[i] = *room
 		}
 	}

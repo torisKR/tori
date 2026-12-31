@@ -51,7 +51,7 @@ func (a *App) botRoomCreateRun(template string) {
 		}
 		if err != nil {
 			a.update(func() {
-				if rc.threadID == tid {
+				if a.client == client && rc.threadID == tid {
 					rc.busy, rc.err = false, d6ErrText(err)
 				}
 			})
@@ -59,6 +59,9 @@ func (a *App) botRoomCreateRun(template string) {
 		}
 		room, err := client.AddRoomMember(a.ctx, tid, b.ID, "member")
 		a.update(func() {
+			if a.client != client {
+				return
+			}
 			a.botPut(b)
 			if err != nil {
 				a.showError(d6ErrText(err))

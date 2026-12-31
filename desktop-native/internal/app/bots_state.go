@@ -28,8 +28,13 @@ type botsState struct {
 	loading  bool
 	dirty    bool
 	loadedAt time.Time
-	failure  string               // why the last read of the bots or rooms failed (server_problem.go)
-	picAsked map[string]time.Time // pictures asked for (bots_picture.go)
+	failure  string // why the last read of the bots or rooms failed (server_problem.go)
+	// Sidebar room activity is certified only by a successful room list
+	// from this connected client/epoch; roster failures are independent.
+	roomEpoch, roomSession, roomsFreshEpoch, roomsFreshSession uint64
+	roomsFreshClient                                           *api.Client
+	roomsFresh                                                 bool
+	picAsked                                                   map[string]time.Time // pictures asked for (bots_picture.go)
 	// changedAt is when something here was last changed from this app: a
 	// list asked for before that is thrown away, not shown.
 	changedAt time.Time
@@ -92,6 +97,7 @@ func (a *App) botsRefresh() {
 	a.bots.loading = true
 	a.bots.dirty = false
 	started := time.Now()
+	scope := a.botsRoomScope()
 	go func() {
 		botsRes, botsErr := client.ListBots(a.ctx, true)
 		rooms, roomsErr := client.ListRooms(a.ctx)
@@ -99,6 +105,16 @@ func (a *App) botsRefresh() {
 		groupsRes, _ := client.ListGroupTargets(a.ctx)
 		a.update(func() {
 			a.bots.loading = false
+			// A connection can be replaced, or reconnect on the same socket,
+			// while these requests are in flight. Never install its old data.
+			// A connect's refreshAll may have coalesced behind this read.
+			current := a.botsRoomScope()
+			if current != scope {
+				if a.botsRoomLive(current) {
+					a.botsRefresh()
+				}
+				return
+			}
 			if started.Before(a.bots.changedAt) {
 				a.botsRefresh()
 				return
@@ -121,6 +137,14 @@ func (a *App) botsRefresh() {
 			}
 			if roomsErr == nil {
 				a.bots.rooms = rooms
+				a.bots.roomsFresh = a.botsRoomLive(scope)
+				if a.bots.roomsFresh {
+					a.bots.roomsFreshClient = scope.client
+					a.bots.roomsFreshEpoch = scope.epoch
+					a.bots.roomsFreshSession = scope.session
+				} else {
+					a.bots.roomsFreshClient = nil
+				}
 				a.sbTouch()
 				// The reread is newer than an event it started after.
 				for id, at := range a.bots.thinkingAt {
@@ -129,6 +153,8 @@ func (a *App) botsRefresh() {
 						delete(a.bots.thinkingAt, id)
 					}
 				}
+			} else {
+				a.botsRoomUnknown()
 			}
 			if templates != nil {
 				a.bots.templates = templates
@@ -180,6 +206,9 @@ func (a *App) botsOnEvent(ev api.Event) {
 			ThinkingBotIDs *[]string `json:"thinkingBotIds"`
 		}
 		if ev.Type == "room_state_changed" && json.Unmarshal(ev.Data, &d) == nil && d.ThreadID != "" && d.ThinkingBotIDs != nil {
+			if old, ok := a.bots.thinking[d.ThreadID]; !ok || !slices.Equal(old, *d.ThinkingBotIDs) {
+				a.sbTouch()
+			}
 			a.bots.thinking[d.ThreadID] = *d.ThinkingBotIDs
 			a.bots.thinkingAt[d.ThreadID] = time.Now()
 		}
@@ -197,6 +226,11 @@ func (a *App) botsOnEvent(ev api.Event) {
 		}
 		if json.Unmarshal(ev.Data, &d) == nil && d.ID != "" {
 			if d.IsGenerating && d.BotAuthor != nil && d.BotAuthor.Name != "" {
+				if old := a.bots.speaking[d.ID]; old == nil || old.BotID != d.BotAuthor.BotID {
+					if a.botRoomFor(d.ID) != nil {
+						a.sbTouch()
+					}
+				}
 				a.bots.speaking[d.ID] = d.BotAuthor
 			} else if !d.IsGenerating && d.Reason != "reset" {
 				delete(a.bots.speaking, d.ID)
@@ -205,6 +239,9 @@ func (a *App) botsOnEvent(ev api.Event) {
 			// including a reset when the round posted nothing. This only
 			// clears the room indicator, not a DM or a turn-finished event.
 			if !d.IsGenerating && a.botRoomFor(d.ID) != nil {
+				if old, ok := a.bots.thinking[d.ID]; !ok || len(old) != 0 {
+					a.sbTouch()
+				}
 				a.bots.thinking[d.ID] = nil
 				a.bots.thinkingAt[d.ID] = time.Now()
 			}
@@ -249,6 +286,8 @@ func (a *App) sbBotCardThread(threadID string) bool {
 // botsChanged reads the bots again after a change made here. A list already
 // on its way was asked for before the change, so another follows it.
 func (a *App) botsChanged() {
+	// Optimistic room writes must not be mistaken for a listed runtime.
+	a.botsRoomUnknown()
 	a.bots.dirty = true
 	a.bots.changedAt = time.Now()
 	a.botsRefresh()

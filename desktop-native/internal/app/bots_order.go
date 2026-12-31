@@ -142,7 +142,7 @@ func (a *App) botsSaveOrder(ids []string) {
 	go func() {
 		err := client.OrderBots(a.ctx, ids)
 		a.update(func() {
-			if !slices.Equal(o.saving, ids) { // another order was made since
+			if a.client != client || !slices.Equal(o.saving, ids) { // another host or order
 				return
 			}
 			o.saving = nil

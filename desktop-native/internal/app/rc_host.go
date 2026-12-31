@@ -456,10 +456,15 @@ func (a *App) rcConnect(base string) {
 	client := api.NewClient(base)
 	client.Remote = true
 	sock := &api.Socket{URL: client.WSURL("/ws/threads")}
-	sock.OnEvent = a.onSocketEvent
+	sock.OnEvent = func(ev api.Event) { a.botsRoomSocketEvent(client, sock, ev) }
 	sock.OnConnect = func() {
+		session := sock.Session()
 		a.update(func() {
-			a.connected = true
+			if !a.botsRoomSocketConnected(client, sock, session) {
+				return
+			}
+			go a.loadModels(client)
+			go a.rcLoadChatSettings(client)
 			if a.rc.dock {
 				a.ux34DockConnected() // ux34_side_home.go
 				return
@@ -472,10 +477,9 @@ func (a *App) rcConnect(base string) {
 			}
 			a.rcAboutOnReconnect()
 		})
-		go a.loadModels(client)
-		go a.rcLoadChatSettings(client)
 	}
-	sock.OnClose = func(error) { a.update(func() { a.connected = false; a.genSnapSeen = false }) }
+	sock.OnClose = func(error) { a.update(func() { a.botsRoomSocketClosed(client, sock) }) }
+	a.botsRoomClientChanged()
 	a.client = client
 	a.socket = sock
 	go sock.Run(a.ctx)

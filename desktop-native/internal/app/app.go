@@ -109,7 +109,6 @@ type App struct {
 
 	memExtract *api.MemoryExtraction // why nothing was extracted (memory_notice.go)
 
-
 	backendErr string
 	bkOverdue  atomic.Bool // the backend's deadline passed (bk_wait.go)
 	connected  bool
@@ -453,24 +452,27 @@ func (a *App) Connect(base string) {
 	client := api.NewClient(base)
 	a.tzFollow()
 	sock := &api.Socket{URL: client.WSURL("/ws/threads")}
-	sock.OnEvent = a.onSocketEvent
+	sock.OnEvent = func(ev api.Event) { a.botsRoomSocketEvent(client, sock, ev) }
 	sock.OnConnect = func() {
+		session := sock.Session()
 		a.update(func() {
-			a.connected = true
+			if !a.botsRoomSocketConnected(client, sock, session) {
+				return
+			}
 			a.refreshAll()
 			a.openPathFlush()
 			a.rcRoot().updRestoreStep()
+			// Every accepted (re)connect: pick up model/settings changes
+			// made while disconnected, not callbacks from a replaced client.
+			go a.loadModels(client)
+			go a.loadSettings(client)
 		})
-		// Every (re)connect: a load that failed while the server was still
-		// starting, or changes made while disconnected, are picked up. The
-		// client goes in by value (a.client is set on the UI thread).
-		go a.loadModels(client)
-		go a.loadSettings(client)
 	}
-	sock.OnClose = func(error) { a.update(func() { a.connected = false; a.genSnapSeen = false }) }
+	sock.OnClose = func(error) { a.update(func() { a.botsRoomSocketClosed(client, sock) }) }
 	gb1Bind(a, client, sock) // gb1_analytics.go: whose window an event is from
 	a.cancelSettingsLoad()
 	a.update(func() {
+		a.botsRoomClientChanged()
 		a.client = client
 		a.socket = sock
 		a.backendErr = ""
