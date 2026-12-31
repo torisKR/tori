@@ -197,35 +197,113 @@ func (s *machineSeen) told(out []byte, now time.Time) {
 	}
 }
 
-// besides are the accounts with each login once: one that is signed in on
-// this computer as well, or on two of the others, is one allowance. The
-// first told stays, with the newer numbers of the two.
+// besides are direct accounts with each explicitly matched login once:
+// a reset time alone does not identify a login across computers.
 func besides(all []Account) []Account {
-	var out []Account
-next:
+	return besidesAt(all, time.Now())
+}
+
+// isMachineAccount uses the existing private source marker, not a public
+// device identity. The display label may be empty.
+func isMachineAccount(a Account) bool {
+	return a.machine != "" || strings.HasPrefix(a.dir, "machine:")
+}
+
+// ambiguousPartial identifies a partial record that would bridge mutually
+// contradictory complete identities. Scan only partial direct records and keep
+// the original evidence separate; do not infer or publish missing identity.
+func ambiguousPartial(all []Account) map[int]bool {
+	var blocked map[int]bool
+	for i, a := range all {
+		// A partial record has exactly one explicit identity field.
+		if !a.own || (a.Account == "") == (a.login == "") {
+			continue
+		}
+		var first Account
+		for _, b := range all {
+			if !b.own || b.Account == "" || b.login == "" || !sameVendor(a, b) || !sameLogin(a, b) {
+				continue
+			}
+			if first.Account == "" {
+				first = b
+			} else if !sameLogin(first, b) {
+				if blocked == nil {
+					blocked = make(map[int]bool)
+				}
+				blocked[i] = true
+				break
+			}
+		}
+	}
+	return blocked
+}
+
+func besidesAt(all []Account, now time.Time) []Account {
+	hasMachine := false
 	for _, a := range all {
-		if a.machine != "" {
+		if a.own && isMachineAccount(a) {
+			hasMachine = true
+			break
+		}
+	}
+	if !hasMachine {
+		return slices.Clone(all)
+	}
+	blocked := ambiguousPartial(all)
+	var out []Account
+	var origins []int
+next:
+	for origin, a := range all {
+		if a.own && !blocked[origin] {
 			for i, o := range out {
-				if vendor(o.Provider) != vendor(a.Provider) || !sameLogin(o, a) {
+				if (blocked != nil && blocked[origins[i]]) || !o.own || (!isMachineAccount(a) && !isMachineAccount(o)) ||
+					!sameVendor(o, a) || !sameLogin(o, a) {
 					continue
 				}
-				if o.own && o.AsOf != "" && a.AsOf == "" {
-					out[i].Windows, out[i].AsOf = a.Windows, ""
+				// Keep the first local display identity when available.
+				// Use the chosen whole sample, not a mixture of its fields.
+				display, sample := o, o
+				if !isMachineAccount(a) && isMachineAccount(o) {
+					display = a
 				}
+				if newerObservation(o, a, now) && coversUsable(o.at(now), a.at(now)) {
+					sample = a
+				}
+				display.Windows, display.AsOf = sample.Windows, sample.AsOf
+				display.Plan, display.Balance = sample.Plan, sample.Balance
+				out[i] = display
 				continue next
 			}
 		}
 		out = append(out, a)
+		if blocked != nil {
+			origins = append(origins, origin)
+		}
 	}
 	return out
 }
 
-func sameLogin(a, b Account) bool {
-	switch {
-	case a.Account != "" && b.Account != "":
-		return strings.EqualFold(a.Account, b.Account)
-	case a.login != "" && b.login != "":
-		return a.login == b.login
+// newerObservation preserves the old undated-over-dated preference and
+// additionally compares two dated readings. Never promote a malformed or
+// future date over an observation already retained.
+func newerObservation(old, candidate Account, now time.Time) bool {
+	if old.AsOf == "" {
+		return false
 	}
-	return resetTogether(a, b)
+	if candidate.AsOf == "" {
+		return true
+	}
+	a, ea := time.Parse(time.RFC3339Nano, old.AsOf)
+	b, eb := time.Parse(time.RFC3339Nano, candidate.AsOf)
+	return eb == nil && !b.After(now) && (ea != nil || a.After(now) || b.After(a))
+}
+
+// Every comparable explicit identity must agree, and at least one must
+// match. An anonymous or incomparable observation cannot identify a login.
+func sameLogin(a, b Account) bool {
+	accounts := a.Account != "" && b.Account != ""
+	logins := a.login != "" && b.login != ""
+	return (accounts || logins) &&
+		(!accounts || strings.EqualFold(a.Account, b.Account)) &&
+		(!logins || a.login == b.login)
 }

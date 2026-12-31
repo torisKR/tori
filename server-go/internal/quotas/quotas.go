@@ -244,14 +244,18 @@ func (s *Service) Accounts(ctx context.Context, refresh bool) (out []Account, pe
 	}
 	s.mu.Unlock()
 	now := s.now()
-	for _, a := range besides(all) {
-		if a.own && told(all, a) {
+	all = besidesAt(all, now)
+	for i := range all {
+		all[i] = all[i].at(now)
+	}
+	matches := quotaMatches(all, now)
+	for i, a := range all {
+		if matches != nil && matches[i].drop {
 			continue
 		}
 		if a.dir != "" && a.machine == "" && s.Label != nil {
 			a.Label = s.Label(a.dir)
 		}
-		a = a.at(now)
 		if a.tells() {
 			out = append(out, a)
 		}
@@ -294,19 +298,164 @@ func vendor(provider string) string {
 	return ""
 }
 
-// told reports whether a gateway tells of own's account too: the same
-// address, or a window that resets at the same moment.
-func told(all []Account, own Account) bool {
-	v := vendor(own.Provider)
-	for _, a := range all {
-		if a.own || vendor(a.Provider) != v {
-			continue
-		}
-		if (own.Account != "" && strings.EqualFold(own.Account, a.Account)) || resetTogether(own, a) {
+// sameVendor permits comparisons only for providers with known vendor
+// mappings. Unknown providers are not a common vendor.
+func sameVendor(a, b Account) bool {
+	v := vendor(a.Provider)
+	return v != "" && vendor(b.Provider) == v
+}
+
+// usableWindow reports a numeric (or unlimited) window, not the
+// presentation-only reset-passed marker. An undated server report is not
+// proof of a freshly verified provider value.
+func usableWindow(w Window) bool {
+	return w.Text == "" && !w.resetUnverified
+}
+
+// hasUsable is narrower than tells: a reset-passed message alone
+// must not replace a direct numeric reading.
+func (a Account) hasUsable() bool {
+	for _, w := range a.Windows {
+		if usableWindow(w) {
 			return true
 		}
 	}
+	return a.Balance != ""
+}
+
+// gatewayPreferred compares complete observations, not separate fields.
+// A dated or malformed gateway cannot hide useful undated direct data,
+// and a partial gateway cannot hide a different usable direct window.
+func gatewayPreferred(own, gateway Account, now time.Time) bool {
+	o, g := own, gateway
+	if !g.tells() {
+		return false
+	}
+	if !o.hasUsable() {
+		return true
+	}
+	if !g.hasUsable() {
+		return false
+	}
+	if g.AsOf != "" {
+		gt, err := time.Parse(time.RFC3339Nano, g.AsOf)
+		ot, ownErr := time.Parse(time.RFC3339Nano, o.AsOf)
+		if err != nil || gt.After(now) || ownErr != nil || gt.Before(ot) {
+			return false
+		}
+	}
+	return coversUsable(o, g)
+}
+
+// coversUsable compares two projected observations. Never replace a useful
+// window with a different named/grouped window or a different limit type.
+func coversUsable(o, g Account) bool {
+	if o.Balance != "" && g.Balance == "" {
+		return false
+	}
+	for _, w := range o.Windows {
+		if !usableWindow(w) {
+			continue
+		}
+		found := false
+		for _, x := range g.Windows {
+			if usableWindow(x) && w.Name == x.Name && w.Group == x.Group && w.Unlimited == x.Unlimited {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}
+
+// sameGatewayReset is the legacy gateway heuristic for an anonymous direct
+// reading. Only matching named/grouped windows with current numeric data
+// can support this weak guess; it is not identity evidence across devices.
+func sameGatewayReset(a, b Account, now time.Time) bool {
+	for _, x := range a.Windows {
+		tx, err := time.Parse(time.RFC3339Nano, x.ResetsAt)
+		if err != nil || !tx.After(now) || x.Name == "" || !usableWindow(x) {
+			continue
+		}
+		for _, y := range b.Windows {
+			if y.Name != x.Name || y.Group != x.Group || !usableWindow(y) {
+				continue
+			}
+			if ty, err := time.Parse(time.RFC3339Nano, y.ResetsAt); err == nil && ty.After(now) && tx.Sub(ty).Abs() <= sameReset {
+				return true
+			}
+		}
+	}
 	return false
+}
+
+type quotaMatch struct {
+	count, peer int
+	drop        bool
+}
+
+// quotaMatches selects whole projected observations only for unambiguous
+// one-to-one direct/gateway matches. Keep ambiguous observations separate:
+// independently suppressing each pair could lose both a gateway and another
+// direct observation. A differing gateway account label may be an alias;
+// it cannot justify hiding a direct report with an explicit identity.
+func quotaMatches(all []Account, now time.Time) []quotaMatch {
+	hasGateway := false
+	for _, a := range all {
+		if !a.own && a.tells() {
+			hasGateway = true
+			break
+		}
+	}
+	if !hasGateway {
+		return nil
+	}
+	var matches []quotaMatch
+	for i, own := range all {
+		if !own.own || !own.tells() {
+			continue
+		}
+		for j, gateway := range all {
+			if gateway.own || !gateway.tells() || !sameVendor(own, gateway) {
+				continue
+			}
+			known := sameLogin(own, gateway)
+			// Remote coincidence can make a local legacy clue ambiguous, but
+			// never authorizes discarding the remote observation itself.
+			legacy := own.Account == "" && own.login == "" && sameGatewayReset(own, gateway, now)
+			if !known && !legacy {
+				continue
+			}
+			if matches == nil {
+				matches = make([]quotaMatch, len(all))
+			}
+			matches[i].count++
+			matches[i].peer = j
+			matches[j].count++
+			matches[j].peer = i
+		}
+	}
+	for i, m := range matches {
+		if !all[i].own || m.count != 1 || matches[m.peer].count != 1 {
+			continue
+		}
+		own, gateway := all[i], all[m.peer]
+		known := sameLogin(own, gateway)
+		if !known && isMachineAccount(own) {
+			continue
+		}
+		if gatewayPreferred(own, gateway, now) {
+			matches[i].drop = true
+		} else if known {
+			// An explicitly matching but worse gateway would share the
+			// existing preference key. Keep the direct result instead.
+			matches[m.peer].drop = true
+		}
+	}
+	return matches
 }
 
 // resetTogether reports two accounts with a window that resets at the same
