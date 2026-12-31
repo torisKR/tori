@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/yetone/alma/desktop-native/internal/api"
+	"github.com/yetone/alma/desktop-native/internal/herdr"
 	"github.com/yetone/alma/desktop-native/internal/i18n"
 	"github.com/yetone/alma/desktop-native/internal/theme"
 )
@@ -51,18 +52,33 @@ type quotaGlance struct {
 
 // quotaFrom is what one computer's server said.
 type quotaFrom struct {
-	at       time.Time // of the last answer or ask
-	busy     bool
-	spin     bool // asked by the refresh button
-	off      bool // a server from before the route
-	pending  bool
-	armed    bool
-	accounts []api.QuotaAccount
-	ask      func(ctx context.Context, refresh bool) (api.QuotaReply, bool, error)
+	at                   time.Time // of the last answer or ask
+	lastOK               time.Time // transport response, not a vendor observation
+	failed, disconnected bool
+	generation           uint64 // invalidates a reply from a disconnected tunnel
+	label                string
+	store                *herdr.Store // actual paired connection scope, not URL or label
+	client               *api.Client  // local connection scope
+	busy                 bool
+	spin                 bool // asked by the refresh button
+	off                  bool // a server from before the route
+	pending              bool
+	armed                bool
+	accounts             []api.QuotaAccount
+	ask                  func(ctx context.Context, refresh bool) (api.QuotaReply, bool, error)
 }
 
 // quotaHere is this computer's.
 func (a *App) quotaHere() *quotaFrom {
+	if !a.featOn(featQuota) || a.client == nil {
+		return nil
+	}
+	f := a.quotaForHost("")
+	if f.client != a.client {
+		f.quotaDisconnect()
+		f = &quotaFrom{client: a.client}
+		a.sb.quota.from[""] = f
+	}
 	return a.quotaBy("", func() func(context.Context, bool) (api.QuotaReply, bool, error) {
 		if a.client == nil {
 			return nil
@@ -81,8 +97,19 @@ func (a *App) quotaOf(sel hdsSel) *quotaFrom {
 	if sel.Host == nil || !sel.Host.Remote {
 		return a.quotaHere()
 	}
-	if sel.Store == nil || !sel.State.Connected {
+	if !a.featOn(featQuota) {
 		return nil
+	}
+	f := a.quotaForHost(sel.Host.ID)
+	if f.store != sel.Store {
+		f.quotaDisconnect()
+		f = &quotaFrom{store: sel.Store}
+		a.sb.quota.from[sel.Host.ID] = f
+	}
+	f.label = sel.Host.Label
+	if sel.Store == nil || sel.Store.Backend == nil || sel.Store.Backend.HostID != sel.Host.ID || !sel.State.Connected {
+		f.quotaDisconnect()
+		return f
 	}
 	be := sel.Store.Backend
 	return a.quotaBy(sel.Host.ID, func() func(context.Context, bool) (api.QuotaReply, bool, error) {
@@ -115,15 +142,8 @@ func (a *App) quotaBy(host string, ask func() func(context.Context, bool) (api.Q
 	if fn == nil {
 		return nil
 	}
-	g := &a.sb.quota
-	f := g.from[host]
-	if f == nil {
-		if g.from == nil {
-			g.from = map[string]*quotaFrom{}
-		}
-		f = &quotaFrom{}
-		g.from[host] = f
-	}
+	f := a.quotaForHost(host)
+	f.disconnected = false
 	f.ask = fn // through the connection of now
 	wait := quotaEvery
 	if f.pending {
@@ -145,8 +165,62 @@ func (a *App) quotaBy(host string, ask func() func(context.Context, bool) (api.Q
 	return f
 }
 
+func (a *App) quotaForHost(host string) *quotaFrom {
+	g := &a.sb.quota
+	if g.from == nil {
+		g.from = map[string]*quotaFrom{}
+	}
+	f := g.from[host]
+	if f == nil {
+		f = &quotaFrom{}
+		g.from[host] = f
+	}
+	return f
+}
+
+func (f *quotaFrom) quotaDisconnect() {
+	if !f.disconnected {
+		f.generation++
+		f.disconnected = true
+		f.failed = true
+		f.pending = false
+	}
+	f.ask = nil
+}
+
+func (f *quotaFrom) cachedAt(now time.Time) bool {
+	return f.failed || f.disconnected || !f.lastOK.IsZero() && now.Sub(f.lastOK) > 2*quotaEvery
+}
+
+func (f *quotaFrom) quotaComplete(r api.QuotaReply, off bool, err error, now time.Time, generation uint64) bool {
+	spun := f.spin
+	f.busy, f.spin = false, false
+	if generation != f.generation || f.disconnected {
+		return true
+	}
+	before := f.cachedAt(now)
+	wasPending := f.pending
+	f.at, f.off = now, off
+	f.pending = err == nil && r.Pending
+	if off {
+		r.Accounts = nil
+		f.lastOK = time.Time{}
+		f.failed = false
+	} else if err != nil {
+		f.failed = true
+		return !before || spun || wasPending
+	}
+	if !off {
+		f.lastOK = now
+		f.failed = false
+	}
+	same := reflect.DeepEqual(f.accounts, r.Accounts)
+	f.accounts = r.Accounts
+	return !same || spun || f.pending || wasPending || before
+}
+
 func (a *App) quotaFetch(f *quotaFrom, refresh bool) {
-	if f.busy {
+	if f.busy || f.disconnected || f.ask == nil {
 		return
 	}
 	f.busy, f.spin, f.at = true, refresh, time.Now()
@@ -154,24 +228,13 @@ func (a *App) quotaFetch(f *quotaFrom, refresh bool) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	ask := f.ask
+	ask, generation := f.ask, f.generation
 	go func() {
 		ctx, cancel := context.WithTimeout(ctx, 40*time.Second)
 		defer cancel()
 		r, off, err := ask(ctx, refresh)
 		a.updateIf(func() bool {
-			spun := f.spin
-			f.busy, f.spin, f.at, f.off = false, false, time.Now(), off
-			f.pending = err == nil && r.Pending
-			if off {
-				r.Accounts = nil
-			} else if err != nil {
-				return spun // the figures known stay
-			}
-			same := reflect.DeepEqual(f.accounts, r.Accounts)
-			f.accounts = r.Accounts
-			// Pending needs a frame too: it arms the next ask.
-			return !same || spun || f.pending
+			return f.quotaComplete(r, off, err, time.Now(), generation)
 		})
 	}()
 }
@@ -551,12 +614,15 @@ func (a *App) quotaRoomFor(c *ui.Context, f *quotaFrom, room float32) int {
 // with taken of it in use.
 func (a *App) quotaMarks(c *ui.Context, p *theme.Palette, f *quotaFrom, w, taken float32) {
 	g := &a.sb.quota
-	if f == nil || len(f.accounts) == 0 {
+	if f == nil || f.off {
 		g.open = false
 		return
 	}
 	list := quotaOrder(f.accounts)
 	marks := quotaFit(g.listed(list), w-taken-2*quotaMarkPad, quotaWide(c))
+	if f.cachedAt(time.Now()) {
+		marks = nil
+	}
 	var tips []string
 	now := time.Now()
 	for _, m := range marks {
@@ -567,9 +633,8 @@ func (a *App) quotaMarks(c *ui.Context, p *theme.Palette, f *quotaFrom, w, taken
 	title := i18n.T("sidebar.quota.title", "Quota left")
 	if len(marks) == 0 {
 		if w == 0 {
-			c.AnimationFrame() // the row's first layout: no width to go by yet
-		}
-		if !g.open {
+			c.AnimationFrame()
+		} else if !g.open && w-taken < 2*quotaMarkPad+quotaWide(c)(i18n.T("sidebar.quota.usage", "Usage")) {
 			return
 		}
 	}
@@ -583,6 +648,9 @@ func (a *App) quotaMarks(c *ui.Context, p *theme.Palette, f *quotaFrom, w, taken
 	}
 	b.Transition(colorFade(hoverDuration))
 	b.Children(func() {
+		if len(marks) == 0 {
+			ui.Text(c, i18n.T("sidebar.quota.usage", "Usage")).FontSize(11).TextColor(p.MutedForeground)
+		}
 		for _, m := range marks {
 			ui.Row(c.Key(m.q.ID)).Gap(quotaMarkGap).AlignItems(ui.Center).Shrink(0).Children(func() {
 				quotaIcon(c, p, m.q, quotaMarkBox)
@@ -629,10 +697,14 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 		}
 		panel.Children(func() {
 			ui.Row(c.Key("quota-head")).Shrink(0).Padding(1.625, 1.625, 1.625, 6.5).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, title).FontSize(textXs).FontWeight(500).LineHeight(lhXs).TextColor(p.Foreground).Grow(1).MinWidth(0)
+				labelTitle := title
+				if f.label != "" {
+					labelTitle += " · " + f.label
+				}
+				ui.Text(c, labelTitle).FontSize(textXs).FontWeight(500).LineHeight(lhXs).TextColor(p.Foreground).Grow(1).MinWidth(0)
 				label := i18n.T("common.refresh", "Refresh")
 				rb := ui.ButtonBase(c.Key("refresh")).Size(22.75, 22.75).Shrink(0).Radius(radiusSm).Justify(ui.Center).AlignItems(ui.Center).
-					Label(label).Tooltip(label).Disabled(f.busy)
+					Label(label).Tooltip(label).Disabled(f.busy || f.disconnected)
 				if rb.Hovered() && !f.busy {
 					rb.Background(p.Muted)
 				}
@@ -661,6 +733,18 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 					a.quotaTurn(false)
 				}
 			})
+			if f.cachedAt(time.Now()) {
+				msg := i18n.T("sidebar.quota.cached", "Last reported values; current usage unknown")
+				if f.disconnected {
+					msg = i18n.T("sidebar.quota.disconnected", "Computer disconnected; current usage unknown")
+				}
+				ui.Text(c, msg).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
+				if !f.lastOK.IsZero() {
+					ui.Text(c, i18n.T("sidebar.quota.responseAt", "Last server response")+": "+brOaResetTime(f.lastOK.UTC().Format(time.RFC3339), time.Now())).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
+				}
+			} else if len(list) == 0 {
+				ui.Text(c, i18n.T("sidebar.quota.notReported", "No usage reported yet")).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
+			}
 			ui.Scroll(c.Key("quota-list")).Grow(1).Shrink(1).Children(func() {
 				ui.Column(c).Children(func() {
 					for i, q := range list {
@@ -668,6 +752,9 @@ func (a *App) quotaPanel(c *ui.Context, p *theme.Palette, b ui.Element, f *quota
 							ui.Box(c.Key("line-"+q.ID)).Height(1).Shrink(0).Margin(0, 6.5).Background(p.Border.Alpha(0.6))
 						}
 						a.quotaRow(c, p, q)
+					}
+					if !slices.ContainsFunc(list, func(q *api.QuotaAccount) bool { return quotaVendor(q) == "kiro" }) {
+						ui.Text(c, i18n.T("sidebar.quota.kiroUnavailable", "Kiro usage is not available yet; installation and sign-in not checked.")).FontSize(11).TextColor(p.MutedForeground).Padding(6.5)
 					}
 				})
 			})
@@ -808,7 +895,11 @@ func (a *App) quotaRow(c *ui.Context, p *theme.Palette, q *api.QuotaAccount) {
 			if w.Text != "" || w.Unlimited {
 				ui.Row(c.Key(i)).Height(16.25).Gap(8).AlignItems(ui.Center).PaddingStart(20.5).Children(func() {
 					small(gwQuotaWindowName(w), p.MutedForeground).Grow(1).MinWidth(0)
-					small(gwQuotaWindowLeft(w), p.MutedForeground).Shrink(1).MinWidth(0)
+					text := gwQuotaWindowLeft(w)
+					if w.Text == "Reset passed; usage unknown" {
+						text = i18n.T("sidebar.quota.resetUnknown", "Reset passed; usage unknown")
+					}
+					small(text, p.MutedForeground).Shrink(1).MinWidth(0)
 				})
 				continue
 			}

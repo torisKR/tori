@@ -41,13 +41,133 @@ func (cr *hdsCreating) accounts() []herdr.AgentAccount {
 	return cr.store.State().AccountsOf(cr.agent)
 }
 
-// accountID is the login cr starts on, "" for the default one: also when
-// the one picked was removed since.
+// Only the current running local store may edit the metadata. Never start a store here.
+func (a *App) hdsAccountLiveStore() *herdr.Store {
+	reg := a.rcRoot().hds.reg
+	if reg == nil {
+		return nil
+	}
+	st := reg.Running(herdr.LocalHostID)
+	if st == nil || st.Backend == nil || st.Backend.HostID != herdr.LocalHostID {
+		return nil
+	}
+	state := st.State()
+	if !state.Connected || !state.Live {
+		return nil
+	}
+	return st
+}
+func (cr *hdsCreating) accountHost() string {
+	if cr.store == nil || cr.store.Backend == nil {
+		return ""
+	}
+	host := cr.store.Backend.HostID
+	if cr.host != "" && cr.host != host || cr.host == "" && host != herdr.LocalHostID {
+		return ""
+	}
+	return host
+}
+func (a *App) hdsAccountPolicyFor(st *herdr.Store, kind herdr.AgentKind, rows []herdr.AgentAccount) (herdr.AccountPreferences, bool) {
+	if st == nil || a.hdsAccountLiveStore() != st {
+		return herdr.AccountPreferences{}, false
+	}
+	key, ok := herdr.AccountPreferencesKey(herdr.LocalHostID, kind)
+	if !ok {
+		return herdr.AccountPreferences{}, false
+	}
+	s := &a.rcRoot().hds.accounts
+	if s.prefsStore != st {
+		s.prefsStore, s.prefs = st, nil
+	}
+	return herdr.ReconcileAccountPreferences(herdr.LocalHostID, kind, rows, s.prefs[key])
+}
+func (a *App) hdsAccountKeep(st *herdr.Store, p herdr.AccountPreferences, order, paused []string) bool {
+	if st == nil || a.hdsAccountLiveStore() != st || p.HostID != herdr.LocalHostID {
+		return false
+	}
+	s := &a.rcRoot().hds.accounts
+	if s.prefsStore != st {
+		return false
+	}
+	key, ok := herdr.AccountPreferencesKey(p.HostID, p.Agent)
+	if !ok {
+		return false
+	}
+	next, ok := herdr.UpdateAccountPreferences(p, order, paused)
+	if !ok {
+		return false
+	}
+	if s.prefs == nil {
+		s.prefs = map[string]herdr.AccountPreferences{}
+	}
+	s.prefs[key] = next
+	return true
+}
+func (a *App) hdsAccountApplyPolicy(cr *hdsCreating) {
+	wasKnown := cr.accountPolicyKnown
+	cr.accountPolicy, cr.accountPolicyKnown = herdr.AccountPreferences{}, false
+	if cr.accountHost() != herdr.LocalHostID {
+		cr.accountPolicyStale = cr.accountManualPaused != "" || wasKnown || cr.accountPolicyStale
+		if cr.accountManualPaused != "" {
+			cr.accountManualStore = nil
+		}
+		return
+	}
+	if st := a.hdsAccountLiveStore(); st == nil || st != cr.store {
+		cr.accountPolicyStale = cr.accountPolicyStale || wasKnown || cr.accountManualPaused != "" || len(a.rcRoot().hds.accounts.prefs) > 0
+		if cr.accountManualPaused != "" {
+			cr.accountManualStore = nil
+		}
+		return
+	}
+	cr.accountPolicy, cr.accountPolicyKnown = a.hdsAccountPolicyFor(cr.store, cr.agent, cr.accounts())
+	cr.accountPolicyStale = !cr.accountPolicyKnown && (wasKnown || cr.accountPolicyStale || cr.accountManualPaused != "" || len(a.rcRoot().hds.accounts.prefs) > 0)
+}
+
+// Resolve once and carry that ID across the launch boundary. If the host
+// removes it afterward, the existing server rejects the explicit ID.
+func (a *App) hdsResolveAccount(cr *hdsCreating) (string, bool) {
+	a.hdsAccountApplyPolicy(cr)
+	resolved := cr.accountID()
+	return resolved, hdsAccountStartAllowed(cr.account, resolved, cr.accountManualPaused, cr.accountPolicyKnown, cr.accountPolicyStale)
+}
+
+func hdsAccountStartAllowed(id, resolved, manual string, known, stale bool) bool {
+	if manual != "" && id == "" {
+		return false
+	}
+	if id != "" && (known || stale || manual != "") {
+		return resolved == id
+	}
+	return true
+}
+func hdsAccountChoiceAllowed(id, scope, manual string, sameConnection, known, stale, found, paused bool) bool {
+	if id == "" || scope == "" || stale || !found {
+		return false
+	}
+	if manual != "" {
+		return known && sameConnection && manual == scope
+	}
+	return !paused
+}
+func (cr *hdsCreating) accountScope(id string) string {
+	if host := cr.accountHost(); host != "" {
+		return host + "\x00" + string(cr.agent) + "\x00" + id
+	}
+	return ""
+}
 func (cr *hdsCreating) accountID() string {
-	if slices.ContainsFunc(cr.accounts(), func(x herdr.AgentAccount) bool { return x.ID == cr.account }) {
+	found := slices.ContainsFunc(cr.accounts(), func(x herdr.AgentAccount) bool { return x.ID == cr.account })
+	if hdsAccountChoiceAllowed(cr.account, cr.accountScope(cr.account), cr.accountManualPaused, cr.accountManualStore == cr.store, cr.accountPolicyKnown, cr.accountPolicyStale, found, cr.accountPolicyKnown && cr.accountPolicy.IsPaused(cr.account)) {
 		return cr.account
 	}
 	return ""
+}
+func hdsAccountLabel(name string, paused bool) string {
+	if paused {
+		return i18n.T("herdr.launch.pausedAccount", "{{name}} · paused locally", "name", name)
+	}
+	return name
 }
 
 func hdsRememberAccount(agent herdr.AgentKind, id string) {
@@ -62,8 +182,10 @@ func (cr *hdsCreating) restoreAccount() {
 	if !cr.accountRestored {
 		cr.accountRestored = true
 		var pref hdsLaunchPref
-		if artPrefGet(hdsLaunchPrefKey(cr.agent), &pref) {
-			cr.account = pref.Account
+		if cr.accountHost() == herdr.LocalHostID && !cr.accountPolicyStale && artPrefGet(hdsLaunchPrefKey(cr.agent), &pref) {
+			if !cr.accountPolicyKnown || !cr.accountPolicy.IsPaused(pref.Account) {
+				cr.account = pref.Account
+			}
 		}
 	}
 }
@@ -71,8 +193,14 @@ func (cr *hdsCreating) restoreAccount() {
 // hdsAccountChip picks the login a new chat starts on; nothing while the
 // agent has only the default one.
 func (a *App) hdsAccountChip(c *ui.Context, p *theme.Palette, cr *hdsCreating) {
+	a.hdsAccountApplyPolicy(cr)
 	list := cr.accounts()
-	if len(list) == 0 {
+	if cr.accountPolicyKnown {
+		if order := cr.accountPolicy.Ordered(list); order != nil {
+			list = order
+		}
+	}
+	if len(list) == 0 && cr.accountManualPaused == "" && !cr.accountPolicyStale && !(cr.accountPolicyKnown && cr.account != "") {
 		cr.accountPop.open = false
 		return
 	}
@@ -81,8 +209,11 @@ func (a *App) hdsAccountChip(c *ui.Context, p *theme.Palette, cr *hdsCreating) {
 	id, name := cr.accountID(), T("herdr.launch.defaultAccount", "Default account")
 	for _, x := range list {
 		if x.ID == id {
-			name = x.Name
+			name = hdsAccountLabel(x.Name, cr.accountPolicyKnown && cr.accountPolicy.IsPaused(x.ID))
 		}
+	}
+	if cr.account != "" && id == "" && (cr.accountPolicyStale || cr.accountManualPaused != "" || cr.accountPolicyKnown && cr.accountPolicy.IsPaused(cr.account)) {
+		name = T("herdr.launch.chooseAccount", "Choose account")
 	}
 	pop := &cr.accountPop
 	if cr.busy {
@@ -110,20 +241,31 @@ func (a *App) hdsAccountChip(c *ui.Context, p *theme.Palette, cr *hdsCreating) {
 				})
 				return it.Clicked()
 			}
-			pick := func(to string) {
+			pick := func(to string, paused bool) {
 				pop.open = false
-				if cr.agent == "codex" && cr.account != to {
+				if cr.agent == "codex" && (cr.account != to || cr.accountPolicyStale || cr.accountManualPaused != "" && cr.accountManualStore != cr.store) {
 					cr.launch = nil
 				}
-				cr.account = to
-				hdsRememberAccount(cr.agent, to)
+				cr.account, cr.accountManualPaused, cr.err = to, "", ""
+				cr.accountManualStore = nil
+				cr.accountRestored = true
+				if paused {
+					cr.accountManualPaused = cr.accountScope(to)
+					cr.accountManualStore = cr.store
+				} else if cr.accountHost() == herdr.LocalHostID && !cr.accountPolicyStale {
+					hdsRememberAccount(cr.agent, to)
+				}
 			}
 			if row("default", T("herdr.launch.defaultAccount", "Default account"), id == "", p.Foreground) {
-				pick("")
+				pick("", false)
 			}
 			for _, x := range list {
-				if row("a-"+x.ID, x.Name, id == x.ID, p.Foreground) {
-					pick(x.ID)
+				if cr.accountPolicyStale {
+					continue
+				}
+				paused := cr.accountPolicyKnown && cr.accountPolicy.IsPaused(x.ID)
+				if row("a-"+x.ID, hdsAccountLabel(x.Name, paused), id == x.ID, p.Foreground) {
+					pick(x.ID, paused)
 				}
 			}
 			ui.Row(c.Key("sep")).FillWidth().Padding(3, 4).Children(func() {
@@ -151,11 +293,16 @@ func hdcAccountName(c *ui.Context, p *theme.Palette, x herdr.AgentAccount) {
 
 // hdsAccounts is what the settings row knows of the computer's.
 type hdsAccounts struct {
-	of     *api.Client // whose
-	got    api.AgentAccounts
-	known  bool
-	asked  time.Time
-	asking bool
+	of         *api.Client // whose
+	got        api.AgentAccounts
+	known      bool
+	asked      time.Time
+	asking     bool
+	failed     bool
+	askSeq     uint64
+	knownStore *herdr.Store
+	prefsStore *herdr.Store
+	prefs      map[string]herdr.AccountPreferences
 
 	// The Add dialog, or with edit the rename one.
 	open     bool
@@ -178,13 +325,21 @@ func (a *App) hdsAccountsAsk(now bool) {
 	s := &a.hds.accounts
 	if s.of != a.client { // another computer's settings
 		s.of, s.got, s.known, s.asked, s.asking = a.client, api.AgentAccounts{}, false, time.Time{}, false
-		s.open, s.removing = false, false
+		s.open, s.removing, s.failed = false, false, false
+		s.knownStore = nil
+		s.askSeq++
 	}
 	if a.client == nil || s.asking || !now && time.Since(s.asked) < 30*time.Second {
 		return
 	}
 	s.asking, s.asked = true, time.Now()
+	s.askSeq++
+	seq := s.askSeq
 	client := a.client
+	var askedStore *herdr.Store
+	if !a.rcRemote() && !client.Remote {
+		askedStore = a.hdsAccountLiveStore()
+	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
@@ -193,12 +348,12 @@ func (a *App) hdsAccountsAsk(now bool) {
 			log.Printf("agent accounts: %v", err)
 		}
 		a.update(func() {
-			if s.of != client {
+			if s.of != client || s.askSeq != seq {
 				return
 			}
-			s.asking = false
+			s.asking, s.failed = false, err != nil
 			if err == nil {
-				s.got, s.known = got, true
+				s.got, s.known, s.knownStore = got, true, askedStore
 			}
 		})
 	}()
@@ -239,15 +394,118 @@ func (a *App) hdsAccountsSetting(c *ui.Context, p *theme.Palette) {
 	}
 }
 
-// hdsAccountsList is a line for each: whose, its name, who is signed in.
+func (a *App) hdsSettingsAccountStore(s *hdsAccounts) *herdr.Store {
+	if a.rcRemote() || a.client == nil || a.client.Remote || s.of != a.client || !s.known || s.failed || s.got.Off {
+		return nil
+	}
+	st := a.hdsAccountLiveStore()
+	if st == nil || st != s.knownStore {
+		s.knownStore = nil
+		return nil
+	}
+	if s.asking || time.Since(s.asked) > 30*time.Second {
+		return nil
+	}
+	return st
+}
+
+type hdsAccountDrag struct {
+	store *herdr.Store
+	agent herdr.AgentKind
+	id    string
+}
+
+func hdsAccountRows(all []api.AgentAccount, agent herdr.AgentKind) []herdr.AgentAccount {
+	var out []herdr.AgentAccount
+	for _, x := range all {
+		if x.Agent == string(agent) {
+			out = append(out, herdr.AgentAccount{ID: x.ID, Name: x.Name, Agent: x.Agent})
+		}
+	}
+	return out
+}
+func (a *App) hdsMoveAccount(s *hdsAccounts, st *herdr.Store, agent herdr.AgentKind, from, to string) {
+	if st == nil || a.hdsSettingsAccountStore(s) != st {
+		return
+	}
+	pref, ok := a.hdsAccountPolicyFor(st, agent, hdsAccountRows(s.got.Accounts, agent))
+	if !ok || len(pref.OrderedIDs) < 2 {
+		return
+	}
+	i, j := slices.Index(pref.OrderedIDs, from), slices.Index(pref.OrderedIDs, to)
+	if i < 0 || j < 0 || i == j {
+		return
+	}
+	ids := slices.Clone(pref.OrderedIDs)
+	ids = slices.Insert(slices.Delete(ids, i, i+1), j, from)
+	a.hdsAccountKeep(st, pref, ids, pref.PausedIDs)
+}
+func (a *App) hdsToggleAccountPause(s *hdsAccounts, st *herdr.Store, agent herdr.AgentKind, id string) {
+	if st == nil || a.hdsSettingsAccountStore(s) != st {
+		return
+	}
+	pref, ok := a.hdsAccountPolicyFor(st, agent, hdsAccountRows(s.got.Accounts, agent))
+	if !ok || !slices.Contains(pref.OrderedIDs, id) {
+		return
+	}
+	paused := slices.Clone(pref.PausedIDs)
+	if i := slices.Index(paused, id); i >= 0 {
+		paused = slices.Delete(paused, i, i+1)
+	} else {
+		paused = append(paused, id)
+	}
+	a.hdsAccountKeep(st, pref, pref.OrderedIDs, paused)
+}
 func (a *App) hdsAccountsList(c *ui.Context, p *theme.Palette) {
 	s, T := &a.hds.accounts, i18n.T
+	st := a.hdsSettingsAccountStore(s)
+	all := slices.Clone(s.got.Accounts)
+	prefs := map[string]herdr.AccountPreferences{}
+	if st != nil && sCap == nil {
+		for _, agent := range hdsAccountKinds {
+			pref, ok := a.hdsAccountPolicyFor(st, agent, hdsAccountRows(all, agent))
+			if !ok {
+				continue
+			}
+			prefs[string(agent)] = pref
+			byID := map[string]api.AgentAccount{}
+			for _, x := range all {
+				if x.Agent == string(agent) {
+					byID[x.ID] = x
+				}
+			}
+			j := 0
+			for i, x := range all {
+				if x.Agent == string(agent) {
+					all[i] = byID[pref.OrderedIDs[j]]
+					j++
+				}
+			}
+		}
+	}
 	ui.Column(c.Key("hds-accounts")).Children(func() {
-		for _, x := range s.got.Accounts {
-			ui.Row(c.Key("hds-account-" + x.ID)).MinHeight(30).AlignItems(ui.Center).Gap(8.125).Children(func() {
+		if sCap == nil {
+			hint := T("settings.general.accountPriorityLocal", "Priority and pause apply only to this controller session. Manual selection is available; no automatic switching.")
+			if st == nil {
+				hint = T("settings.general.accountPriorityOffline", "Priority controls require the connected local computer in this preview.")
+			}
+			ui.Text(c, hint).FontSize(textXs).TextColor(p.MutedForeground).TextAlign(ui.Start)
+		}
+		for _, x := range all {
+			agent := herdr.AgentKind(x.Agent)
+			pref, eligible := prefs[x.Agent]
+			rank := slices.Index(pref.OrderedIDs, x.ID)
+			editable := eligible && rank >= 0 && !s.busy && !s.open && !s.removing
+			reorder := editable && len(pref.OrderedIDs) >= 2
+			row := ui.Row(c.Key("hds-account-" + x.Agent + "-" + x.ID)).MinHeight(30).AlignItems(ui.Center).Gap(8.125)
+			row.Children(func() {
+				if reorder {
+					label := T("settings.general.accountPriorityDrag", "Drag to set {{name}} priority", "name", x.Name)
+					grip := ui.ButtonBase(c.Key("priority-grip")).Size(22, 24).Cursor(ui.CursorGrab).Label(label).Tooltip(label).Justify(ui.Center).AlignItems(ui.Center).Drag(hdsAccountDrag{st, agent, x.ID})
+					grip.Children(func() { ui.Icon(c, siPromptsGripVertical).Size(14, 14).TextColor(p.MutedForeground) })
+				}
 				hdsAgentMark(c, p, x.Agent, false, false)
-				ui.Text(c, x.Name).Grow(1).Shrink(1).MinWidth(0).FontSize(textSm).LineHeight(lhSm).TextColor(p.Foreground).
-					TextAlign(ui.Start).MaxLines(1).Ellipsis("…").Tooltip(x.Dir)
+				ui.Text(c, hdsAccountLabel(x.Name, eligible && pref.IsPaused(x.ID))).Grow(1).Shrink(1).MinWidth(0).FontSize(textSm).LineHeight(lhSm).TextColor(p.Foreground).TextAlign(ui.Start).MaxLines(1).Ellipsis("…").Tooltip(x.Dir)
 				who := x.Email
 				if !x.SignedIn {
 					who = T("settings.general.accountSignsIn", "Signs in with its first chat")
@@ -256,6 +514,21 @@ func (a *App) hdsAccountsList(c *ui.Context, p *theme.Palette) {
 					ui.Text(c, who).Shrink(1).MinWidth(0).FontSize(textXs).LineHeight(lhXs).TextColor(p.MutedForeground).SingleLine().Ellipsis("…")
 				}
 				ui.Row(c.Key("do")).Gap(1.625).Shrink(0).Children(func() {
+					if reorder && rank > 0 && sIconButton(c.Key("priority-up"), p, siChevronUp, T("settings.general.accountPriorityUp", "Move {{name}} up", "name", x.Name), 24, 24).Clicked() {
+						a.hdsMoveAccount(s, st, agent, x.ID, pref.OrderedIDs[rank-1])
+					}
+					if reorder && rank+1 < len(pref.OrderedIDs) && sIconButton(c.Key("priority-down"), p, siChevronDown, T("settings.general.accountPriorityDown", "Move {{name}} down", "name", x.Name), 24, 24).Clicked() {
+						a.hdsMoveAccount(s, st, agent, x.ID, pref.OrderedIDs[rank+1])
+					}
+					if editable {
+						label := T("settings.general.accountPauseLocal", "Pause locally")
+						if pref.IsPaused(x.ID) {
+							label = T("settings.general.accountUnpauseLocal", "Unpause locally")
+						}
+						if sButton(c.Key("priority-pause"), p, btnOutlineSm, label, false).Clicked() {
+							a.hdsToggleAccountPause(s, st, agent, x.ID)
+						}
+					}
 					if sIconButton(c, p, hdsIPencil, T("settings.general.renameAccount", "Rename account"), 24, 24).Clicked() {
 						s.open, s.edit, s.agent, s.name, s.dir, s.err = true, x.ID, x.Agent, x.Name, x.Dir, ""
 					}
@@ -264,6 +537,11 @@ func (a *App) hdsAccountsList(c *ui.Context, p *theme.Palette) {
 					}
 				})
 			})
+			if reorder {
+				if d, ok := ui.Drop[hdsAccountDrag](row); ok && d.store == st && d.agent == agent {
+					a.hdsMoveAccount(s, st, agent, d.id, x.ID)
+				}
+			}
 		}
 	})
 }

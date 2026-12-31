@@ -67,6 +67,7 @@ func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'
 type machineSeen struct {
 	codex, claude, agy codexRead
 	asked              time.Time
+	answered           bool // successful machine read in the current pass
 }
 
 // Machines are the agents' logins on the other computers.
@@ -88,6 +89,7 @@ func Machines(list func() ([]Machine, bool), exec func(machine, line string, tim
 					was = &machineSeen{}
 				}
 				known[m.Name] = was
+				was.answered = false
 				if !m.Up {
 					continue
 				}
@@ -98,6 +100,7 @@ func Machines(list func() ([]Machine, bool), exec func(machine, line string, tim
 						return
 					}
 					was.told(out, now)
+					was.answered = true
 					if ask {
 						was.asked = now
 					}
@@ -123,6 +126,9 @@ func Machines(list func() ([]Machine, bool), exec func(machine, line string, tim
 					a := r.Account
 					a.own, a.machine, a.dir, a.Label = true, m.Label, "machine:"+m.Name, m.Label
 					a.Windows = slices.Clone(a.Windows)
+					if !s.answered && !r.at.IsZero() {
+						a.AsOf = r.at.UTC().Format(time.RFC3339)
+					}
 					out = append(out, dated(a, r.at, claudeFresh))
 				}
 			}

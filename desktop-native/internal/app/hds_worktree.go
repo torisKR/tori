@@ -374,9 +374,13 @@ type hdsCreating struct {
 	launch *hdsLaunch
 	pane   string
 	// account: the login it starts on, "" the default (hds_accounts.go).
-	account         string
-	accountRestored bool
-	accountPop      cmpHover
+	account                                string
+	accountRestored                        bool
+	accountManualPaused                    string
+	accountManualStore                     *herdr.Store
+	accountPolicy                          herdr.AccountPreferences
+	accountPolicyKnown, accountPolicyStale bool
+	accountPop                             cmpHover
 }
 
 // hdsWtLine is a step in the creating log; shown once it has played its
@@ -444,6 +448,12 @@ func (a *App) hdsCreate(cr *hdsCreating, worktree bool) {
 	if cr.busy {
 		return
 	}
+	resolvedAccount, accountOK := a.hdsResolveAccount(cr)
+	if !accountOK {
+		cr.err = i18n.T("herdr.launch.accountChoiceRequired", "Account changed or was paused. Select an account again before starting.")
+		a.pushToast(toastError, cr.err, "")
+		return
+	}
 	s := &a.hds
 	cr.attempt++
 	attempt := cr.attempt
@@ -455,7 +465,7 @@ func (a *App) hdsCreate(cr *hdsCreating, worktree bool) {
 	}
 	lazy, prompt, typed, atts := cr.lazy, cr.pending, cr.pendingTyped, cr.pendingAtts
 	pane, permMode := cr.pane, cr.resolvePermMode()
-	opt := herdr.StartOptions{PermMode: permMode, Account: cr.accountID(), Launch: cr.launch.Args()}
+	opt := herdr.StartOptions{PermMode: permMode, Account: resolvedAccount, Launch: cr.launch.Args()}
 	onStep := func(st herdr.WorktreeStep) {
 		a.update(func() {
 			if cr.busy && cr.attempt == attempt && len(cr.log) < 16 {

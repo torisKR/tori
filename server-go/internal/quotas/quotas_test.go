@@ -480,11 +480,11 @@ func TestReadsBehindTheAnswer(t *testing.T) {
 	if u := used(); u != 2 {
 		t.Fatalf("not read again after the minute (%v)", u)
 	}
-	// Past its reset, a window is whole again, whatever was last read.
+	// Past its reset the window is unknown until a new observation.
 	fail = true
 	now = now.Add(20 * time.Minute)
 	got, _ := s.Accounts(context.Background(), false)
-	if w := got[0].Windows[0]; w.Used != 0 || w.ResetsAt != "" {
+	if w := got[0].Windows[0]; w.Text != "Reset passed; usage unknown" || w.ResetsAt != "" || !w.resetUnverified {
 		t.Errorf("after the reset: %+v", w)
 	}
 	if got[0].AsOf == "" {
@@ -518,8 +518,9 @@ func TestOldNumbersAreForgotten(t *testing.T) {
 	if got := read(at(-21 * day)); fmt.Sprint(got) != "[month 30 credits 0]" {
 		t.Errorf("three weeks old: %q", got)
 	}
-	// Two days old, they are whole again after the reset, as before.
-	if got := read(at(-2 * day)); fmt.Sprint(got) != "[5 hours 0 7 days 0 7 days · Opus 0 month 30 credits 0]" {
+	// Two days old, expired windows retain their last raw figures internally,
+	// but present status-only text on the wire; never verified zero.
+	if got := read(at(-2 * day)); fmt.Sprint(got) != "[5 hours 40 7 days 61 7 days · Opus 0 month 30 credits 0]" {
 		t.Errorf("two days old: %q", got)
 	}
 	windows = windows[:3]

@@ -36,8 +36,8 @@ const (
 	refreshGap = 20 * time.Second
 	// staleAfter is how long numbers stand undated when reads fail.
 	staleAfter = 15 * time.Minute
-	// forgetAfter is how long a window is taken to be whole again after its
-	// reset when nothing newer was read: the longest of the agents' own.
+	// forgetAfter is how long an unverified elapsed window is retained
+	// before it is omitted entirely: the longest of the agents' own.
 	forgetAfter = 7 * 24 * time.Hour
 	// sameReset is how far apart two reads of one window's reset may be.
 	sameReset = 2 * time.Minute
@@ -45,13 +45,14 @@ const (
 
 // Window is one allowance: Used percent of it is spent.
 type Window struct {
-	Name      string
-	Group     string
-	Used      float64
-	Display   string
-	Text      string
-	Unlimited bool
-	ResetsAt  string
+	Name            string
+	Group           string
+	Used            float64
+	Display         string
+	Text            string
+	Unlimited       bool
+	ResetsAt        string
+	resetUnverified bool // elapsed reset, no newer observation
 }
 
 // Account is one login's or key's allowance.
@@ -74,7 +75,7 @@ type Account struct {
 // tells reports a figure: rows of words alone are not worth a line.
 func (a Account) tells() bool {
 	for _, w := range a.Windows {
-		if w.Text == "" {
+		if w.Text == "" || w.resetUnverified {
 			return true
 		}
 	}
@@ -258,9 +259,8 @@ func (s *Service) Accounts(ctx context.Context, refresh bool) (out []Account, pe
 	return out, pending
 }
 
-// at is the account at now: a window whose reset has passed since the read
-// is whole again. In numbers older than forgetAfter it is left out: the plan
-// may have ended since, and it'd show as all there for good (Discord: never).
+// at projects a cached account at now. An elapsed reset is not a new observation.
+// After forgetAfter, leave old elapsed windows out entirely.
 func (a Account) at(now time.Time) Account {
 	read, err := time.Parse(time.RFC3339Nano, a.AsOf)
 	old := err == nil && now.Sub(read) > forgetAfter
@@ -271,8 +271,9 @@ func (a Account) at(now time.Time) Account {
 			if old {
 				continue
 			}
-			if err == nil {
-				w.Used, w.Display, w.ResetsAt = 0, "", ""
+			if err == nil && !w.Unlimited {
+				w.Text, w.Display, w.ResetsAt = "Reset passed; usage unknown", "", ""
+				w.resetUnverified = true
 			}
 		}
 		ws = append(ws, w)
