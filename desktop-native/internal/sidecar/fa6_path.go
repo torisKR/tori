@@ -32,18 +32,37 @@ const fa6EnvMark = "_ALMA_SHELL_ENV_"
 
 var fa6ANSI = lazyre.New("\x1b\\[[0-9;?]*[ -/]*[@-~]")
 
+// The source-preview entry point sets this marker before startup. Do not
+// launch a login shell: even a PATH-only probe can run the user's profiles.
+func fa6PreviewNoLoginShell() bool {
+	return os.Getenv("TORI_SOURCE_PREVIEW") == "1"
+}
+
 // fa6FixPath merges the login shell's PATH into the process's (darwin and
-// linux; ALMA_FA6_NO_FIXPATH=1 skips it).
+// linux; ALMA_FA6_NO_FIXPATH=1 or Tori source preview skips it).
 func fa6FixPath() {
+	if fa6PreviewNoLoginShell() {
+		fa6DropPathJob()
+		return
+	}
 	if runtime.GOOS == "windows" || os.Getenv("ALMA_FA6_NO_FIXPATH") == "1" {
 		return
 	}
 	fa6PathOnce.Do(func() {
+		if fa6PreviewNoLoginShell() {
+			fa6DropPathJob()
+			return
+		}
 		j := fa6TakePathJob()
 		if j == nil {
 			j = fa6StartPathJob()
 		}
 		<-j.done
+		// An ordinary prewarm may have completed before preview mode was
+		// observed. Do not merge its result or apply the macOS fallback.
+		if fa6PreviewNoLoginShell() {
+			return
+		}
 		shellPath := j.path
 		before := os.Getenv("PATH")
 		merged := fa6MergePath(shellPath, before)
@@ -51,7 +70,7 @@ func fa6FixPath() {
 			// fix-path's fallback when the shell gives nothing.
 			merged = fa6MergePath("/opt/homebrew/bin:/usr/local/bin", before)
 		}
-		if merged != before {
+		if merged != before && !fa6PreviewNoLoginShell() {
 			os.Setenv("PATH", merged)
 			log.Printf("PATH from the login shell in %v: %s", j.took.Round(time.Millisecond), merged)
 		}
@@ -77,14 +96,25 @@ var (
 )
 
 // PrewarmPath starts looking up the login shell's PATH for the server the
-// launch is about to start (darwin and linux; ALMA_FA6_NO_FIXPATH=1 skips
-// it).
+// launch is about to start (darwin and linux; ALMA_FA6_NO_FIXPATH=1 or Tori
+// source preview skips it).
 func PrewarmPath() {
+	if fa6PreviewNoLoginShell() {
+		fa6DropPathJob()
+		return
+	}
 	if runtime.GOOS == "windows" || os.Getenv("ALMA_FA6_NO_FIXPATH") == "1" {
 		return
 	}
 	fa6JobMu.Lock()
 	defer fa6JobMu.Unlock()
+	if fa6PreviewNoLoginShell() {
+		if fa6Job != nil {
+			fa6Job.cancel()
+			fa6Job = nil
+		}
+		return
+	}
 	if fa6Job == nil {
 		fa6Job = fa6StartPathJob()
 	}
@@ -93,6 +123,11 @@ func PrewarmPath() {
 func fa6StartPathJob() *fa6PathJob {
 	ctx, cancel := context.WithCancel(context.Background())
 	j := &fa6PathJob{done: make(chan struct{}), cancel: cancel}
+	if fa6PreviewNoLoginShell() {
+		cancel()
+		close(j.done)
+		return j
+	}
 	go func() {
 		defer cancel()
 		start := time.Now()
@@ -135,6 +170,9 @@ func fa6ShellPath(timeout time.Duration) string {
 // fa6ShellPathCtx is fa6ShellPath under parent, saying whether it ran out
 // of time.
 func fa6ShellPathCtx(parent context.Context, timeout time.Duration) (path string, timedOut bool) {
+	if fa6PreviewNoLoginShell() {
+		return "", false
+	}
 	sh := os.Getenv("SHELL")
 	if sh == "" {
 		sh = "/bin/sh"
@@ -149,6 +187,9 @@ func fa6ShellPathCtx(parent context.Context, timeout time.Duration) (path string
 	cmd.Env = append(os.Environ(), "DISABLE_AUTO_UPDATE=true", "ZSH_TMUX_AUTOSTARTED=true", "ZSH_TMUX_AUTOSTART=false")
 	cmd.WaitDelay = time.Second // a shell that leaves a child holding stdout
 	fa6NoTerminal(cmd)
+	if fa6PreviewNoLoginShell() {
+		return "", false
+	}
 	out, err := cmd.Output()
 	timedOut = ctx.Err() == context.DeadlineExceeded && parent.Err() == nil
 	if err != nil && len(out) == 0 {

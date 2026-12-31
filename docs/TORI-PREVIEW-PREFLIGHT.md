@@ -73,13 +73,24 @@ user's home or account. A test of the checker is not a test of GUI execution.
   notification remains so Go waiters are not left pending. Non-preview behavior
   remains separate; these are scoped guards, not global hook or plugin sandboxing.
 
+- Native source preview skips the inherited login-shell PATH lookup at its
+  prewarm, merge and direct lookup entrypoints. A pending ordinary prewarm
+  is canceled/discarded rather than taken by a preview backend start.
+  Native main refuses inherited `ELECTRON_RUN_AS_NODE` and nonempty
+  `TORI_SERVER_CMD` before normal startup setup; direct preview backend starts
+  refuse these inputs before resolving an executable. These changes are
+  exercised with synthetic sentinel/process fixtures and source-order tests,
+  not a real login profile, app launch, Node helper or user credential.
+  Other inherited executable-selection, direct helper, PATH and environment
+  paths are still unreviewed; this is not an execution sandbox.
+
 ## Remaining gates before a runnable preview
 
 | Remaining path or capability | Required evidence before executing the real app |
 | --- | --- |
 | Desktop startup, package initialization and filesystem identity | A dedicated fresh, canonical owner-controlled directory and synthetic HOME/XDG paths; no user mounts, legacy database or settings; no unsafe aliases, symlinks or inherited paths; test actual import initialization inside a constrained process. |
 | OS credentials | `SafeStorageEnv` can still call the system credential store. First disable or replace access with ephemeral synthetic keys and prove that no system keychain, Secret Service, or existing credential store can be read or modified. Never enter real credentials. |
-| Shell / helpers / executable selection | Desktop sidecar path prewarm can invoke a login shell. `TORI_SERVER_CMD`, Node selection, inherited environment and helper entrypoints need early validation and an allowlist of known, hashed executables. No real shell/profile, agent socket, or arbitrary command override. |
+| Shell / helpers / executable selection | Login-shell prewarm and the arbitrary `TORI_SERVER_CMD` / legacy Electron helper override are now denied in source preview. Other Node selection, inherited PATH/environment and helper entrypoints still need early validation and an allowlist of known, hashed executables. No real shell/profile, agent socket, or arbitrary command override. |
 | Old config, hooks, tasks, plugins and MCP | Other Go config helpers still refer to `~/.config/alma`; boot may initialize mail, MCP and skills or watch Herdr. Node module imports and plugin activation initiated outside the guarded boot chain can still execute other callbacks; explicit hooks and plugin routes are not comprehensively disabled. Each side effect needs a scoped synthetic substitute or a deny-by-default guard. |
 | Egress and IPC | Backend run can prewarm model catalogs and other providers; local route deny lists do not provide a network firewall or authorization boundary. Use a private process identity/mount namespace and verified no-egress or specifically isolated loopback networking, private IPC/display, no host credential sockets, and no live service/provider connections. |
 | Functional verification and resource claims | Only after the isolation gates pass, launch the actual app against empty synthetic state, check clean process ownership, bounded shutdown and a real first window. Measure idle and active CPU/RSS on equivalent workloads. Linux checks cannot validate macOS, Windows, mobile, or production packaging. |

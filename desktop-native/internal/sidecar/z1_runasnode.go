@@ -25,6 +25,12 @@ func Z1RunAsNode(exe string, args []string) (code int, handled bool) {
 	if os.Getenv("ELECTRON_RUN_AS_NODE") == "" {
 		return 0, false
 	}
+	// The inherited helper accepts arbitrary Node arguments. Refuse it in
+	// source preview before changing the environment or looking up a runtime.
+	if err := PreviewLaunchEnvError(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1, true
+	}
 	os.Unsetenv("ELECTRON_RUN_AS_NODE")
 	bundle := BundleDir(exe)
 	node := filepath.Join(bundle, "runtime", "node")

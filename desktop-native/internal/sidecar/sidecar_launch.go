@@ -82,14 +82,40 @@ func isFile(p string) bool {
 	return err == nil && !st.IsDir()
 }
 
+// PreviewLaunchEnvError rejects inherited helper/command overrides in the
+// source-preview process before any path, platform or credential discovery.
+// Outside preview this does not change legacy command resolution.
+func PreviewLaunchEnvError() error {
+	if os.Getenv("TORI_SOURCE_PREVIEW") != "1" {
+		return nil
+	}
+	return previewLaunchEnvError()
+}
+
+// StartWith always starts a source-preview backend, even when called by a
+// process without the marker. Its first step calls this same input check
+// unconditionally; do not let an override select a different executable.
+func previewLaunchEnvError() error {
+	if os.Getenv("ELECTRON_RUN_AS_NODE") != "" {
+		return errors.New("Tori source preview: ELECTRON_RUN_AS_NODE helper is disabled")
+	}
+	if strings.TrimSpace(os.Getenv("TORI_SERVER_CMD")) != "" {
+		return errors.New("Tori source preview: TORI_SERVER_CMD override is disabled")
+	}
+	return nil
+}
+
 // Resolve returns how to start the backend, first found of:
-//   - ALMA_SERVER_CMD, a command line split on spaces;
+//   - TORI_SERVER_CMD outside source-preview mode, split on spaces;
 //   - the bundled server: BundleDir's runtime/node lib/server.mjs;
 //   - a bundled alma-server launcher (bin/alma-server[.cmd], the Linux
 //     server package's layout);
 //   - node <repo>/bin/server.mjs in a development checkout, found walking
 //     up from the working directory, then from the executable.
 func Resolve() (*Launch, error) {
+	if err := PreviewLaunchEnvError(); err != nil {
+		return nil, err
+	}
 	if v := strings.TrimSpace(os.Getenv("TORI_SERVER_CMD")); v != "" {
 		f := strings.Fields(v)
 		return &Launch{Name: f[0], Args: f[1:], Source: "TORI_SERVER_CMD"}, nil

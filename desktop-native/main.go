@@ -28,6 +28,11 @@ func main() {
 		os.Exit(code)
 	}
 	_ = os.Setenv("TORI_SOURCE_PREVIEW", "1")
+	// Fail before data paths, logs, platform setup or backend discovery.
+	if err := sidecar.PreviewLaunchEnvError(); err != nil {
+		log.Print(err)
+		os.Exit(1)
+	}
 	_ = os.Unsetenv("ALMA_DATA_DIR")
 	if d := sidecar.DataDir(); d != "" {
 		_ = os.Setenv("ALMA_DATA_DIR", d)

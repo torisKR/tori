@@ -196,6 +196,17 @@ jobs:
         env:
           GOPROXY: off
         run: go test tori_bot_profile.go tori_bot_profile_test.go -count=1
+      - name: Test preview shell and launch refusal using synthetic fixtures
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          gomodcache="$(go env GOMODCACHE)"
+          gocache="$(go env GOCACHE)"
+          go_bin="$(command -v go)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-preview-launch.XXXXXX")
+          mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$gomodcache" GOCACHE="$gocache" GOMAXPROCS=2 "$go_bin" test -buildvcs=false -mod=readonly -p 1 ./internal/sidecar -run '^(TestToriPreview(DirectPathSkipsShell|PrewarmSkipsJob|FixPathDoesNotChangePATHOrConsumeOnce|PrewarmCancelsPendingOrdinaryJob|FixDiscardsCompletedOrdinaryJob|FixRechecksModeAfterTakenJob|StartWithDropsPathBeforeLaunch|LegacyHelperRejected|OverrideRejectedByResolvers|StartRejectsBeforeResolution|LaunchEnvExactMarkerAndEmpty|StartRejectsAndDiscardsPendingPath|NativeLaunchGuardBeforeSetup)|TestTori(LegacyHelperOffAndNonPreviewPreserved|NonPreviewOverrideResolutionPreserved)|TestFa6(ParseShellPath|MergePath)|TestZ1NodeArgs|TestZ1RunAsNodeOff|TestResolveBundle|TestBundleDir|TestCommandStripsBundleIdentifier)$' -count=1 -v
       - name: Test read-only desktop preflight without loading the app
         working-directory: desktop-native
         env:

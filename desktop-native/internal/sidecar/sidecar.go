@@ -104,6 +104,13 @@ func Start(ctx context.Context) (*Server, error) {
 // it answers. A server the app started (opts.Attach) is supervised: it is
 // started again when it dies (fa6_supervise.go).
 func StartWith(ctx context.Context, opts Options) (*Server, error) {
+	// This Tori preview never takes a pending login-shell PATH lookup.
+	fa6DropPathJob()
+	// This path always forces the preview marker on its child, even for
+	// direct callers. Refuse launch overrides before ports or path lookup.
+	if err := previewLaunchEnvError(); err != nil {
+		return nil, err
+	}
 	port := opts.Port
 	if port == 0 {
 		port = Port()
@@ -119,7 +126,6 @@ func StartWith(ctx context.Context, opts Options) (*Server, error) {
 		return nil, err
 	}
 	instance := hex.EncodeToString(marker[:])
-	fa6FixPath() // fa6_path.go: the login shell's PATH, as origin's fix-path
 	l, err := resolveLaunch()
 	if err != nil {
 		return nil, err
