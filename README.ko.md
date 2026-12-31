@@ -6,6 +6,8 @@ Tori는 [Alma](https://github.com/yetone/alma)에서 파생된 독립 오픈소�
 
 > **설치 가능한 릴리스가 아닌 개발 소스 스냅샷입니다.** Linux(amd64)에서 Go 백엔드와 네이티브 Go 데스크톱 컴파일을 확인했습니다. 실제 실행 파일을 실행하거나 패키징하지 않았습니다. Node 번들링, macOS/Windows/iOS/Android 빌드, 완전한 런타임 격리, 실제 CPU/RAM 절감은 아직 검증되지 않았습니다.
 
+**설치 배포는 아직 제공되지 않습니다.** GitHub Releases, Homebrew(macOS), WinGet(Windows)는 동일하게 검증된 릴리스 산출물을 사용하도록 준비 중입니다. [배포 초안 및 릴리스 검증 기준](docs/TORI-DISTRIBUTION-DRAFT.md).
+
 ## 빠른 시작: 오프라인 데모
 
 검토된 소스 체크아웃의 루트에서 실행합니다. Go 1.26.0 또는 호환되는 이후 버전이 설치되어 있어야 합니다. 타사 Go 모듈이나 인증 정보는 필요하지 않습니다.

@@ -8,6 +8,8 @@ Tori is an independent open-source project derived from [Alma](https://github.co
 
 > **Development source snapshot, not an installable release.** The Go backend and native Go desktop have compiled on Linux (amd64). Neither actual executable has been launched or packaged. Node bundling, macOS/Windows/iOS/Android builds, full runtime isolation and actual CPU/RAM savings remain unverified.
 
+**Distribution is not available yet.** GitHub Releases, Homebrew (macOS) and WinGet (Windows) will share the same reviewed release artifacts. [Distribution draft and release gates](docs/TORI-DISTRIBUTION-DRAFT.md).
+
 ## Quick start: offline demo
 
 Run from the root of a reviewed source checkout with Go 1.26.0 or a compatible later version already installed. No third-party Go module or credentials are needed.

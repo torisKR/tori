@@ -81,16 +81,7 @@ func run() error {
 	p.gs1Flags()
 	p.m12Flags()
 	flag.Parse()
-	if webOnly == "" {
-		return errors.New("Tori source preview: package, release, signing and update feeds disabled until independently reviewed")
-	}
-	if done, err := p.k2Parsed(); done {
-		return err
-	}
-	if done, err := p.x4Parsed(); done { // x4_sign.go
-		return err
-	}
-	if done, err := p.m12Parsed(); done { // m12_macos12.go
+	if err := toriPreviewPackGuard(flag.CommandLine, webOnly); err != nil {
 		return err
 	}
 
@@ -129,6 +120,17 @@ func run() error {
 			return err
 		}
 		return buildWeb(p.wt, dir, p.version) // web.go
+	}
+	// The source-preview guard above requires explicit web-only mode, which
+	// returns before reaching any of these retained upstream dispatchers.
+	if done, err := p.k2Parsed(); done {
+		return err
+	}
+	if done, err := p.x4Parsed(); done { // x4_sign.go
+		return err
+	}
+	if done, err := p.m12Parsed(); done { // m12_macos12.go
+		return err
 	}
 	if notesFile != "" {
 		b, err := os.ReadFile(notesFile)

@@ -6,6 +6,8 @@ Tori là dự án mã nguồn mở độc lập phát triển từ [Alma](https:
 
 > **Đây là bản chụp mã nguồn đang phát triển, không phải bản phát hành có thể cài đặt.** Máy chủ Go và ứng dụng máy tính để bàn Go gốc đã được biên dịch trên Linux (amd64). Chưa khởi chạy hoặc đóng gói các tệp thực thi thực tế. Việc đóng gói Node, bản dựng macOS/Windows/iOS/Android, cách ly hoàn toàn khi chạy và mức tiết kiệm CPU/RAM thực tế đều chưa được xác minh.
 
+**Chưa có bản phân phối để cài đặt.** GitHub Releases, Homebrew (macOS) và WinGet (Windows) dự kiến sử dụng cùng các gói phát hành đã được xác minh. [Bản nháp phân phối và điều kiện phát hành](docs/TORI-DISTRIBUTION-DRAFT.md).
+
 ## Bắt đầu nhanh: bản demo ngoại tuyến
 
 Chạy từ thư mục gốc của bản sao mã nguồn đã được xem xét, với Go 1.26.0 hoặc phiên bản mới hơn tương thích đã cài đặt. Không cần mô-đun Go của bên thứ ba hay thông tin xác thực.

@@ -20,7 +20,7 @@
     {
       "path": "README.md",
       "original_blob": "64b3be289126d839d26a043a2fa615d7b9fb58ae",
-      "candidate_blob": "e267c8b1fd2bc942bf3d3ec014593965417ec138"
+      "candidate_blob": "d8da2b3b7fbb1d1908d0846a6178ffd6d4b46ed6"
     },
     {
       "path": "SECURITY.md",
@@ -70,7 +70,7 @@
     {
       "path": "desktop-native/cmd/almapack/main.go",
       "original_blob": "4b6558b878b5024ac8aacc5f23a62a61ca810bf3",
-      "candidate_blob": "9eb0a81e65717b472ad16882ecff91a59ef00e42"
+      "candidate_blob": "dbe2d9cf2355041539c09b7158a59770de07845e"
     },
     {
       "path": "desktop-native/cmd/almapack/stage.go",
