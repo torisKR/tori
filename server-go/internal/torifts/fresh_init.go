@@ -155,7 +155,7 @@ func initializeFreshCandidate(ctx context.Context, e Evidence, fault func(string
 	}
 	created, statErr := file.Stat()
 	closeErr := file.Close()
-	if statErr != nil || closeErr != nil || !created.Mode().IsRegular() || lease != nil && !lease.privateCreated(created) {
+	if statErr != nil || closeErr != nil || !created.Mode().IsRegular() || lease != nil && !lease.privateCreated(root, created) {
 		return coreUnavailable("state-changed", false)
 	}
 	if !step("after-exclusive-create") {
@@ -421,6 +421,9 @@ func observeFreshFTS(ctx context.Context, candidate rowQuery) (ok bool) {
 			ok = false
 		}
 	}()
+	if !reviewMemoryTemp(ctx, reference) {
+		return false
+	}
 	if _, err = reference.ExecContext(ctx, contentfulDDL); err != nil {
 		return false
 	}

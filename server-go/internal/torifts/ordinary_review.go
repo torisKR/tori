@@ -172,6 +172,21 @@ func emptyOrdinaryRows(ctx context.Context, q rowQuery, reference []catalogRow) 
 	return true
 }
 
+// Require in-memory temporary storage on reviewed reference connections.
+func reviewMemoryTemp(ctx context.Context, db interface {
+	ordinaryExecer
+	rowQuery
+}) bool {
+	if ctx == nil || ctx.Err() != nil {
+		return false
+	}
+	if _, err := db.ExecContext(ctx, "PRAGMA temp_store=MEMORY"); err != nil {
+		return false
+	}
+	var value int
+	return db.QueryRowContext(ctx, "PRAGMA temp_store").Scan(&value) == nil && value == 2
+}
+
 // Observe against an exact same-engine, in-memory reference of the full
 // reviewed ordinary/FTS core. Called both inside the fresh transaction before
 // commit and after immutable close. Still NOT app-schema/vector readiness.
@@ -189,6 +204,9 @@ func observeOrdinaryReview(ctx context.Context, candidate rowQuery) (ok bool) {
 			ok = false
 		}
 	}()
+	if !reviewMemoryTemp(ctx, reference) {
+		return false
+	}
 	if _, err = reference.ExecContext(ctx, "PRAGMA foreign_keys=ON"); err != nil {
 		return false
 	}
