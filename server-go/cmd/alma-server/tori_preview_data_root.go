@@ -159,3 +159,10 @@ func toriPreviewInformationalOutput(command, version string) (string, bool) {
 func toriPreviewServeGate() error {
 	return errors.New("Tori source preview: independent Go and Node backend stage is not verified; serve disabled")
 }
+
+// The review-only launch evidence cannot authorize a child, and the staged
+// executable/script plus complete dependency/runtime verification do not
+// exist yet. No environment, cwd, sibling file or PATH fallback is allowed.
+func toriPreviewChildTargets() (string, string, error) {
+	return "", "", errors.New("Tori source preview: independent reviewed Node launch provider unavailable")
+}

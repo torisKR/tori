@@ -26,7 +26,12 @@
 # %LOCALAPPDATA%\Programs\Alma, the HKCU uninstall entry, shortcuts, the
 # alma:// class, the Run value) is checked to be absent first, or exported,
 # and removed or restored afterwards.
+# Tori refuses this retained upstream entry before any filesystem,
+# registry, certificate, installer or updater access. The body is inert.
 param([int]$Port = 0, [int]$ServerPort = 0)
+throw 'Tori source preview: legacy Alma packaging, takeover and updater scripts are disabled.'
+exit 2
+<#
 # Free ports by default: other runs on the test machine hold fixed ones.
 function FreePort { $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0); $l.Start(); $n = $l.LocalEndpoint.Port; $l.Stop(); $n }
 if (-not $Port) { $Port = FreePort }
@@ -321,3 +326,4 @@ http.createServer((req, res) => {
     if ($left) { Write-Host "LEFT BEHIND: $($left -join '; ')" } else { Write-Host 'clean: no install, keys, shortcuts or temp folder left' }
 }
 if (-not $pass) { exit 1 }
+#>

@@ -1,202 +1,79 @@
-import { spawn } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// The package's launcher (bin/alma-server), run against fake copies of the
-// server: each copy's runtime/node is a script that logs which copy ran and
-// then does what the copy's `behave` file says.
+// The old upstream launcher picked installed/downloaded Alma server copies,
+// marked failed versions, and supervised/restarted children. Those are
+// disabled in Tori source preview, not a supported installation or update
+// path. Test the actual source boundary using only a synthetic guard copy.
 const LAUNCHER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'alma-server-launcher.sh');
+const MESSAGE = 'Tori source preview: legacy Alma server launcher is disabled.';
+const BODY_PREFIX = '#|';
+const PREFIX = [
+    `command printf '%s\\n' '${MESSAGE}' >&2`,
+    'command exit 2',
+    "case 'tori-preview-disabled' in",
+    "    'legacy-alma-body-unreachable')",
+];
 
-const FAKE_NODE = `#!/bin/sh
-root=$(cd "$(dirname "$0")/.." && pwd)
-# Read before the log line: a test may remove the copy once it sees that line.
-b=$(cat "$root/behave" 2>/dev/null || echo exit0)
-echo "$(cat "$root/VERSION") home=$ALMA_SERVER_HOME versions=\${ALMA_SERVER_VERSIONS:-} supervised=\${ALMA_SERVER_SUPERVISED:-} args=$*" >>"$ALMA_TEST_LOG"
-case $b in
-    install) mv "$ALMA_TEST_PENDING"/* "$ALMA_SERVER_VERSIONS"/ && exit 75 ;;
-    sleep)
-        trap 'echo term >>"$ALMA_TEST_LOG"; exit 0' TERM
-        echo up >>"$ALMA_TEST_LOG"
-        while :; do sleep 0.05; done
-        ;;
-    exit*) exit "\${b#exit}" ;;
-esac
-`;
+const SUFFIX = ['        ;;', 'esac'];
 
-let tmp: string;
-let log: string;
-let pending: string;
-let data: string;
-let versions: string;
-let pkg: string;
-
-beforeEach(() => {
-    tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'alma-launcher-')));
-    log = path.join(tmp, 'log');
-    pending = path.join(tmp, 'pending');
-    data = path.join(tmp, 'data');
-    versions = path.join(data, 'server', 'versions');
-    pkg = path.join(tmp, 'opt', 'alma-server');
-    fs.mkdirSync(pending);
-    fs.mkdirSync(versions, { recursive: true });
-});
-afterEach(() => {
-    fs.rmSync(tmp, { recursive: true, force: true });
-});
-
-function copy(root: string, version: string, behave = 'exit0', extra: { ok?: boolean } = {}): string {
-    fs.mkdirSync(path.join(root, 'bin'), { recursive: true });
-    fs.mkdirSync(path.join(root, 'runtime'), { recursive: true });
-    fs.mkdirSync(path.join(root, 'lib'), { recursive: true });
-    fs.copyFileSync(LAUNCHER, path.join(root, 'bin', 'alma-server'));
-    fs.chmodSync(path.join(root, 'bin', 'alma-server'), 0o755);
-    fs.writeFileSync(path.join(root, 'runtime', 'node'), FAKE_NODE, { mode: 0o755 });
-    fs.writeFileSync(path.join(root, 'lib', 'server.mjs'), '');
-    fs.writeFileSync(path.join(root, 'VERSION'), `${version}\n`);
-    fs.writeFileSync(path.join(root, 'behave'), behave);
-    if (extra.ok) fs.writeFileSync(path.join(root, '.ok'), '');
-    return root;
+function reviewedPrefix() {
+    const raw = fs.readFileSync(LAUNCHER, 'utf8');
+    expect(raw.startsWith('#!/bin/sh -p\n')).toBe(true);
+    const lines = raw.trimEnd().split(/\r?\n/);
+    while (lines.length && (!lines[0].trim() || lines[0].trimStart().startsWith('#'))) lines.shift();
+    expect(lines.slice(0, PREFIX.length)).toEqual(PREFIX);
+    expect(lines.slice(-SUFFIX.length)).toEqual(SUFFIX);
+    expect(lines.slice(PREFIX.length, -SUFFIX.length).every(line => line.startsWith(BODY_PREFIX))).toBe(true);
+    return lines.slice(0, PREFIX.length).join('\n') + '\n';
 }
 
-function launch(args: string[], env: Record<string, string> = {}, onLine?: (line: string, kill: (sig: NodeJS.Signals) => void) => void) {
-    return new Promise<{ code: number | null; stderr: string; log: string[] }>((resolve, reject) => {
-        const child = spawn(path.join(pkg, 'bin', 'alma-server'), args, {
-            cwd: tmp,
-            env: { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: tmp, ALMA_TEST_LOG: log, ALMA_TEST_PENDING: pending, ...env } as unknown as NodeJS.ProcessEnv,
-            stdio: ['ignore', 'ignore', 'pipe'],
-        });
-        let stderr = '';
-        child.stderr.on('data', c => (stderr += c));
-        let seen = 0;
-        const poll = onLine
-            ? setInterval(() => {
-                  const lines = readLog();
-                  for (; seen < lines.length; seen++) onLine(lines[seen], sig => child.kill(sig));
-              }, 50)
-            : null;
-        const timer = setTimeout(() => {
-            child.kill('SIGKILL');
-            reject(new Error(`launcher timed out; log: ${readLog().join('\n')}`));
-        }, 25_000);
-        child.on('exit', code => {
-            clearTimeout(timer);
-            if (poll) clearInterval(poll);
-            resolve({ code, stderr, log: readLog() });
-        });
+describe('Tori source-preview legacy server launcher refusal', () => {
+    it('refuses before any legacy path, downloaded version or child resolution', () => {
+        reviewedPrefix();
     });
-}
 
-function readLog(): string[] {
-    try {
-        return fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean);
-    } catch {
-        return [];
+    for (const supervised of ['', '1']) {
+        it.skipIf(process.platform === 'win32')(`refuses the synthetic entry (supervised=${supervised || 'unset'})`, () => {
+            const prefix = reviewedPrefix();
+            const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tori-launcher-refusal-'));
+            try {
+                const legacy = path.join(tmp, 'legacy-data');
+                const version = path.join(legacy, 'server', 'versions', '0.4.1200', 'VERSION');
+                const sentinel = path.join(tmp, 'legacy-child-ran');
+                fs.mkdirSync(path.dirname(version), { recursive: true });
+                fs.writeFileSync(version, 'synthetic downloaded version\n');
+                const fixture = path.join(tmp, 'guard.sh');
+                // Never execute the retained real launcher body.
+                fs.writeFileSync(fixture, prefix + BODY_PREFIX + 'printf "legacy child ran\\n" > "$SENTINEL"\n' + SUFFIX.join('\n') + '\n');
+                const child = spawnSync('/bin/sh', [fixture, 'serve', '--data-dir', legacy], {
+                    cwd: tmp,
+                    env: {
+                        PATH: '/nonexistent',
+                        HOME: tmp,
+                        XDG_DATA_HOME: tmp,
+                        ALMA_DATA_DIR: legacy,
+                        ALMA_SERVER_SUPERVISED: supervised,
+                        ALMA_SERVER_HOME: legacy,
+                        ALMA_GO_SERVER: '0',
+                        SENTINEL: sentinel,
+                    },
+                    encoding: 'utf8',
+                    timeout: 2000,
+                });
+                expect(child.error).toBeUndefined();
+                expect(child.status).toBe(2);
+                expect(child.stderr).toBe(MESSAGE + '\n');
+                expect(child.stdout).toBe('');
+                expect(fs.existsSync(sentinel)).toBe(false);
+                expect(fs.readFileSync(version, 'utf8')).toBe('synthetic downloaded version\n');
+            } finally {
+                fs.rmSync(tmp, { recursive: true, force: true });
+            }
+        });
     }
-}
-
-const ran = (lines: string[]) => lines.filter(l => /^\d/.test(l)).map(l => l.split(' ')[0]);
-
-describe('alma-server launcher', () => {
-    it('runs the newest usable copy, by number, skipping bad and broken ones', async () => {
-        copy(pkg, '0.4.1');
-        copy(path.join(versions, '0.4.3'), '0.4.3');
-        copy(path.join(versions, '0.4.10'), '0.4.10');
-        copy(path.join(versions, '0.4.20'), '0.4.20');
-        fs.writeFileSync(path.join(versions, '0.4.20.bad'), '');
-        copy(path.join(versions, '0.4.30'), '0.4.29'); // VERSION is not its name
-        copy(path.join(versions, '0.4.40'), '0.4.40');
-        fs.rmSync(path.join(versions, '0.4.40', 'lib', 'server.mjs')); // half there
-        fs.mkdirSync(path.join(versions, '.tmp-0.4.50-1-2'));
-
-        const r = await launch(['--data-dir', data]);
-        expect(r.code).toBe(0);
-        expect(ran(r.log)).toEqual(['0.4.10']);
-        // The copy knows it is one, the server where versions go; the
-        // supervised flag is the launcher's alone.
-        expect(r.log[0]).toContain(`home=${path.join(versions, '0.4.10')} versions=${versions} supervised= args=${path.join(versions, '0.4.10', 'lib', 'server.mjs')} --data-dir ${data}`);
-    });
-
-    it("lets a newer package (a new image) win over older downloads, and run other commands from the newest", async () => {
-        copy(pkg, '0.5.0');
-        copy(path.join(versions, '0.4.10'), '0.4.10');
-        const r = await launch(['--version'], { ALMA_DATA_DIR: data });
-        expect(r.code).toBe(0);
-        expect(ran(r.log)).toEqual(['0.5.0']);
-        // Not the server: nothing to supervise, no updater wiring.
-        expect(r.log[0]).toContain('versions= ');
-    });
-
-    it('finds the data directory the server will use', async () => {
-        copy(pkg, '0.4.1');
-        const xdg = path.join(tmp, 'xdg');
-        copy(path.join(xdg, 'alma', 'server', 'versions', '0.4.2'), '0.4.2');
-        expect(ran((await launch(['pair'], { XDG_DATA_HOME: xdg })).log)).toEqual(['0.4.2']);
-        fs.rmSync(log);
-        expect(ran((await launch(['status', '--data-dir=data'])).log)).toEqual(['0.4.1']); // relative: <cwd>/data, no versions
-        fs.rmSync(log);
-        copy(path.join(versions, '0.4.3'), '0.4.3');
-        expect(ran((await launch(['status', '--data-dir=data'])).log)).toEqual(['0.4.3']);
-    });
-
-    it('starts the newest copy again when the server exits with 75', async () => {
-        copy(pkg, '0.4.1', 'install');
-        copy(path.join(pending, '0.4.2'), '0.4.2', 'exit0');
-        const r = await launch(['serve', '--data-dir', data]);
-        expect(r.code).toBe(0);
-        expect(ran(r.log)).toEqual(['0.4.1', '0.4.2']);
-    }, 30_000);
-
-    it('goes on with a downloaded copy when its own was removed under it', async () => {
-        copy(pkg, '0.4.9', 'install');
-        copy(path.join(pending, '0.4.2'), '0.4.2', 'exit0');
-        const r = await launch(['serve', '--data-dir', data], {}, line => {
-            if (line.startsWith('0.4.9')) fs.rmSync(pkg, { recursive: true, force: true });
-        });
-        expect(r.code).toBe(0);
-        expect(ran(r.log)).toEqual(['0.4.9', '0.4.2']);
-    }, 30_000);
-
-    it('marks a new version that fails before it was up bad, and runs the previous one', async () => {
-        copy(pkg, '0.4.1', 'exit0');
-        copy(path.join(versions, '0.4.2'), '0.4.2', 'exit1');
-        const r = await launch(['--data-dir', data]);
-        expect(r.code).toBe(0);
-        expect(ran(r.log)).toEqual(['0.4.2', '0.4.1']);
-        expect(fs.existsSync(path.join(versions, '0.4.2.bad'))).toBe(true);
-        expect(r.stderr).toContain('0.4.2 exited with status 1');
-        // And never again.
-        fs.rmSync(log);
-        expect(ran((await launch(['--data-dir', data])).log)).toEqual(['0.4.1']);
-    });
-
-    it('does not blame the new version when the previous one fails the same way', async () => {
-        copy(pkg, '0.4.1', 'exit2');
-        copy(path.join(versions, '0.4.2'), '0.4.2', 'exit2');
-        const r = await launch(['--data-dir', data]);
-        expect(r.code).toBe(2);
-        expect(ran(r.log)).toEqual(['0.4.2', '0.4.1']);
-        expect(fs.existsSync(path.join(versions, '0.4.2.bad'))).toBe(false);
-    });
-
-    it("keeps a version that was up (.ok) and passes its exit status on", async () => {
-        copy(pkg, '0.4.1');
-        copy(path.join(versions, '0.4.2'), '0.4.2', 'exit3', { ok: true });
-        const r = await launch(['--data-dir', data]);
-        expect(r.code).toBe(3);
-        expect(ran(r.log)).toEqual(['0.4.2']);
-        expect(fs.existsSync(path.join(versions, '0.4.2.bad'))).toBe(false);
-    });
-
-    it('passes SIGTERM to the server and exits with its status', async () => {
-        copy(pkg, '0.4.1', 'sleep');
-        const r = await launch(['--data-dir', data], {}, (line, kill) => {
-            if (line === 'up') kill('SIGTERM');
-        });
-        expect(r.code).toBe(0);
-        expect(r.log).toContain('term');
-        expect(ran(r.log)).toEqual(['0.4.1']);
-    });
 });

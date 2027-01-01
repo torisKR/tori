@@ -23,6 +23,33 @@ version acceptance. Output is deterministic; no input paths, environment
 overrides or packager flags are accepted. Target support, artifact bytes and
 release availability are not implied.
 
+## Independent native stage identity contract
+
+The draft above now draws its exact proposed DMG/EXE identity from
+`packaging/tori/stageidentity`, also used by the retained native packager's
+refusal boundary. The typed contract includes a Tori-only name, slug,
+installed identifier, target paths, runtime package spelling, and separate
+per-user install/data/registry identities. The reserved Tori URI scheme is
+not registered. The Go source import name remains the attributed upstream
+module path, not a package/install identifier.
+
+The validator accepts only the exact blocked target/version candidate.
+Its optional canonical evidence decoder rejects extra or duplicate fields
+(including nested updater, signing and installer-removal settings), alternate
+paths/identifiers, and omitted policy fields. It does not normalize a legacy
+or aliased path into a valid one. The contract contains **no executable
+installer or update configuration** and is not a parser for arbitrary mygo
+projects.
+
+In the retained `cmd/almapack` code, the independent native stage refusal
+follows the primary web-only boundary and refuses non-web mode before inherited
+module/repo/version/output path lookup, legacy dispatch, stage directory
+assignment/removal, and direct mygo build. It evaluates the same fixed inherited name/slug/identifier,
+backend/runtime package and protocol literals the old stage would emit,
+together with its in-memory updater/signing/takeover options, and refuses.
+Even a valid Tori identity is not permission to stage. The existing
+web-only command guard remains unchanged.
+
 ## Proposed independent installed identity
 
 | Contract | macOS | Windows |
@@ -54,6 +81,43 @@ The Windows NSIS identity include begins with an unconditional
 `!error` directive so consuming it cannot build an installer. It contains only
 identity defines, no section, registry mutation, runtime command, file
 operations or hooks.
+
+## Retained Alma entry points are not Tori installers
+
+The upstream `cmd/almapack` native/release guard remains in force. Separate
+legacy takeover/update E2E wrappers can otherwise act *before* that CLI
+checks its flags. In source preview, the following entries refuse
+unconditionally before reading installation paths, environment-driven
+configuration, registry, signing state, or opening installer/updater
+processes:
+
+- `desktop-native/scripts/z1-electron-takeover-{linux,mac,rpm,rpm-inner}.sh`
+- `desktop-native/scripts/z1-electron-takeover-win.ps1` and
+  `fa6-machine-takeover-win.ps1`
+- `desktop-native/scripts/k2-update-e2e-{linux.sh,win.ps1}` and
+  `package-update-e2e.sh`
+- `electron/headless/alma-server-launcher.sh`, which otherwise selected
+  downloaded Alma server versions from legacy data locations.
+
+The historical shell lines are retained losslessly with an added `#|`
+prefix on every line in a statically nonmatching literal `case` branch;
+stripping exactly that prefix recovers the original historical bytes. The
+branch contains **no command or input redirection**. In particular, an
+inert-looking here-document attached to `:` would be unsafe if an inherited
+Bash function shadows `:` and `command`, or a hostile sourced caller aliases
+`case` to choose the branch. Historical comments remain inert even in that
+matched branch. Direct shebangs select absolute `/bin/bash -p` or `/bin/sh -p`
+(single shebang argument `-p`) to suppress inherited startup files and
+imported Bash functions on supported shells. PowerShell bodies remain
+byte-exact block comments. There is **no wrapper environment or argument
+opt-out**. Normal sourcing refuses and exits its shell. An already hostile
+caller/interpreter can override refusal status or execute its own startup
+code; that is not an execution sandbox. Tests inspect source boundaries and
+execute only small synthetic guard copies with marker comments, including
+exported/sourced function and sourced case-alias overrides; they do not
+invoke a native installer, launch a backend, read a real prior installation,
+use signing credentials, or prove registry/uninstall behavior on Windows.
+The independent Tori package and installer are still unimplemented.
 
 ## Remaining work before native installation
 

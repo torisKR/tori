@@ -1,67 +1,81 @@
 package selfupdate
 
 import (
+	"bytes"
+	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
-// TestLauncherServer is the server of TestServiceStartsDownloadedCopy: the
-// first copy installs the next and asks for a restart, the next cleans up.
-func TestLauncherServer(t *testing.T) {
-	pending := os.Getenv("ALMA_TEST_PENDING")
-	if pending == "" {
-		t.Skip("run by TestServiceStartsDownloadedCopy")
-	}
-	home, versions := os.Getenv("ALMA_SERVER_HOME"), os.Getenv("ALMA_SERVER_VERSIONS")
-	if os.Rename(pending, filepath.Join(versions, "0.4.1200")) == nil {
-		os.Exit(RelaunchExitCode)
-	}
-	u := New(Options{Current: filepath.Base(home), Arch: "x64", Platform: "linux", VersionsDir: versions, Home: home})
-	u.MarkHealthy()
-	u.Cleanup()
-	os.WriteFile(os.Getenv("ALMA_TEST_RAN"), []byte(filepath.Base(home)), 0o644)
-	os.Exit(0)
-}
-
-// The real launcher, started the way a service whose ExecStart names a
-// downloaded copy starts it: after an update that path must still start.
-func TestServiceStartsDownloadedCopy(t *testing.T) {
-	script, err := os.ReadFile("../../../electron/headless/alma-server-launcher.sh")
+// The retained upstream service launcher previously adopted the newest
+// downloaded Alma server, including legacy versions directories. That is
+// not a Tori source-preview operation. Verify its entry refusal without
+// running the historical launcher body or a real updater/child process.
+func TestToriLegacyLauncherRefusesBeforeDownloadedCopy(t *testing.T) {
+	raw, err := os.ReadFile("../../../electron/headless/alma-server-launcher.sh")
 	if err != nil {
-		t.Skip(err)
+		t.Fatal(err)
 	}
-	tmp := t.TempDir()
-	data, pending, ran := filepath.Join(tmp, "data"), filepath.Join(tmp, "next"), filepath.Join(tmp, "ran")
-	versions := filepath.Join(data, "server", "versions")
-	copyAt := func(root, version string) {
-		for name, text := range map[string]string{
-			"VERSION":         version + "\n",
-			"bin/alma-server": string(script),
-			"runtime/node":    "#!/bin/sh\n",
-			"lib/server.mjs":  "",
-			"go/alma-server":  "#!/bin/sh\nexec '" + os.Args[0] + "' -test.run '^TestLauncherServer$'\n",
-		} {
-			p := filepath.Join(root, name)
-			os.MkdirAll(filepath.Dir(p), 0o755)
-			if err := os.WriteFile(p, []byte(text), 0o755); err != nil {
+	const message = "Tori source preview: legacy Alma server launcher is disabled."
+	const bodyPrefix = "#|"
+	const prefix = "command printf '%s\\n' '" + message + "' >&2\ncommand exit 2\ncase 'tori-preview-disabled' in\n    'legacy-alma-body-unreachable')\n"
+	const suffix = "        ;;\nesac\n"
+	lines := strings.Split(strings.TrimRight(string(raw), "\n"), "\n")
+	for len(lines) > 0 && (strings.TrimSpace(lines[0]) == "" || strings.HasPrefix(strings.TrimSpace(lines[0]), "#")) {
+		lines = lines[1:]
+	}
+	if len(lines) < 7 || !strings.HasPrefix(string(raw), "#!/bin/sh -p\n") || !strings.HasPrefix(strings.Join(lines, "\n")+"\n", prefix) || !strings.HasSuffix(strings.Join(lines, "\n")+"\n", suffix) {
+		t.Fatal("legacy launcher does not unconditionally refuse before path resolution")
+	}
+	for _, line := range lines[4 : len(lines)-2] {
+		if !strings.HasPrefix(line, bodyPrefix) {
+			t.Fatal("legacy launcher contains executable historical text")
+		}
+	}
+
+	for _, supervised := range []string{"", "1"} {
+		t.Run("supervised="+supervised, func(t *testing.T) {
+			tmp := t.TempDir()
+			legacy := filepath.Join(tmp, "legacy-data")
+			version := filepath.Join(legacy, "server", "versions", "0.4.1200", "VERSION")
+			if err := os.MkdirAll(filepath.Dir(version), 0o700); err != nil {
 				t.Fatal(err)
 			}
-		}
-	}
-	copyAt(filepath.Join(versions, "0.4.1100"), "0.4.1100")
-	copyAt(pending, "0.4.1200")
-	service := filepath.Join(versions, "0.4.1100", "bin", "alma-server")
-	for _, start := range []string{"first", "after the update"} {
-		os.Remove(ran)
-		cmd := exec.Command(service, "serve", "--data-dir", data)
-		cmd.Env = append(os.Environ(), "ALMA_TEST_PENDING="+pending, "ALMA_TEST_RAN="+ran, "HOME="+tmp)
-		out, err := cmd.CombinedOutput()
-		got, _ := os.ReadFile(ran)
-		if err != nil || strings.TrimSpace(string(got)) != "0.4.1200" {
-			t.Fatalf("%s start: %v, ran %q\n%s", start, err, got, out)
-		}
+			want := []byte("synthetic downloaded version\n")
+			if err := os.WriteFile(version, want, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			ran := filepath.Join(tmp, "legacy-child-ran")
+			fixture := filepath.Join(tmp, "guard.sh")
+			// Only the verified source prefix and a synthetic marker body.
+			body := prefix + bodyPrefix + "printf 'legacy child ran\\n' > \"$SENTINEL\"\n" + suffix
+			if err := os.WriteFile(fixture, []byte(body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, "/bin/sh", fixture, "serve", "--data-dir", legacy)
+			cmd.Dir = tmp
+			cmd.Env = []string{"PATH=/nonexistent", "HOME=" + tmp, "XDG_DATA_HOME=" + tmp,
+				"ALMA_DATA_DIR=" + legacy, "ALMA_SERVER_SUPERVISED=" + supervised,
+				"ALMA_GO_SERVER=0", "ALMA_SERVER_HOME=" + legacy, "SENTINEL=" + ran}
+			out, err := cmd.CombinedOutput()
+			var exit *exec.ExitError
+			if !errors.As(err, &exit) || exit.ExitCode() != 2 || string(out) != message+"\n" {
+				t.Fatalf("unexpected launcher refusal: %v, %q", err, out)
+			}
+			if _, err := os.Lstat(ran); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("synthetic child was reached: %v", err)
+			}
+			got, err := os.ReadFile(version)
+			if err != nil || !bytes.Equal(got, want) {
+				t.Fatalf("synthetic downloaded version changed: %v, %q", err, got)
+			}
+		})
 	}
 }

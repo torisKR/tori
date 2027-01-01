@@ -5,9 +5,8 @@
 //
 // Historical runtime wiring below is not accepted for source-preview launch:
 //
-//	ALMA_NODE_SERVER  the Node server entry (default: server.mjs next to this
-//	                  binary, else bin/server.mjs in the working directory)
-//	ALMA_NODE_BIN     the node binary (default: node on PATH)
+//	ALMA_NODE_SERVER  inherited Node script override (disabled)
+//	ALMA_NODE_BIN     inherited Node executable override (disabled)
 //	ALMA_NODE_PORT    a fixed private port for the Node server (default: any)
 //	ALMA_GO_ROUTES    which route groups Go serves: all (default), off (pure
 //	                  proxy), a list ("settings,health") or exclusions
@@ -165,27 +164,6 @@ func leadingInt(s string) int {
 	}
 	return n
 }
-
-func nodeScript() string {
-	if s := os.Getenv("ALMA_NODE_SERVER"); s != "" {
-		return s
-	}
-	if exe, err := os.Executable(); err == nil {
-		if p := filepath.Join(filepath.Dir(exe), "server.mjs"); fileExists(p) {
-			return p
-		}
-	}
-	return filepath.Join("bin", "server.mjs")
-}
-
-func nodeBin() string {
-	if s := os.Getenv("ALMA_NODE_BIN"); s != "" {
-		return s
-	}
-	return "node"
-}
-
-func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 // listen binds 127.0.0.1:port, moving up while a port is taken (like the
 // Node server's findAvailablePort).
@@ -347,6 +325,14 @@ func main() {
 	if err := toriPreviewServeGate(); err != nil {
 		log.Fatal(err)
 	}
+	// Even a future change to the serve gate must not select a relative
+	// script, PATH executable or caller-controlled override. A separate
+	// reviewed stage launch provider is required; review-only file evidence
+	// is not permission to start a child.
+	nodePath, scriptPath, err := toriPreviewChildTargets()
+	if err != nil || !filepath.IsAbs(nodePath) || !filepath.IsAbs(scriptPath) {
+		log.Fatal("Tori source preview: absolute reviewed Node child targets unavailable")
+	}
 	// Check every raw data-root input before the old argument/env preparation
 	// can normalize or replace it. Only the dedicated platform Tori root may
 	// be created; no arbitrary --data-dir or inherited Alma aliases.
@@ -402,8 +388,8 @@ func main() {
 		ExecPath:     resolvedExecPath(),
 		BuildVersion: strings.TrimSpace(buildVersion),
 		Child: nodechild.Config{
-			Node:   nodeBin(),
-			Script: nodeScript(),
+			Node:   nodePath,
+			Script: scriptPath,
 			Args:   []string{"serve"},
 			Env:    env,
 			Port:   fixed,
