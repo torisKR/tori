@@ -18,7 +18,8 @@ import (
 // Independently characterize why the *actual* native metadata contract is
 // unavailable before asserting lease success. No ACL repair, no inherited
 // fallback, no database initialization. The factory must still agree.
-func darwinNativeFixtureSupport(root string) string {
+func darwinNativeFixtureSupport(t *testing.T, root string) string {
+	t.Helper()
 	info, ok := safeRoot(root)
 	if !ok || !darwinOwnerDir(info, true) {
 		return "root-not-owner-private-canonical"
@@ -53,9 +54,12 @@ func darwinNativeFixtureSupport(root string) string {
 		return "same-local-apfs-unavailable"
 	}
 	if !guard.descriptorNoACL(p) {
+		darwinLogFixtureACLDiagnostic(t, guard, p, "parent")
+		darwinLogFixtureACLDiagnostic(t, guard, r, "root")
 		return "parent-explicit-no-acl-evidence-unavailable"
 	}
 	if !guard.descriptorNoACL(r) {
+		darwinLogFixtureACLDiagnostic(t, guard, r, "root")
 		return "root-explicit-no-acl-evidence-unavailable"
 	}
 	return ""
@@ -76,7 +80,7 @@ func darwinNativeFixtureChild(t *testing.T, base, root string) {
 		filepath.Clean(root) != root {
 		t.Fatal("TORI_NATIVE_OBSERVATION status=failed reason=child-fixture-path")
 	}
-	if reason := darwinNativeFixtureSupport(root); reason != "" {
+	if reason := darwinNativeFixtureSupport(t, root); reason != "" {
 		t.Fatalf("TORI_NATIVE_OBSERVATION platform=darwin-arm64 status=failed reason=child-%s app_ready=false", reason)
 	}
 	f, e := openDarwinDirectory(root, nil)
@@ -120,7 +124,7 @@ func TestDarwinARM64NativeFreshLeaseObservation(t *testing.T) {
 	nativeReviewFixtureCleanup(t, root)
 	nativeReviewFixtureEmpty(t, root)
 	evidence := Evidence{Root: root, RootValidated: true, FreshCreationAuthorized: true}
-	if reason := darwinNativeFixtureSupport(root); reason != "" {
+	if reason := darwinNativeFixtureSupport(t, root); reason != "" {
 		// The real public review factory must also refuse unsupported metadata.
 		l, e := AcquireFreshOrdinaryReviewLease(context.Background(), evidence)
 		if l != nil {
