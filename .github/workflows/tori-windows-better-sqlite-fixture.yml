@@ -9,6 +9,9 @@ on:
       - 'tools/tori_windows_better_sqlite_fixture.py'
       - 'tools/test_tori_windows_better_sqlite_fixture.py'
       - 'tools/tori_windows_better_sqlite_source_pins.json'
+      - 'tools/tori_windows_sqlite_resolution.py'
+      - 'tools/test_tori_windows_sqlite_resolution.py'
+      - 'tools/tori_windows_sqlite_resolution_pins.json'
       - 'tools/native-better-sqlite-fixture/**'
       - 'tools/tori_native_node_abi_fixture.py'
       - 'tools/tori_windows_node_link_input.py'
@@ -22,6 +25,9 @@ on:
       - 'tools/tori_windows_better_sqlite_fixture.py'
       - 'tools/test_tori_windows_better_sqlite_fixture.py'
       - 'tools/tori_windows_better_sqlite_source_pins.json'
+      - 'tools/tori_windows_sqlite_resolution.py'
+      - 'tools/test_tori_windows_sqlite_resolution.py'
+      - 'tools/tori_windows_sqlite_resolution_pins.json'
       - 'tools/native-better-sqlite-fixture/**'
       - 'tools/tori_native_node_abi_fixture.py'
       - 'tools/tori_windows_node_link_input.py'
@@ -78,7 +84,10 @@ jobs:
           test "$(git rev-parse HEAD)" = "$FIXTURE_SOURCE_COMMIT"
       - name: Reject unreviewed archive members and tool arguments offline
         shell: bash
-        run: python -B -m unittest discover -s tools -p test_tori_windows_better_sqlite_fixture.py
+        run: |
+          python -B -m unittest discover -s tools -p test_tori_windows_better_sqlite_fixture.py
+          python -B -m unittest discover -s tools -p test_tori_windows_sqlite_resolution.py
+          python -O -B -m unittest discover -s tools -p test_tori_windows_sqlite_resolution.py
       - name: Compile the exact locked addon and test only an in-memory component
         shell: bash
         run: python -B tools/tori_windows_better_sqlite_fixture.py --target windows-x64
@@ -87,4 +96,5 @@ jobs:
         shell: bash
         run: |
           echo "Built and exercised the reviewed better-sqlite3 12.2.0 source on the exact Node ABI137 Windows x64 fixture." >> "$GITHUB_STEP_SUMMARY"
+          echo "Observed selected better-sqlite3/bindings/file-uri-to-path CJS paths using only the official Node resolver; normal bindings were not invoked." >> "$GITHUB_STEP_SUMMARY"
           echo "Only the isolated in-memory component; no full runtime, app, installer, signing, or release." >> "$GITHUB_STEP_SUMMARY"

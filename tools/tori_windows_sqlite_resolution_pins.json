@@ -1,0 +1,130 @@
+{
+  "lock_sha256": "b807ad943760472c8d367ceb24e13e9b565a2a57bc1f117cfaccbdc21d582c68",
+  "packages": [
+    {
+      "all_members": [
+        {
+          "path": "package.json",
+          "sha256": "a87721fe406e1f1798fef44d697b46ea1efe346fda118010334713346ee4207c",
+          "size": 660,
+          "source_blob_sha1": "d027ee78aa7def55fe96d8b64360aae96f3f062e"
+        },
+        {
+          "path": "bindings.js",
+          "sha256": "8e32a0d37f20bd6f7d5bdbf99d041aa27be47cbbe5172ac13ebf7380a10b3bf6",
+          "size": 5986,
+          "source_blob_sha1": "727413a19969f773d01a2d18f8f42d892cf8fabe"
+        },
+        {
+          "path": "LICENSE.md",
+          "sha256": "85fde19744c84cfacb04aed732c0392ba221231b26090d3271d2ed865bfc0792",
+          "size": 1108,
+          "source_blob_sha1": "5a92289f6da20b098e17461fe40be795d3a1c079"
+        },
+        {
+          "path": "README.md",
+          "sha256": "a5552f138725ba2768610c9362f5c7387c8ac80c61fc68477a4f97b7412bba86",
+          "size": 3476,
+          "source_blob_sha1": "5b3e7a81b5dda64c8ca807ce4c5220e1f0a13839"
+        }
+      ],
+      "archive_integrity": "sha512-p2q/t/mhvuOj/UeLlV6566GD/guowlr0hHxClI0W9m7MWYkL1F0hLo+0Aexs9HSPCtR1SXQ0TD3MMKrXZajbiQ==",
+      "archive_sha256": "d77781178c5bd89a91b1f6c5556acd511b1b5927eb13e2ad8189cac29eeb0907",
+      "archive_size": 4174,
+      "archive_url": "https://registry.npmjs.org/bindings/-/bindings-1.5.0.tgz",
+      "license": "MIT",
+      "package": "bindings",
+      "selected_members": [
+        "LICENSE.md",
+        "bindings.js",
+        "package.json"
+      ],
+      "source_commit": "bcdc7cadf839ef84c9bd9e21c697f2a727b2b1d3",
+      "source_file_match_count": 4,
+      "unpacked_size": 11230,
+      "version": "1.5.0"
+    },
+    {
+      "all_members": [
+        {
+          "path": "package.json",
+          "sha256": "71eb1e24bb9694f89c613fa0aa307f977dd43f41d11794c7b48fabf6c55f66b0",
+          "size": 717,
+          "source_blob_sha1": "b6a4a0752ec3603d52d11c4daa2a4ae0cf0a7ad7"
+        },
+        {
+          "path": ".npmignore",
+          "sha256": "bfb16fc2dc3b7f24e20981aa586e31d66293c81eb7c2e5d0a9bbb252b13c6271",
+          "size": 14,
+          "source_blob_sha1": "07e6e472cc75fafa944e2a6d4b0f101bc476c060"
+        },
+        {
+          "path": "README.md",
+          "sha256": "a801a028d69327433eb397e69fd0aea3f58b80a76222ffbae129d8808913251a",
+          "size": 2073,
+          "source_blob_sha1": "ab30be8f326d0da390a4c3063d59c9f90c91140c"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "75070206e4ee2a749be52444cecc05101ca8d314c9d6d335ff914046cbf086a0",
+          "size": 1083,
+          "source_blob_sha1": "e1af78389b2250b3a587fa5a0bd1d15d38002e3e"
+        },
+        {
+          "path": "index.js",
+          "sha256": "e62293e871bdd5a7449ff3c7956c9536ec1d2ea7369461de77322b5256bb93e7",
+          "size": 1723,
+          "source_blob_sha1": "48cb280c04c3ae94fea36b5a54c757fbd3a91637"
+        },
+        {
+          "path": ".travis.yml",
+          "sha256": "14cfedcd0d39a797fb56787bc06b46d09aa2786084bb0dec49467b9720fb2979",
+          "size": 472,
+          "source_blob_sha1": "016bb6e7ce4c538e596c8c6ab226b029848f6faa"
+        },
+        {
+          "path": "index.d.ts",
+          "sha256": "46eb38b4f992126135e00159041a6e69e46402e56613bdc891d7b0d28fc31e37",
+          "size": 77,
+          "source_blob_sha1": "99dc3f966bce204ee0e05cfcf3af43b5437e2db4"
+        },
+        {
+          "path": "History.md",
+          "sha256": "0b06e981a4318af1daef8b6ef0c6ff794e9b18a0a3e0738a65c9063988016d2e",
+          "size": 433,
+          "source_blob_sha1": "c8682be48228cd42c14d5a05b6199f536301bc29"
+        },
+        {
+          "path": "test/test.js",
+          "sha256": "223c25dba6fefbb7cb491b026a32f070b1425475d3cd2d04627be5d71a07fd38",
+          "size": 666,
+          "source_blob_sha1": "79305dcae2492e76f0cefc8fe1ff566eb878b7b6"
+        },
+        {
+          "path": "test/tests.json",
+          "sha256": "b48c50c1328ab8522fc0bf91923ea42fb59e63e847b967dac88123cb5e5b185d",
+          "size": 810,
+          "source_blob_sha1": "b935a639a30e60b43b9648d42febe2f4ed8854e0"
+        }
+      ],
+      "archive_integrity": "sha512-0Zt+s3L7Vf1biwWZ29aARiVYLx7iMGnEUl9x33fbB/j3jR81u/O2LbqK+Bm1CDSNDKVtJ/YjwY7TUd5SkeLQLw==",
+      "archive_sha256": "5440cdf67e75ab96f36a6be63c1d4c3d54255b1d0970273710fecfebfab06fb3",
+      "archive_size": 3549,
+      "archive_url": "https://registry.npmjs.org/file-uri-to-path/-/file-uri-to-path-1.0.0.tgz",
+      "license": "MIT",
+      "package": "file-uri-to-path",
+      "selected_members": [
+        "LICENSE",
+        "index.js",
+        "package.json"
+      ],
+      "source_commit": "db012b4db2c9da9f6eeb5202b4a493450482e0e4",
+      "source_file_match_count": 10,
+      "unpacked_size": 8068,
+      "version": "1.0.0"
+    }
+  ],
+  "prior_private_source_proof_sha256": "ba59f79be85f4b4a6b08aa7afe1cccbe56cecb6caddb4b17d593b320425aff07",
+  "schema_version": 1,
+  "scope": "exact selected normal CJS resolution only, no package evaluation or release"
+}

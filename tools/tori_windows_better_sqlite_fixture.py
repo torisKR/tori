@@ -30,6 +30,8 @@ ABI_DRIVER_SHA256 = "3f5b2049958b83031430f22cf0ce44be2a4141b793d9fd99afefadb8a41
 ADDON_PINS_SHA256 = "d2ce3529d138f0cee631f08546261069ea3bb0956131fa010e26032fed0d75e9"
 SMOKE_PATH = HERE / "native-better-sqlite-fixture" / "smoke.cjs"
 SMOKE_SHA256 = "92061098bbdb45034b5953ce0fd8536948c1973664ace402a69c8ab8c4290ab2"
+RESOLUTION_DRIVER = HERE / "tori_windows_sqlite_resolution.py"
+RESOLUTION_DRIVER_SHA256 = "ca3ce71fb6fb33841a1381bab3edfe6f5e1f6fa9a11e4df5924d7f49bedd712e"
 ARCHIVE_URL = "https://registry.npmjs.org/better-sqlite3/-/better-sqlite3-12.2.0.tgz"
 ARCHIVE_SIZE = 2594859
 ARCHIVE_SHA256 = "0d0a263ac2296abe3d85fbc56e7c22eb7aa2861c929d963f9227298064559044"
@@ -131,6 +133,21 @@ def load_driver():
                  "windows_tools", "run", "exact", "file_row", "blocked_diagnostic"):
         need(callable(getattr(module, name, None)), "reviewed ABI helper contract differs")
     return module
+
+def load_resolution_driver():
+    raw = read_exact(RESOLUTION_DRIVER, RESOLUTION_DRIVER_SHA256, 128 * 1024)
+    name = "_tori_exact_sqlite_resolution_observer"
+    need(name not in sys.modules, "unexpected prior resolution helper")
+    module = types.ModuleType(name)
+    module.__file__ = str(RESOLUTION_DRIVER)
+    sys.modules[name] = module
+    try:
+        exec(compile(raw, str(RESOLUTION_DRIVER), "exec", dont_inherit=True), module.__dict__)
+    finally:
+        sys.modules.pop(name, None)
+    need(callable(getattr(module, "observe", None)), "reviewed resolution helper contract differs")
+    return module
+
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -309,6 +326,12 @@ def run_fixture(state):
         state["phase"] = "recheck-addon-and-wrapper-after-load"
         need(driver.file_row(addon) == addon_row, "source-built addon changed during in-memory load")
         recheck(driver, wrapper, wrapper_files, rows)
+        # Extend the same source-built component, without invoking normal
+        # bindings or loading any package in this separate resolver child.
+        state["phase"] = "load-exact-non-evaluating-resolution-helper"
+        resolver = load_resolution_driver()
+        resolution = resolver.observe(state, driver, root, runtime_env, node, addon,
+                                      addon_row, data, verify_members, records)
         state["phase"] = "close-disposable-scratch"
         return {"schema_version": 1, "status": "verified-windows-locked-sqlite-component-only",
                 "target": "windows-x64", "source_commit": commit, "locked_source_commit": SOURCE_COMMIT,
@@ -319,6 +342,7 @@ def run_fixture(state):
                 "node_inputs": linked, "header_inventory": headers_proof, "observed_toolchain": toolchain,
                 "commands": records, "addon": {**addon_row, "required_export": "node_register_module_v137"},
                 "synthetic_in_memory_smoke": smoke_result,
+                "normal_binding_non_evaluating_path_observation": resolution,
                 "target_source_compile_link_load_verified": True, "upstream_binary_crt_equivalent": False,
                 "normal_binding_resolution_verified": False, "full_native_dependency_closure_verified": False,
                 "production_toolchain_verified": False, "actual_app_runtime_verified": False,
