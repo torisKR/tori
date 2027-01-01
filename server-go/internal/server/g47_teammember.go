@@ -22,11 +22,15 @@ import (
 
 	"github.com/yetone/alma/server-go/internal/jsonx"
 	"github.com/yetone/alma/server-go/internal/providers"
+	"github.com/yetone/alma/server-go/internal/secrets"
 	"github.com/yetone/alma/server-go/internal/teammember"
 )
 
 // teamMemberBootNeed is lazyBootNeed's membership step ("" none).
 func (s *Server) teamMemberBootNeed(ctx context.Context, db *sql.DB, st *jsonx.Object) string {
+	if secrets.CredentialsDisabled() {
+		return ""
+	}
 	m, err := teammember.Read(ctx, db)
 	if err != nil {
 		return "team membership unreadable"
@@ -67,7 +71,7 @@ func (s *Server) teamMemberHTTP(hostURL string) *http.Client {
 // teamMemberIdle starts the watcher of an idle launch; it ends when Node
 // is asked for.
 func (s *Server) teamMemberIdle(ctx context.Context) {
-	if teammember.Kill() || s.Child == nil {
+	if secrets.CredentialsDisabled() || teammember.Kill() || s.Child == nil {
 		return
 	}
 	db := s.DB()

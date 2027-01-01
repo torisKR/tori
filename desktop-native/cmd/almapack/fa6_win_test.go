@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -166,5 +167,51 @@ func TestFa6SignServer(t *testing.T) {
 	t.Setenv("ALMA_WIN_SIGN_COMMAND", "exit 3")
 	if err := p.fa6SignServer(file); err == nil {
 		t.Error("failing sign command passed")
+	}
+}
+
+// A mismatched identity must not even create the inherited NSIS include or
+// produce Squirrel takeover files. The exact Alma identity is exercised by
+// TestFa6Include; none of these tests execute the generated installer.
+func TestToriLegacyInstallerHooksDenyBeforeWrites(t *testing.T) {
+	for _, goos := range []string{"windows", "darwin"} {
+		for _, takeover := range []bool{false, true} {
+			for _, id := range []any{nil, 123, "", "com.toris.tori", "com.toris.tori.native", "COM.YETONE.ALMA"} {
+				t.Run(fmt.Sprintf("%s/%t/%v", goos, takeover, id), func(t *testing.T) {
+					proj := filepath.Join(t.TempDir(), "not-created")
+					p := &packer{proj: proj, goos: goos}
+					p.z1.takeover = takeover
+					p.k2.winInstallDir = "not-written"
+					win := map[string]any{"sentinel": "unchanged"}
+					mac := map[string]any{"sentinel": "unchanged"}
+					cfg := map[string]any{"windows": win, "macos": mac, "identifier": id}
+					if err := p.z1Config(cfg); err == nil {
+						t.Error("legacy installer config accepted a non-Alma identity")
+					}
+					if len(win) != 1 || win["sentinel"] != "unchanged" || len(mac) != 1 || mac["sentinel"] != "unchanged" || len(cfg) != 3 || cfg["identifier"] != id {
+						t.Fatal("rejected legacy helper mutated candidate configuration")
+					}
+					if _, err := os.Lstat(proj); !os.IsNotExist(err) {
+						t.Fatalf("rejected legacy hook created or touched output: %v", err)
+					}
+				})
+			}
+		}
+	}
+	for _, id := range []string{"", "com.toris.tori", "com.toris.tori.native"} {
+		t.Run("direct/"+id, func(t *testing.T) {
+			proj := filepath.Join(t.TempDir(), "not-created")
+			p := &packer{proj: proj, goos: "windows"}
+			win := map[string]any{"sentinel": "unchanged"}
+			if err := p.fa6Include(win, id); err == nil {
+				t.Error("direct legacy include accepted a non-Alma identity")
+			}
+			if len(win) != 1 || win["sentinel"] != "unchanged" {
+				t.Fatal("rejected direct legacy include mutated configuration")
+			}
+			if _, err := os.Lstat(proj); !os.IsNotExist(err) {
+				t.Fatalf("rejected direct legacy include touched output: %v", err)
+			}
+		})
 	}
 }

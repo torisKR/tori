@@ -234,7 +234,7 @@ func jsSpace(r rune) bool { return unicode.IsSpace(r) || r == 0xFEFF }
 // with an unknown type; a CHECK failure rebuilds providers without it.
 func (m *migrator) migrateProvidersTableRemoveTypeConstraint() {
 	m.tryCatch(func() {
-		m.must(`BEGIN`)
+		m.beginCredentialMigration(`BEGIN`, previewProviders, previewProvidersNew)
 		err := m.run(func() {
 			m.must(`
                 INSERT INTO providers (id, name, type, api_key, models, enabled, created_at, updated_at)
@@ -251,7 +251,7 @@ func (m *migrator) migrateProvidersTableRemoveTypeConstraint() {
 			panic(migErr{err})
 		}
 		m.log("Migrating providers table to remove type CHECK constraint...")
-		m.must(`BEGIN TRANSACTION`)
+		m.beginCredentialMigration(`BEGIN TRANSACTION`, previewProviders, previewProvidersNew)
 		m.tryCatch(func() {
 			m.must(`
                     CREATE TABLE providers_new (
@@ -266,10 +266,12 @@ func (m *migrator) migrateProvidersTableRemoveTypeConstraint() {
                         updated_at TEXT NOT NULL
                     )
                 `)
-			m.must(`
+			if !previewCredentialsDisabled() {
+				m.must(`
                     INSERT INTO providers_new (id, name, type, api_key, models, base_url, enabled, created_at, updated_at)
                     SELECT id, name, type, api_key, models, base_url, enabled, created_at, updated_at FROM providers
                 `)
+			}
 			m.must(`DROP TABLE providers`)
 			m.must(`ALTER TABLE providers_new RENAME TO providers`)
 			m.must(`CREATE INDEX IF NOT EXISTS idx_providers_type ON providers(type)`)
@@ -594,7 +596,7 @@ func (m *migrator) migrateMCPOAuthTokensRemoveForeignKey() {
 			return
 		}
 		m.log("Migrating mcp_oauth_tokens table to remove foreign key constraint...")
-		m.must(`BEGIN TRANSACTION`)
+		m.beginCredentialMigration(`BEGIN TRANSACTION`, previewOAuth, previewOAuthNew)
 		m.tryCatch(func() {
 			m.must(`
                     CREATE TABLE mcp_oauth_tokens_new (
@@ -619,10 +621,12 @@ func (m *migrator) migrateMCPOAuthTokensRemoveForeignKey() {
                         updated_at TEXT NOT NULL
                     )
                 `)
-			m.must(`
+			if !previewCredentialsDisabled() {
+				m.must(`
                     INSERT INTO mcp_oauth_tokens_new
                     SELECT * FROM mcp_oauth_tokens
                 `)
+			}
 			m.must(`DROP TABLE mcp_oauth_tokens`)
 			m.must(`ALTER TABLE mcp_oauth_tokens_new RENAME TO mcp_oauth_tokens`)
 			m.must(`CREATE INDEX IF NOT EXISTS idx_mcp_oauth_tokens_server_id ON mcp_oauth_tokens(server_id)`)

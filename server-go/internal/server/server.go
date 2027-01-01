@@ -1076,7 +1076,7 @@ func New(cfg Config) *Server {
 			ths.AwaitLiveRow = s.turns.AwaitLiveRow
 			ths.CompactManual = s.compactManualGo // G454
 		}
-		ths.BusyIDs = s.Threads.BusyIDs       // B29: batch delete
+		ths.BusyIDs = s.Threads.BusyIDs // B29: batch delete
 		ths.StopNodeLess = func(id string) bool {
 			return s.Threads.HasNodeLessTurn(id) && s.Threads.Stop(id)
 		}
@@ -1934,7 +1934,9 @@ func New(cfg Config) *Server {
 			if prev != nil {
 				prev(previous, current)
 			}
-			s.Dingtalk.SettingsWritten(previous, current)
+			if !secrets.CredentialsDisabled() {
+				s.Dingtalk.SettingsWritten(previous, current)
+			}
 		}
 	}
 	(&chatsend.Service{DB: s.DB, Send: s.Bridge.ChatSend, NodeUp: func() bool { return s.Child.Addr() != "" }, Weixin: s.chatSendWeixin, Feishu: s.chatSendFeishu, Discord: s.chatSendDiscord, Telegram: s.chatSendTelegram, Dingtalk: s.Dingtalk.ChatSend, Plugin: s.pluginChatPush}).Register(r) // B93
@@ -1979,7 +1981,11 @@ func New(cfg Config) *Server {
 		})
 		if s.FeishuBrain.BotInGo() {
 			feishuSvc.Local = s.FeishuBrain
-			s.Settings.AfterWrite = s.FeishuBrain.SettingsWritten
+			s.Settings.AfterWrite = func(previous, current *jsonx.Object) {
+				if !secrets.CredentialsDisabled() {
+					s.FeishuBrain.SettingsWritten(previous, current)
+				}
+			}
 		}
 	}
 	if s.DiscordBrain != nil && s.DiscordBrain.BotInGo() {
@@ -1989,7 +1995,9 @@ func New(cfg Config) *Server {
 			if prev != nil {
 				prev(previous, current)
 			}
-			s.DiscordBrain.SettingsWritten(previous, current)
+			if !secrets.CredentialsDisabled() {
+				s.DiscordBrain.SettingsWritten(previous, current)
+			}
 		}
 	}
 	if s.telegramBotGo() {
@@ -1999,7 +2007,9 @@ func New(cfg Config) *Server {
 			if prev != nil {
 				prev(previous, current)
 			}
-			s.TelegramBrain.SettingsWritten(previous, current)
+			if !secrets.CredentialsDisabled() {
+				s.TelegramBrain.SettingsWritten(previous, current)
+			}
 		}
 	}
 	if s.recOwned() {
@@ -2149,7 +2159,9 @@ func New(cfg Config) *Server {
 				if prev != nil {
 					prev(previous, current)
 				}
-				s.WeixinBrain.SettingsWritten(previous, current)
+				if !secrets.CredentialsDisabled() {
+					s.WeixinBrain.SettingsWritten(previous, current)
+				}
 			}
 		}
 	}
@@ -2171,7 +2183,9 @@ func New(cfg Config) *Server {
 			if prev != nil {
 				prev(previous, current)
 			}
-			s.Raft.SettingsWritten(previous, current)
+			if !secrets.CredentialsDisabled() {
+				s.Raft.SettingsWritten(previous, current)
+			}
 		}
 	}
 	wx := &weixin.Service{DataDir: s.cfg.DataDir, Node: s.Bridge.Weixin, NodeUp: nodeUp}
@@ -2793,29 +2807,55 @@ func (s *Server) memoryRebuildProgress(ctx context.Context, progress *jsonx.Obje
 // own createTables() still runs and finds nothing to do. When a data step
 // is left to Node (schema.Result.Pending), or with ALMA_NODE_GEN_SCHEMA=1
 // (or _OWNER / _REGISTRY), the database is opened after Node, as before.
-func (s *Server) migrateSchema(ctx context.Context) {
+func (s *Server) migrateSchema(ctx context.Context) error {
+	preview := secrets.CredentialsDisabled()
+	if preview {
+		// Check before removing even a stale startup marker, opening the
+		// database, or taking the ordinary Node-owned schema fallback.
+		if s.cfg.DataDir == "" {
+			return errors.New("Tori source preview requires an explicit data directory")
+		}
+		if err := schema.CheckPreviewDatabase(ctx, filepath.Join(s.cfg.DataDir, store.DBFile)); err != nil {
+			return err
+		}
+		if !schema.InGo() {
+			return errors.New("Tori source preview requires Go-owned schema migration")
+		}
+	}
 	if s.cfg.DataDir != "" {
 		s.markStartupDone(false) // a marker a crashed launch left
 	}
 	if !schema.InGo() || s.cfg.DataDir == "" {
 		s.earlyWhy = "schema off"
-		return
+		return nil
 	}
 
 	res, err := schema.Migrate(ctx, filepath.Join(s.cfg.DataDir, store.DBFile))
 	if err != nil {
+		if preview {
+			// Migrate checks again: don't expose raw errors or fall through
+			// to a Node migration if that check or a Go statement failed.
+			if errors.Is(err, schema.ErrPreviewLegacyCredentials) {
+				return schema.ErrPreviewLegacyCredentials
+			}
+			return errors.New("Tori source preview Go database migration failed; Node fallback disabled")
+		}
 		log.Printf("[alma-server] migrate database: %v (Node migrates it)", err)
 		s.earlyWhy = "migration failed"
-		return
+		return nil
 	}
 	if len(res.Pending) > 0 {
+		if preview {
+			return errors.New("Tori source preview database migration incomplete; Node fallback disabled")
+		}
 		log.Printf("[alma-server] database: %s left to Node; opened after Node", strings.Join(res.Pending, ", "))
 		s.earlyWhy = "schema left: " + res.Pending[0] // a step name of the code
-		return
+		return nil
 	}
 	log.Printf("[alma-server] database migrated in Go (new=%v); opened before Node", res.New)
 	s.openDB()
 	s.runStartupSteps(ctx)
+	return nil
 }
 
 // runStartupSteps is G18c: the database half of Node's post-listen
@@ -2912,7 +2952,9 @@ func (s *Server) Booting() { s.bootPending.Store(true) }
 func (s *Server) Run(ctx context.Context) error {
 	s.parkCtx.Store(&ctx)
 	s.bootPending.Store(true)
-	s.migrateSchema(ctx)
+	if err := s.migrateSchema(ctx); err != nil {
+		return err // no lazy boot, side services or Node child on preview rejection
+	}
 	s.lazyBoot(ctx) // G19: start Node now only when this launch needs it
 	s.bootPending.Store(false)
 	s.parkerStart(ctx)  // G245: an unused Node is parked again
@@ -2931,7 +2973,8 @@ func (s *Server) Run(ctx context.Context) error {
 		s.boards.Start() // G162
 	}
 	s.bgResumeHandover(ctx)
-	if s.Registry.Enabled(webhooks.Group) {
+	// A preview HTTP wrapper does not cover a separately opened listener.
+	if !secrets.CredentialsDisabled() && s.Registry.Enabled(webhooks.Group) {
 		s.Webhooks.Start()
 	}
 	if s.Registry.Enabled(settings.Group) {
@@ -2943,11 +2986,13 @@ func (s *Server) Run(ctx context.Context) error {
 	go s.runRelaySync(ctx) // G37
 	go s.runRelayRenew(ctx)
 	go s.runMacNotify(ctx) // G38b
-	go func() {            // the models.dev (and AIHubMix) catalogs, as Node's startup prewarms them
-		if s.goReady(ctx) == nil {
-			s.Caps.Prewarm(ctx)
-		}
-	}()
+	if !secrets.CredentialsDisabled() {
+		go func() { // the models.dev (and AIHubMix) catalogs, as Node's startup prewarms them
+			if s.goReady(ctx) == nil {
+				s.Caps.Prewarm(ctx)
+			}
+		}()
+	}
 	if startup.InGo() && os.Getenv("ALMA_NO_BG_FTS_INDEX") != "1" {
 		go func() {
 			if s.goReady(ctx) != nil {
@@ -2998,17 +3043,17 @@ func (s *Server) Run(ctx context.Context) error {
 			return err == nil && threadshttp.AutoCleanupWorktrees(st)
 		})
 	}
-	if s.Registry.Enabled(plugins.Group) && s.Plugins != nil {
+	if !secrets.CredentialsDisabled() && s.Registry.Enabled(plugins.Group) && s.Plugins != nil {
 		go s.Plugins.Run(ctx, s.pluginsCheckReady) // B94
 	}
-	if s.telegramBotGo() {
+	if !secrets.CredentialsDisabled() && s.telegramBotGo() {
 		go func() { // G39: the boot's initializeTelegramBot
 			if s.goReady(ctx) == nil {
 				s.TelegramBrain.Boot()
 			}
 		}()
 	}
-	if s.weixinBotGo() {
+	if !secrets.CredentialsDisabled() && s.weixinBotGo() {
 		go func() { // G45: the boot's initializeWeixinBot
 			if s.goReady(ctx) == nil {
 				s.WeixinBrain.Boot()
@@ -3022,33 +3067,35 @@ func (s *Server) Run(ctx context.Context) error {
 			}
 		}()
 	}
-	go func() { // #960: the DingTalk robot, when it is set up
-		if s.goReady(ctx) == nil {
-			s.Dingtalk.Boot()
-		}
-	}()
-	if s.raftGo() {
+	if !secrets.CredentialsDisabled() {
+		go func() { // #960: the DingTalk robot, when it is set up
+			if s.goReady(ctx) == nil {
+				s.Dingtalk.Boot()
+			}
+		}()
+	}
+	if !secrets.CredentialsDisabled() && s.raftGo() {
 		go func() { // G284: the boot's initializeRaftBot
 			if s.goReady(ctx) == nil {
 				s.Raft.Boot()
 			}
 		}()
 	}
-	if s.DiscordBrain != nil && s.DiscordBrain.BotInGo() {
+	if !secrets.CredentialsDisabled() && s.DiscordBrain != nil && s.DiscordBrain.BotInGo() {
 		go func() { // G21b: the boot's initializeDiscordBot
 			if s.goReady(ctx) == nil {
 				s.DiscordBrain.Boot()
 			}
 		}()
 	}
-	if s.FeishuBrain != nil && s.FeishuBrain.BotInGo() {
+	if !secrets.CredentialsDisabled() && s.FeishuBrain != nil && s.FeishuBrain.BotInGo() {
 		go func() { // G21a: the boot's initializeFeishuBot('feishu' / 'lark')
 			if s.goReady(ctx) == nil {
 				s.FeishuBrain.Boot()
 			}
 		}()
 	}
-	if gatewayLimitsRegistry(s.Registry).Enabled(providers.Group) { // G19b: 9bf95173f's startGatewayLimitsRefresh
+	if !secrets.CredentialsDisabled() && gatewayLimitsRegistry(s.Registry).Enabled(providers.Group) { // G19b: 9bf95173f's startGatewayLimitsRefresh
 		go (&providers.GatewayLimits{Service: s.Providers, ResolveSystemProxy: s.systemProxy}).Run(ctx, s.goReady)
 	}
 	// The Node child stops side by side with the Go services (it is bounded

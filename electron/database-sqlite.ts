@@ -412,8 +412,69 @@ export class DatabaseService {
         this.dbPath = path.join(userDataPath, 'chat_threads.db');
     }
 
+    /**
+     * Source-preview startup refuses populated inherited credential tables
+     * (including interrupted table-copy remnants) before opening the writable
+     * connection or applying WAL/migrations. Mirror the Go schema preflight.
+     * Read only schema metadata and row existence; never return stored values.
+     * This is not a cross-process locking or arbitrary data-directory guard.
+     */
+    private preflightPreviewDatabase(): void {
+        try {
+            const regularFile = (filename: string): fs.Stats | undefined => {
+                try {
+                    const info = fs.lstatSync(filename);
+                    if (!info.isFile()) throw new Error('Database path is not a regular file');
+                    return info;
+                } catch (err) {
+                    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+                    throw err;
+                }
+            };
+            const info = regularFile(this.dbPath);
+            // A fresh database must not replay an orphaned journal or WAL.
+            // Existing sidecars must be ordinary files, never symlinks/devices.
+            for (const suffix of ['-wal', '-shm', '-journal']) {
+                if (regularFile(this.dbPath + suffix) && (!info || info.size === 0)) {
+                    throw new Error('Orphaned database sidecar');
+                }
+            }
+            if (!info || info.size === 0) return;
+
+            const probe = new DatabaseConstructor(this.dbPath, { readonly: true, fileMustExist: true });
+            try {
+                const tables = probe.prepare('PRAGMA main.table_list').all() as { schema: string; name: string; type: string }[];
+                if (!Array.isArray(tables) || !tables.some(row => row.schema === 'main' && row.name === 'sqlite_schema' && row.type === 'table')) {
+                    throw new Error('Database schema metadata unavailable');
+                }
+                const protectedTables = ['providers', 'providers_new', 'mcp_oauth_tokens', 'mcp_oauth_tokens_new', 'secrets'];
+                // No migration into an empty credential table may fire an
+                // inherited trigger attached to one of these protected tables.
+                const trigger = probe.prepare(
+                    "SELECT 1 FROM main.sqlite_schema WHERE type = 'trigger' AND lower(tbl_name) IN (?, ?, ?, ?, ?) LIMIT 1"
+                ).get(...protectedTables);
+                if (trigger) throw new Error('Trigger on protected credential table');
+                for (const name of protectedTables) {
+                    // SQLite names are case-insensitive. Refuse views, virtual
+                    // and shadow tables rather than querying their contents.
+                    const table = tables.find(row => row.schema === 'main' && row.name.toLowerCase() === name);
+                    if (!table) continue;
+                    if (table.type !== 'table' || probe.prepare(`SELECT 1 FROM main."${name}" LIMIT 1`).get()) {
+                        throw new Error('Protected credential table');
+                    }
+                }
+            } finally {
+                probe.close();
+            }
+        } catch {
+            // Do not emit the existing path, row or underlying database error.
+            throw new Error('Tori Source Preview: credential database preflight refused; use a fresh isolated data directory');
+        }
+    }
+
     async initialize(): Promise<void> {
         try {
+            if (previewCredentialsDisabled()) this.preflightPreviewDatabase();
             console.log('Connecting to SQLite database at:', this.dbPath);
             const isNewDatabase = !fs.existsSync(this.dbPath) || fs.statSync(this.dbPath).size === 0;
             const sqlite = new DatabaseConstructor(this.dbPath);

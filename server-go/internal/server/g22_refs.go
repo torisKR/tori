@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/yetone/alma/server-go/internal/jsonx"
+	"github.com/yetone/alma/server-go/internal/secrets"
 )
 
 func (s *Server) refsSearchRuntime(ctx context.Context, want []string) (*jsonx.Object, error) {
@@ -75,6 +76,12 @@ func (s *Server) refsRuntimeIdle(ctx context.Context, want []string) (*jsonx.Obj
 }
 
 func (s *Server) refsMCPIdle(ctx context.Context) ([]any, bool) {
+	if secrets.CredentialsDisabled() {
+		// This read would otherwise initialize MCP servers even when boot
+		// initialization was disabled. Report a local empty list, not a
+		// deferred call to Node.
+		return []any{}, true
+	}
 	if s.MCP == nil {
 		return nil, false
 	}

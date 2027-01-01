@@ -25,6 +25,7 @@ var blocked = []string{
 	"/api/secrets", "/api/providers", "/api/mcp-servers", "/api/settings",
 	"/api/data/import", "/api/data/export", "/api/email", "/api/weixin",
 	"/api/webhooks", "/api/remote-hosts", "/api/herdr/accounts", "/api/feishu", "/api/plugins",
+	"/api/dingtalk", "/api/discord", "/api/telegram", "/api/raft", "/api/lark",
 	// Settings resync broadcasts stored settings over upgraded HTTP.
 	"/ws/settings",
 }

@@ -1,5 +1,13 @@
 # Packaging the native app
 
+> **Tori source-preview notice:** the instructions below document the retained
+> upstream Alma packager for source review, not a supported Tori release path.
+> Do not run these commands to build, sign, install, update or publish Tori;
+> they describe Alma takeover, update feeds and installer hooks. The Tori
+> packager refuses native packaging. Tori's independent distribution plan is
+> in [Tori release CD](../docs/TORI-RELEASE-CD.md). No native installers are
+> verified or available yet.
+
 `cmd/almapack` builds a distributable Alma: the Go client (mygo) with the
 Alma backend inside it — the headless `alma-server` bundle, a Node runtime,
 and the native modules built for that Node's ABI — signed when an identity

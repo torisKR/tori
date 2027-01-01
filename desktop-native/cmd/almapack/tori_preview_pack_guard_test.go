@@ -191,3 +191,96 @@ func TestToriPreviewPackRejectsEveryUnlistedExplicitFlag(t *testing.T) {
 		})
 	})
 }
+
+// Alma's retained installer hooks are intrinsically Alma-specific even with
+// takeover disabled. This is not permission to execute them: the command-mode
+// preview guard still blocks every native package/release operation.
+func TestToriLegacyInstallerIdentityGate(t *testing.T) {
+	for _, id := range []string{
+		"", "com.toris.tori", "com.toris.tori.native", "COM.YETONE.ALMA",
+		"com.yetone.alma ", " com.yetone.alma", "com.yetone.alma\x00", "com.yetone.alma.other",
+	} {
+		t.Run(id, func(t *testing.T) {
+			if err := legacyInstallerIdentityGuard(id); err == nil {
+				t.Fatal("non-Alma identity admitted to legacy Alma installer hooks")
+			}
+		})
+	}
+	if err := legacyInstallerIdentityGuard("com.yetone.alma"); err != nil {
+		t.Fatalf("retained upstream Alma identity unexpectedly denied: %v", err)
+	}
+}
+
+// Check the actual mutation boundaries as source, without invoking an installer,
+// touching any registry or constructing a release. The guard must be the
+// first statement in each relevant helper, return its error, and appear ahead
+// of writes and legacy framework/include generation.
+func TestToriLegacyInstallerGuardBeforeHookWrites(t *testing.T) {
+	for _, tc := range []struct {
+		file, function string
+		writes         []string
+	}{
+		{"fa6_win.go", "fa6Include", []string{"MkdirAll", "WriteFile", "fa6NSIS"}},
+		{"z1_electron.go", "z1Config", []string{"z1SquirrelStub", "fa6Include"}},
+	} {
+		t.Run(tc.function, func(t *testing.T) {
+			f, err := parser.ParseFile(token.NewFileSet(), tc.file, nil, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var body *ast.BlockStmt
+			for _, decl := range f.Decls {
+				if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.Name == tc.function {
+					body = fn.Body
+				}
+			}
+			if body == nil || len(body.List) < 2 {
+				t.Fatal("missing legacy helper body")
+			}
+			callNamed := func(node ast.Node, want string) bool {
+				found := false
+				ast.Inspect(node, func(n ast.Node) bool {
+					if call, ok := n.(*ast.CallExpr); ok {
+						switch name := call.Fun.(type) {
+						case *ast.Ident:
+							found = found || name.Name == want
+						case *ast.SelectorExpr:
+							found = found || name.Sel.Name == want
+						}
+					}
+					return !found
+				})
+				return found
+			}
+			// z1Config's first statement selects the platform. fa6Include's
+			// first statement is the guard itself. Find the guard in the
+			// first statement only, and require immediate return of its error.
+			guardReturnsErr := false
+			ast.Inspect(body.List[0], func(n ast.Node) bool {
+				b, ok := n.(*ast.IfStmt)
+				if !ok || b.Init == nil || !callNamed(b.Init, "legacyInstallerIdentityGuard") {
+					return true
+				}
+				cond, ok := b.Cond.(*ast.BinaryExpr)
+				if !ok || cond.Op != token.NEQ || len(b.Body.List) != 1 {
+					return true
+				}
+				ret, ok := b.Body.List[0].(*ast.ReturnStmt)
+				if !ok || len(ret.Results) != 1 {
+					return true
+				}
+				ident, ok := ret.Results[0].(*ast.Ident)
+				guardReturnsErr = ok && ident.Name == "err"
+				return false
+			})
+			if !guardReturnsErr {
+				t.Fatal("legacy identity guard must return before hook mutations")
+			}
+			for _, name := range tc.writes {
+				if callNamed(body.List[0], name) || !callNamed(body, name) {
+					t.Errorf("legacy %s not after the gate", name)
+				}
+			}
+		})
+	}
+}

@@ -34,6 +34,9 @@ import (
 // fa6Include writes the include into p.proj and sets it, with the
 // takeover's uninstall key, on win.
 func (p *packer) fa6Include(win map[string]any, identifier string) error {
+	if err := legacyInstallerIdentityGuard(identifier); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(p.proj, 0o755); err != nil {
 		return err
 	}

@@ -38,6 +38,7 @@ import (
 	"github.com/yetone/alma/server-go/internal/debugsrv"
 	"github.com/yetone/alma/server-go/internal/gctune"
 	"github.com/yetone/alma/server-go/internal/nodechild"
+	"github.com/yetone/alma/server-go/internal/schema"
 	"github.com/yetone/alma/server-go/internal/secrets"
 	"github.com/yetone/alma/server-go/internal/server"
 	"github.com/yetone/alma/server-go/internal/store"
@@ -329,7 +330,9 @@ func main() {
 	if !toriPreviewScrubSecureStoreEnv(os.Environ(), os.Unsetenv) {
 		log.Fatal("Tori source preview: inherited secure-store environment could not be cleared")
 	}
-	_ = os.Setenv("TORI_SOURCE_PREVIEW", "1")
+	if err := os.Setenv("TORI_SOURCE_PREVIEW", "1"); err != nil {
+		log.Fatal("Tori source preview: startup policy could not be set")
+	}
 	_ = os.Setenv("ALMA_AUTO_UPDATE", "0")
 	_ = os.Setenv("ALMA_TOOL_APPROVAL", "ask")
 	_ = os.Setenv("ALMA_DAEMON_NO_KEYCHAIN", "1")
@@ -360,20 +363,7 @@ func main() {
 	if o.command != "serve" {
 		execNode(argv)
 	}
-	gctune.Start()
-	debugsrv.Start() // ALMA_DEBUG_ADDR only: pprof on loopback
-
-	var (
-		l    net.Listener
-		port int
-		err  error
-	)
-	// Strict bind: no drifting onto a different process's port.
-	l, err = listenDaemon(o.port, 0)
-	port = o.port
-	if err != nil {
-		log.Fatalf("[alma-server] listen: %v", err)
-	}
+	port := o.port
 	env := setEnv(os.Environ(), "ALMA_PORT", strconv.Itoa(port))
 	// The preview scrubbed inherited secure-store keys before parsing arguments.
 	// The child receives no original-app credential-store material.
@@ -387,6 +377,22 @@ func main() {
 	env, dataDir := prepareDaemonEnv(context.Background(), env, o)
 	if dataDir == "" {
 		log.Fatal("Tori source preview requires a user data directory")
+	}
+	// Run's schema check alone is too late: the public listener and the
+	// server constructor previously ran first. Check the effective database
+	// before either, even if schema ownership is delegated to Node.
+	if err := schema.CheckPreviewDatabase(context.Background(), filepath.Join(dataDir, store.DBFile)); err != nil {
+		log.Fatal("Tori source preview: legacy or unreadable credential database denied before startup")
+	}
+	if !schema.InGo() {
+		log.Fatal("Tori source preview requires Go-owned schema migration")
+	}
+	gctune.Start()
+	debugsrv.Start() // ALMA_DEBUG_ADDR only: pprof on loopback
+	// Strict bind: no drifting onto a different process's port.
+	l, err := listenDaemon(port, 0)
+	if err != nil {
+		log.Fatalf("[alma-server] listen: %v", err)
 	}
 	env = setEnv(env, "ALMA_DATA_DIR", dataDir)
 	env = setEnv(env, "TORI_DATA_DIR", dataDir)
@@ -474,5 +480,10 @@ func main() {
 	<-runDone
 	if errors.Is(runErr, nodechild.ErrRelaunch) {
 		os.Exit(nodechild.RelaunchExitCode)
+	}
+	// A failed preview startup must not look like a successful launch to
+	// the supervisor. A normal cancellation remains a clean exit.
+	if runErr != nil && !errors.Is(runErr, context.Canceled) {
+		os.Exit(1)
 	}
 }

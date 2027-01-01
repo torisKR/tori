@@ -122,12 +122,12 @@ jobs:
         run: |
           go test -buildvcs=false -mod=readonly -p 2 ./internal/bots -run '^Test(RoomSemCanceledBeforeAcquire|RoomProfiles|InvalidRoomProfilesReject|SharedRoomAdmissionBoundsEveryWorker|RoomAdmissionCanceledWaiterDoesNotStealSlot|RoomAdmissionPoolsIndependentAndReleaseIdempotent|RoomWakesEveryMemberAtOnce|RoomStopStopsEveryLane|RoomStopTakesAFiredWakeAway|RoomProfileConstructorPreservesDefaultAndRejectsInvalid|RoomEcoProfileSharesThinkingCapAcrossActualRoomWakes|RoomFocusStopCancelsQueuedRoomWhileAnotherHoldsSlot|RoomAdmissionQueueVisibleAndLanesDeferred|RoomAdmissionQueueStopWithoutCreatingLanes|RoomAdmissionQueueNotificationDoesNotBlockAdmission|RoomAdmissionQueueNotificationNoTransportDeadline|RoomAdmissionQueueNotificationAfterRoomDeleted|ToriListRoomsResolvesRepeatedDisplayProfilesOnce|ToriListRoomsDisjointAndMalformedProfiles|ToriListRoomsCancelledContextCannotUseCachedMember)$' -count=1
           go test -buildvcs=false -mod=readonly -p 2 ./internal/toripreview ./internal/turnprompt ./internal/xmas -run '^Test(LocalOnlyDisabledRoutes|LocalPreviewHealthAndAllowed|CredentialRoutesDeniedInPreview|ToriSeasonalMarkerDisabledForEverySurface|StripLegacyMarker)$' -count=1
-      - name: Test refused SSH askpass and secure-store environment entrypoint without launching the server
+      - name: Test refused SSH askpass, secure-store environment and pre-listener schema entrypoint without launching the server
         working-directory: server-go/cmd/alma-server
         env:
           GOPROXY: off
           GO111MODULE: 'off'
-        run: go test -count=1 -v tori_preview_askpass.go tori_preview_askpass_test.go tori_preview_askpass_entry_test.go tori_preview_secure_env.go tori_preview_secure_env_test.go tori_preview_secure_entry_test.go
+        run: go test -count=1 -v tori_preview_askpass.go tori_preview_askpass_test.go tori_preview_askpass_entry_test.go tori_preview_secure_env.go tori_preview_secure_env_test.go tori_preview_secure_entry_test.go tori_preview_schema_entry_test.go
       - name: Test selected backend credential stores with synthetic fixtures
         working-directory: server-go
         env:
@@ -145,7 +145,16 @@ jobs:
           export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-backend-guard.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
-          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/server -run '^(TestToriPreview(UserDataPrecedence|LegacyStoreAdoptionDisabled|LegacyStoreNormalAdoptionPreserved|AppReadySuppressed|AppReadyNormalPlanPreserved|BootNeedSkipsLegacyHooks)|TestUserDataStoresWhereNodeKeptThem|TestAdoptConfigStoreMovesAndMerges|TestIdleThreadHooksBootNeed)$' -count=1 -v -timeout=120s
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/server -run '^(TestToriPreview(UserDataPrecedence|LegacyStoreAdoptionDisabled|LegacyStoreNormalAdoptionPreserved|AppReadySuppressed|AppReadyNormalPlanPreserved|BootNeedSkipsLegacyHooks|CredentialBoot.*|SchemaBoot.*)|TestUserDataStoresWhereNodeKeptThem|TestAdoptConfigStoreMovesAndMerges|TestIdleThreadHooksBootNeed|TestG371EarlyWhy|TestNodeServiceReason|TestG47TeamMemberBootNeed)$' -count=1 -v -timeout=120s
+      - name: Test preview schema refusal and fresh database migration against synthetic files
+        working-directory: server-go
+        env:
+          GOPROXY: off
+        run: |
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-schema-preview.XXXXXX")
+          mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/schema -run '^(TestToriPreviewSchema.*|TestPendingLeavesDataToNode|TestInGoKillSwitch|TestOldProvidersTableKeepsLaterColumns|TestG444RemoveNoOutputNotices)$' -count=1 -v -timeout=120s
       - name: Test cached quota freshness using synthetic observations
         working-directory: server-go
         env:
@@ -256,6 +265,15 @@ jobs:
         env:
           GOPROXY: off
         run: go test -mod=readonly -count=1 preview_preflight.go preview_preflight_linux.go preview_preflight_test.go preview_preflight_linux_test.go
+      - name: Test legacy installer identity refusal with synthetic files only
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-installer-identity.XXXXXX")
+          mkdir -p "$test_home/tmp"
+          env -i HOME="$test_home" USERPROFILE="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 1 ./cmd/almapack -run '^(TestToriLegacyInstallerHooksDenyBeforeWrites|TestToriLegacyInstallerIdentityGate|TestToriLegacyInstallerGuardBeforeHookWrites|TestFa6Include|TestFa6NSISHooks|TestToriPreviewPack.*)$' -count=1 -v -timeout=120s
       - name: Test desktop room queue, quota cockpit, Kiro scope and tray recorder without launching app
         working-directory: desktop-native/internal/app
         env:
