@@ -12,16 +12,28 @@ import (
 	"github.com/yetone/alma/desktop-native/internal/theme"
 )
 
-// The POI schemes (Discord: pseudoyu) are more than colours: each wears
-// the Win98 chrome in POI's own colours, square, until a style is saved.
+// The original native studio/grid schemes retain the square frame behavior
+// with their own colors until a style is saved. The test names are kept.
 func TestPOIThemes(t *testing.T) {
+	defer func() { w3Cur = w3State{} }()
 	listed := map[string]string{}
 	for _, it := range tcThemeList {
 		listed[it.name] = it.typ
 	}
-	for name, typ := range map[string]string{"poi-light": "light", "poi-machine": "dark", "poi-samaritan": "dark"} {
+	if len(poiChromes) != 3 {
+		t.Fatalf("got %d native studio/grid chromes, want 3", len(poiChromes))
+	}
+	for _, retired := range []string{"poi-light", "poi-machine", "poi-samaritan"} {
+		if tcThemes[retired] != nil || poiChromes[retired] != nil || listed[retired] != "" {
+			t.Fatalf("%s: retired scheme data or chrome remains selectable", retired)
+		}
+	}
+	for name, typ := range map[string]string{"tori-studio-light": "light", "tori-studio-dark": "dark", "tori-grid-dark": "dark"} {
 		if b := tcThemes[name]; b == nil || b.Type != typ || listed[name] != typ {
 			t.Fatalf("%s: scheme %v, listed %q", name, b, listed[name])
+		}
+		if o := poiChromes[name]; o == nil || o.flat != (name == "tori-grid-dark") {
+			t.Fatalf("%s: missing or wrong studio/grid shape", name)
 		}
 	}
 
@@ -31,17 +43,17 @@ func TestPOIThemes(t *testing.T) {
 		primary    string
 		sel        string
 	}{
-		{"poi-light", "light", false, "#0e0e0d", "#f2e02a"},
-		{"poi-machine", "dark", true, "#f2e02a", "#f2e02a"},
-		{"poi-samaritan", "dark", true, "#e3202b", "#e3202b"},
+		{"tori-studio-light", "light", false, "#28586C", "#28586C"},
+		{"tori-studio-dark", "dark", true, "#9FE2D4", "#9FE2D4"},
+		{"tori-grid-dark", "dark", true, "#B7C8FF", "#B7C8FF"},
 	}
 	for _, tc := range cases {
 		a, _ := liveApp()
 		a.themeSetting = tc.mode
 		a.settingsTree = map[string]any{"general": map[string]any{"theme": tc.mode},
-			"themeConfig": map[string]any{"lightTheme": "poi-light", "darkTheme": tc.name}}
+			"themeConfig": map[string]any{"lightTheme": "tori-studio-light", "darkTheme": tc.name}}
 		if tc.mode == "light" {
-			a.settingsTree["themeConfig"].(map[string]any)["darkTheme"] = "poi-machine"
+			a.settingsTree["themeConfig"].(map[string]any)["darkTheme"] = "tori-studio-dark"
 		}
 		s := a.tcStyleOf(tc.name)
 		if s.chrome != "win98" || !s.square || !s.poi {
@@ -55,15 +67,15 @@ func TestPOIThemes(t *testing.T) {
 			t.Fatalf("%s: palette %+v", tc.name, pal)
 		}
 		if th.Font == gwmTahoma {
-			t.Fatalf("%s: Tahoma instead of IBM Plex Sans or the system font", tc.name)
+			t.Fatalf("%s: Tahoma instead of the system font", tc.name)
 		}
 
 		tt := ui.NewTester(a.View, 1200, 800)
 		for i := 0; i < 6; i++ {
 			tt.Frame()
 		}
-		if w3Cur.poi != poiChromes[tc.name] || w3Cur.sk.menuHi != ui.Hex(tc.sel) || w3FieldBg() == w3Cur.t.highlight && tc.name != "poi-light" {
-			t.Fatalf("%s: chrome not POI's: %+v", tc.name, w3Cur.sk)
+		if w3Cur.poi != poiChromes[tc.name] || w3Cur.sk.menuHi != ui.Hex(tc.sel) || w3FieldBg() == w3Cur.t.highlight && tc.name != "tori-studio-light" {
+			t.Fatalf("%s: chrome not the original preset's: %+v", tc.name, w3Cur.sk)
 		}
 		// The window's own buttons are at its top right on every OS: the
 		// strip's tools end before them.
@@ -77,7 +89,7 @@ func TestPOIThemes(t *testing.T) {
 			}
 		}
 
-		// A saved style replaces POI's own.
+		// A saved style replaces the preset's own.
 		a.settingsTree["themeConfig"].(map[string]any)["styles"] = map[string]any{tc.name: tcStyle{}.value()}
 		if s := a.tcStyleOf(tc.name); s.chrome != "" || s.poi {
 			t.Fatalf("%s: saved style ignored: %+v", tc.name, s)
@@ -85,21 +97,21 @@ func TestPOIThemes(t *testing.T) {
 	}
 }
 
-// Under POI the composer is the square field alone: no rounded form round
+// Under the studio preset the composer is the square field alone: no rounded form round
 // it and no accent arc running round that form while a reply comes — it
 // lit a stretch of the top or bottom and left the field's corners
-// (Discord: pseudoyu).
+// retained as an explicit style behavior.
 func TestPOIComposerSquare(t *testing.T) {
 	a, _ := liveApp()
 	a.themeSetting = "dark"
 	a.settingsTree = map[string]any{"general": map[string]any{"theme": "dark"},
-		"themeConfig": map[string]any{"lightTheme": "poi-light", "darkTheme": "poi-machine"}}
+		"themeConfig": map[string]any{"lightTheme": "tori-studio-light", "darkTheme": "tori-studio-dark"}}
 	tt := ui.NewTester(a.View, 1200, 800)
 	for i := 0; i < 4; i++ {
 		tt.Frame()
 	}
 	if w3Cur.poi == nil {
-		t.Fatal("POI's chrome is not on")
+		t.Fatal("the studio chrome is not on")
 	}
 	poi := w3Cur
 	defer func() { w3Cur = w3State{} }()
@@ -118,7 +130,7 @@ func TestPOIComposerSquare(t *testing.T) {
 	before := glPNG(t, gt.Image())
 	gt.Advance(time.Second)
 	if !bytes.Equal(before, glPNG(t, gt.Image())) {
-		t.Fatal("the accent arc runs round the POI composer")
+		t.Fatal("the accent arc runs round the studio composer")
 	}
 	im := gt.Image()
 	if c := im.RGBAAt(41, 41); c != im.RGBAAt(60, 60) {
@@ -126,8 +138,8 @@ func TestPOIComposerSquare(t *testing.T) {
 	}
 }
 
-// A POI button is flat and square inside one 1px line, and the accent
-// fills it under the pointer: no Win98 bevel (Discord: pseudoyu).
+// A studio/grid button is flat and square inside one 1px line, and the accent
+// fills it under the pointer: no beveled button surface.
 func TestPOIButtonIsFlat(t *testing.T) {
 	defer func() { w3Cur = w3State{} }()
 	p := theme.For(true)

@@ -1,6 +1,30 @@
-# Tori palettes: original shared catalog and native-only legacy HOLD
+# Tori palettes: original catalog and remaining retro HOLD
 
 ## Current source status
+
+The three former POI native-only palette records and the separate POI-specific
+role/color overrides and chrome color tables have now been replaced with three
+independently authored native-only presets: **Tori Studio Light**, **Tori Studio Dark**
+and **Tori Grid Dark**. They use complete original Base30/Base16 tables in the native
+palette source; the square frame and flat control functions derive colors from those
+records. No POI-specific imported color table, plugin or asset is added by this change.
+The original four shared Tori palettes, Go metadata and iOS/Android generated terminal
+catalogs are unchanged. The three new native-only presets are not mobile or shared
+catalog entries. Removed POI IDs (like other retired ordinary names) fall back to the
+stock appearance without rewriting stored preferences; custom/plugin and explicit style
+preferences remain separate.
+
+The four retained legacy native retro palette records, and **reachable inherited retro
+chrome, CSS and SVG/control imagery**, remain a separate **distribution HOLD**. The
+new studio/grid presets use existing square-frame integration (including its inherited
+retro mechanics), not an independent reimplementation of all retro graphics. Existing
+stock syntax/terminal fallback colors also remain held. This removes the former
+three POI palette/role/chrome color payloads, not all third-party assets or rights
+requirements. No source, binary, native installation or release clearance is claimed.
+The exact POI upstream LICENSE and NOTICE as well as the historical comparison and
+other third-party notices below are retained as attribution history.
+
+## Historical original-shared migration status (before studio/grid replacement)
 
 The ordinary generated shared palette catalog was replaced by four independently authored Tori
 palettes: **Tori Harbor**, **Tori Orbit** (dark), **Tori Daybreak**, **Tori Glacier** (light).
@@ -80,7 +104,7 @@ distribution release until a separate theme provenance and rights review
 establishes the applicable terms, or replace it with original palettes.
 This historical notice records the initial attribution correction. The current migration and remaining HOLD are described above.
 
-## Retained POI special schemes: attribution, not full clearance
+## Historical retained POI special schemes: attribution, not full clearance
 
 The native POI-specific rendering source credits pseudoyu's
 [poi-theme](https://github.com/pseudoyu/poi-theme), and the native table
