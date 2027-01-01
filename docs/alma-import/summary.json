@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13276,
+  "unchanged_original_paths": 13264,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -105,12 +105,12 @@
     {
       "path": "desktop-native/cmd/almapack/main.go",
       "original_blob": "4b6558b878b5024ac8aacc5f23a62a61ca810bf3",
-      "candidate_blob": "dbe2d9cf2355041539c09b7158a59770de07845e"
+      "candidate_blob": "677f343ac7ad0b4b998032f4762e4fecab0810bd"
     },
     {
       "path": "desktop-native/cmd/almapack/stage.go",
       "original_blob": "ef7b41ff7f5639fc9a279a37390a6bf712328c66",
-      "candidate_blob": "b6be074505fa62b967ff4ef30060ae4f2042ea3a"
+      "candidate_blob": "9b600e9bc2e42744916024bb44b1ba71019af8e2"
     },
     {
       "path": "desktop-native/cmd/almapack/z1_electron.go",
@@ -928,6 +928,51 @@
       "candidate_blob": "2562d74ed1a4d9c9cfdbf4c3b3b560b496cd43e6"
     },
     {
+      "path": "desktop-native/scripts/fa6-machine-takeover-win.ps1",
+      "original_blob": "fe31b25152bf2d067e8dd5d2e66d7284d497117c",
+      "candidate_blob": "7bc3d7ced7b243c78e78a5ad9243590f4774d4f3"
+    },
+    {
+      "path": "desktop-native/scripts/k2-update-e2e-linux.sh",
+      "original_blob": "76e296e986126eb18f02bafb063c889554fdb49c",
+      "candidate_blob": "ae5dfb90915cf6922ff1cb65dcf84a394492dafc"
+    },
+    {
+      "path": "desktop-native/scripts/k2-update-e2e-win.ps1",
+      "original_blob": "02ff68fbf4c9a0ee37dea12565f098f65abd8446",
+      "candidate_blob": "7202dfcc9276ece0e8e0934b60174480f2e98dce"
+    },
+    {
+      "path": "desktop-native/scripts/package-update-e2e.sh",
+      "original_blob": "c36ff4f806373d8393c1b31f7aa86f7f04774daf",
+      "candidate_blob": "0d1a97361dc6153b4309c8a0a0ba1a964771d08b"
+    },
+    {
+      "path": "desktop-native/scripts/z1-electron-takeover-linux.sh",
+      "original_blob": "9da30f9fc8ca829916c92464c83591f2b5778d0c",
+      "candidate_blob": "d5fe1b1de95f88753e930405ce98646c0e012e2c"
+    },
+    {
+      "path": "desktop-native/scripts/z1-electron-takeover-mac.sh",
+      "original_blob": "5543d55b63298cbce095be37a0c0ed73ebc96bf4",
+      "candidate_blob": "7293fa667a50a69ed8e78120b284fba762c5b10f"
+    },
+    {
+      "path": "desktop-native/scripts/z1-electron-takeover-rpm-inner.sh",
+      "original_blob": "f0d7ed0ae1fc2b06304c0054c870357b00da53be",
+      "candidate_blob": "f1f449f2657bc358bae775e1eb9ec834efec920b"
+    },
+    {
+      "path": "desktop-native/scripts/z1-electron-takeover-rpm.sh",
+      "original_blob": "7d56201aa3568db399d9202bbb773c552e86b44b",
+      "candidate_blob": "f9c23f8901a72e066ffcc2235d910925ae56f180"
+    },
+    {
+      "path": "desktop-native/scripts/z1-electron-takeover-win.ps1",
+      "original_blob": "8c8a90e03f55d12cf47c75b7d1494c4d457be829",
+      "candidate_blob": "0d2d251b32f8b041ec19a79e043e35f606c26ea3"
+    },
+    {
       "path": "desktop-native/third_party/mygo/cmd/mygo/slug.go",
       "original_blob": "17f874035643acaf4926955e75e6592db5e53567",
       "candidate_blob": "36223efe678dd747d78336497d8a3fac38d09c74"
@@ -1016,6 +1061,16 @@
       "path": "electron/go-tasks-mirror.ts",
       "original_blob": "98bc98df6331197e07b177e2dd9e711f5324751b",
       "candidate_blob": "208df797948c931449ea524278919f4bed529972"
+    },
+    {
+      "path": "electron/headless/alma-server-launcher.sh",
+      "original_blob": "60ec8a44bb251c7895b197354e001fcc7e859473",
+      "candidate_blob": "4e1948e425cf86b1fef1c4d7f8bdab0c116fc8c5"
+    },
+    {
+      "path": "electron/headless/alma-server-launcher.test.ts",
+      "original_blob": "9311fe82e68c79464ec2bd96197cf76b8f2054d8",
+      "candidate_blob": "c893eb5f277b0319bd47a0d24495a9a594f44b54"
     },
     {
       "path": "electron/headless/cli.ts",
@@ -1185,7 +1240,7 @@
     {
       "path": "server-go/cmd/alma-server/main.go",
       "original_blob": "54837e7a5cb3951560027acb8039134b95787ce3",
-      "candidate_blob": "4a7847854e9daca64956c452a0a0214536dbc2cc"
+      "candidate_blob": "793c5828c94579fbc4dbbe591db0a39a494b161c"
     },
     {
       "path": "server-go/contract/ct_cloud_sync_test.go",
@@ -1386,6 +1441,11 @@
       "path": "server-go/internal/secrets/secrets.go",
       "original_blob": "5878fce096831ef155ec2361d6aa0f6c43f96be2",
       "candidate_blob": "8d8435515c519e2e7239e88ce0b611c6e9cf4468"
+    },
+    {
+      "path": "server-go/internal/selfupdate/launcher_linux_test.go",
+      "original_blob": "def8c0b53f5bc1f596b67f2bd98ab44586ceecef",
+      "candidate_blob": "f81f81c026a010b10d3f94dfe883d044b0a92803"
     },
     {
       "path": "server-go/internal/server/bots.go",

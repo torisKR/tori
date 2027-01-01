@@ -125,7 +125,7 @@ jobs:
         working-directory: desktop-native/cmd/almapack
         env:
           GO111MODULE: 'off'
-        run: go test -count=1 -v tori_preview_pack_guard.go tori_preview_pack_guard_test.go
+        run: go test -count=1 -v tori_preview_pack_guard.go tori_preview_pack_guard_test.go tori_stage_identity_entry_test.go independent_guard_review_test.go
       - name: Linux resource sampler synthetic tests
         working-directory: tools/resource-sampler
         run: |
@@ -219,6 +219,9 @@ jobs:
           env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/schema -run '^(TestToriPreviewSchema.*|TestPendingLeavesDataToNode|TestInGoKillSwitch|TestOldProvidersTableKeepsLaterColumns|TestG444RemoveNoOutputNotices)$' -count=1 -v -timeout=120s
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -p 2 -count=3 ./internal/torifts
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" vet -mod=readonly -p 2 ./internal/torifts
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -p 2 -count=3 ./internal/torichildlaunch
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" vet -mod=readonly -p 2 ./internal/torichildlaunch
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" -C internal/selfupdate test -mod=readonly -p 2 -count=3 launcher_linux_test.go -run '^TestToriLegacyLauncherRefusesBeforeDownloadedCopy$'
       - name: Test cached quota freshness using synthetic observations
         working-directory: server-go
         env:
@@ -378,7 +381,7 @@ jobs:
         working-directory: desktop-native
         env:
           GOPROXY: off
-        run: go test -mod=readonly -count=1 -v ./packaging/tori
+        run: go test -mod=readonly -count=1 -v ./packaging/tori ./packaging/tori/stageidentity
       - name: Test legacy host and log migration refusal without loading the app
         working-directory: desktop-native/internal/app
         env:
@@ -402,7 +405,7 @@ jobs:
           export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-installer-identity.XXXXXX")
           mkdir -p "$test_home/tmp"
-          env -i HOME="$test_home" USERPROFILE="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 1 ./cmd/almapack -run '^(TestToriLegacyInstallerHooksDenyBeforeWrites|TestToriLegacyInstallerIdentityGate|TestToriLegacyInstallerGuardBeforeHookWrites|TestFa6Include|TestFa6NSISHooks|TestToriPreviewPack.*)$' -count=1 -v -timeout=120s
+          env -i HOME="$test_home" USERPROFILE="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 1 ./cmd/almapack -run '^(TestToriLegacyInstallerHooksDenyBeforeWrites|TestToriLegacyInstallerIdentityGate|TestToriLegacyInstallerGuardBeforeHookWrites|TestFa6Include|TestFa6NSISHooks|TestToriPreviewPack.*|TestToriPreviewInheritedNative.*)$' -count=1 -v -timeout=120s
       - name: Test desktop room queue, quota cockpit, Kiro scope and tray recorder without launching app
         working-directory: desktop-native/internal/app
         env:

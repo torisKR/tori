@@ -92,6 +92,14 @@ func run() error {
 	if p.goarch == "universal" {
 		return errors.New("darwin/universal is not supported: the bundled Node and its native modules are per architecture; package arm64 and amd64 separately")
 	}
+	// Defense in depth if the primary web-only command boundary ever
+	// changes: refuse native options before looking up any module, repo,
+	// version or output path. The web-only branch is unchanged.
+	if webOnly == "" {
+		if err := p.refuseInheritedNativeStage(); err != nil {
+			return err
+		}
+	}
 	wt, err := moduleRoot()
 	if err != nil {
 		return err
@@ -291,6 +299,9 @@ func exists(p string) bool {
 // build runs mygo on the generated project and returns the app: the .app
 // bundle on macOS, the directory of the executable elsewhere.
 func (p *packer) build() (string, error) {
+	if err := p.refuseInheritedNativeStage(); err != nil {
+		return "", err
+	}
 	appOut := filepath.Join(p.out, "app")
 	args := []string{"tool", "mygo", "build", "-platform", p.goos + "/" + p.goarch, "-skip-dmg", "-skip-notarize", "-o", appOut}
 	if !p.installer {
@@ -307,7 +318,7 @@ func (p *packer) build() (string, error) {
 	}
 	dir := filepath.Join(appOut, p.goos+"-"+p.goarch)
 	if p.goos == "darwin" {
-		app := filepath.Join(dir, "Alma.app")
+		app := filepath.Join(dir, legacyStageName+".app")
 		if !exists(app) {
 			return "", fmt.Errorf("mygo made no %s", app)
 		}
@@ -320,11 +331,11 @@ func (p *packer) build() (string, error) {
 func (p *packer) exeIn(app string) string {
 	switch p.goos {
 	case "darwin":
-		return filepath.Join(app, "Contents", "MacOS", "Alma")
+		return filepath.Join(app, "Contents", "MacOS", legacyStageName)
 	case "windows":
-		return filepath.Join(app, "Alma.exe")
+		return filepath.Join(app, legacyStageName+".exe")
 	}
-	return filepath.Join(app, "alma")
+	return filepath.Join(app, legacyStageSlug)
 }
 
 func (p *packer) runSelfTest(app string) error {

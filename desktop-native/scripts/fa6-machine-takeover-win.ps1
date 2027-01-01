@@ -34,7 +34,12 @@
 # Nothing is published. Per-user stores point into a temporary folder as in
 # z1-electron-takeover-win.ps1; the per-machine install, its keys and
 # shortcuts are checked absent first and removed afterwards.
+# Tori refuses this retained upstream entry before any filesystem,
+# registry, certificate, installer or updater access. The body is inert.
 param([int]$Port = 0, [int]$ServerPort = 0)
+throw 'Tori source preview: legacy Alma packaging, takeover and updater scripts are disabled.'
+exit 2
+<#
 function FreePort { $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0); $l.Start(); $n = $l.LocalEndpoint.Port; $l.Stop(); $n }
 if (-not $Port) { $Port = FreePort }
 if (-not $ServerPort) { $ServerPort = FreePort }
@@ -335,3 +340,4 @@ http.createServer((req, res) => {
     if ($left) { Write-Host "LEFT BEHIND: $($left -join '; ')" } else { Write-Host 'clean: no install, keys, shortcuts, certificate or temp folder left' }
 }
 if (-not $pass) { exit 1 }
+#>

@@ -63,3 +63,59 @@ func TestToriPreviewStageGateRejectsSpoofedInstance(t *testing.T) {
 		}
 	}
 }
+
+// The second guard also refuses to choose any executable/script until a real
+// reviewed stage launch provider exists. The test does not execute main.
+func TestToriPreviewChildTargetsHaveNoLegacyFallback(t *testing.T) {
+	t.Setenv("ALMA_NODE_BIN", "synthetic-caller-node")
+	t.Setenv("ALMA_NODE_SERVER", "synthetic-caller-script")
+	t.Setenv("PATH", "synthetic-untrusted-path")
+	node, script, err := toriPreviewChildTargets()
+	if err == nil || node != "" || script != "" {
+		t.Fatalf("unreviewed targets selected: %q/%q, %v", node, script, err)
+	}
+	fs := token.NewFileSet()
+	f, err := parser.ParseFile(fs, "main.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range f.Decls {
+		if fn, ok := d.(*ast.FuncDecl); ok && (fn.Name.Name == "nodeBin" || fn.Name.Name == "nodeScript") {
+			t.Fatalf("legacy fallback helper survived: %s", fn.Name.Name)
+		}
+	}
+	for _, d := range f.Decls {
+		fn, ok := d.(*ast.FuncDecl)
+		if !ok || fn.Name.Name != "main" {
+			continue
+		}
+		childGuard, strictGuard, firstEffect := -1, -1, len(fn.Body.List)
+		boundConfig := false
+		for i, stmt := range fn.Body.List {
+			var b bytes.Buffer
+			if err := format.Node(&b, fs, stmt); err != nil {
+				t.Fatal(err)
+			}
+			s := b.String()
+			if strings.Contains(s, "toriPreviewChildTargets()") {
+				childGuard = i
+			}
+			if strings.Contains(s, "!filepath.IsAbs(nodePath)") && strings.Contains(s, "!filepath.IsAbs(scriptPath)") && strings.Contains(s, "log.Fatal(") {
+				strictGuard = i
+			}
+			if strings.Contains(s, "server.New(") && strings.Contains(s, "Node:   nodePath") && strings.Contains(s, "Script: scriptPath") {
+				boundConfig = true
+			}
+			for _, effect := range []string{"toriPreviewResolveDataRoot(", "prepareDaemonEnv(", "listenDaemon(", "server.New("} {
+				if strings.Contains(s, effect) && i < firstEffect {
+					firstEffect = i
+				}
+			}
+		}
+		if childGuard < 0 || strictGuard <= childGuard || strictGuard >= firstEffect || !boundConfig {
+			t.Fatal("absolute child guard must precede all startup effects")
+		}
+		return
+	}
+	t.Fatal("main not found")
+}

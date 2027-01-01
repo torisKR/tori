@@ -329,13 +329,16 @@ func npmFor(node string) []string {
 // stage writes the mygo project of this build: mygo.json, and the
 // resources of the target with the backend in them.
 func (p *packer) stage() error {
+	if err := p.refuseInheritedNativeStage(); err != nil {
+		return err
+	}
 	target := p.goos + "-" + p.goarch
 	p.proj = filepath.Join(p.wt, "build", ".pack", target)
 	if err := os.RemoveAll(p.proj); err != nil {
 		return err
 	}
 	res := filepath.Join(p.proj, "resources", target)
-	srv := filepath.Join(res, "alma-server")
+	srv := filepath.Join(res, legacyStageBackend)
 	if err := os.MkdirAll(srv, 0o755); err != nil {
 		return err
 	}
@@ -408,7 +411,7 @@ func (p *packer) stage() error {
 	if vk := p.whisperVulkanPkg(); vk != "" {
 		deps[vk] = wv
 	}
-	pj, _ := json.MarshalIndent(map[string]any{"name": "alma-server-runtime", "version": p.version, "private": true, "dependencies": deps}, "", "  ")
+	pj, _ := json.MarshalIndent(map[string]any{"name": legacyStageRuntimePackage, "version": p.version, "private": true, "dependencies": deps}, "", "  ")
 	if err := os.WriteFile(filepath.Join(lib, "package.json"), append(pj, '\n'), 0o644); err != nil {
 		return err
 	}
@@ -564,14 +567,14 @@ func (p *packer) stage() error {
 	// mygo.json: desktop-native's, with what packaging adds.
 	ent := filepath.Join(p.wt, "packaging", "entitlements.mac.plist")
 	cfg := map[string]any{
-		"name":       "Alma",
-		"slug":       "alma",
-		"identifier": "com.toris.tori",
+		"name":       legacyStageName,
+		"slug":       legacyStageSlug,
+		"identifier": legacyStageIdentifier,
 		"version":    p.version,
-		"main":       "github.com/yetone/alma/desktop-native",
+		"main":       legacyStageMain,
 		"icon":       filepath.Join(p.wt, "resources", "icon.png"),
 		"out":        filepath.Join(p.out, "app"),
-		"urlSchemes": []string{"alma"},
+		"urlSchemes": []string{legacyStageScheme},
 		"macos": map[string]any{
 			"minimumSystemVersion": macMinimumSystemVersion, // m12_macos12.go
 			"entitlements":         ent,

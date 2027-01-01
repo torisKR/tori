@@ -14,7 +14,12 @@
 # Alma of this user stops the script before it touches anything, the
 # uninstaller removes the rest, and an alma:// class that was there before
 # is exported first and imported again after.
+# Tori refuses this retained upstream entry before any filesystem,
+# registry, certificate, installer or updater access. The body is inert.
 param([string]$Repo = '', [int]$Port = 0)
+throw 'Tori source preview: legacy Alma packaging, takeover and updater scripts are disabled.'
+exit 2
+<#
 $ErrorActionPreference = 'Stop'
 if ($Repo) { $Repo = (Resolve-Path $Repo).Path }
 if (-not $Port) { $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0); $l.Start(); $Port = $l.LocalEndpoint.Port; $l.Stop() }
@@ -167,3 +172,4 @@ http.createServer((req, res) => {
     if (-not $hadRun -and (Get-ItemProperty $runKey -Name 'com.yetone.alma' -ErrorAction SilentlyContinue)) { $left += 'Run\com.yetone.alma' }
     if ($left) { Write-Host "LEFT BEHIND: $($left -join '; ')" } else { Write-Host 'clean: no install, keys, shortcuts or temp folder left' }
 }
+#>
