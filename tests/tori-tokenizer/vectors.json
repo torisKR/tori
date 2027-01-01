@@ -1,0 +1,428 @@
+{
+  "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+  "tokenization": [
+    {
+      "input": "",
+      "expected": ""
+    },
+    {
+      "input": "  Café API-42\t🙂\n",
+      "expected": "  Café API-42\t🙂\n"
+    },
+    {
+      "input": "明天学习中文",
+      "expected": "明 明天 天 天学 学 学习 习 习中 中 中文 文"
+    },
+    {
+      "input": "開發工具",
+      "expected": "開 開發 發 發工 工 工具 具"
+    },
+    {
+      "input": "東京駅",
+      "expected": "東 東京 京 京駅 駅"
+    },
+    {
+      "input": "新しいコーヒー豆",
+      "expected": "新 新し し しい い いコ コ コー ー ーヒ ヒ ヒー ー ー豆 豆"
+    },
+    {
+      "input": "한글 검색",
+      "expected": "한 한글 글   검 검색 색"
+    },
+    {
+      "input": "개발자도구",
+      "expected": "개 개발 발 발자 자 자도 도 도구 구"
+    },
+    {
+      "input": "A東京駅B",
+      "expected": "A 東 東京 京 京駅 駅 B"
+    },
+    {
+      "input": "가나漢字",
+      "expected": "가 가나 나 漢 漢字 字"
+    },
+    {
+      "input": "がく",
+      "expected": "が がく く"
+    },
+    {
+      "input": "ｶﾞﾅ",
+      "expected": "ｶﾞ ｶﾞﾅ ﾅ"
+    },
+    {
+      "input": "𠮷野家",
+      "expected": "𠮷 𠮷野 野 野家 家"
+    },
+    {
+      "input": "葛󠄀城",
+      "expected": "葛󠄀 葛󠄀城 城"
+    },
+    {
+      "input": "中、文",
+      "expected": "中 、 文"
+    },
+    {
+      "input": "한",
+      "expected": "한"
+    },
+    {
+      "input": "哈哈",
+      "expected": "哈 哈哈 哈"
+    },
+    {
+      "input": "中文 123",
+      "expected": "中 中文 文  123"
+    },
+    {
+      "input": "゙a",
+      "expected": "゙a"
+    },
+    {
+      "input": "\u2028\u2029",
+      "expected": "\u2028\u2029"
+    },
+    {
+      "input": "東京\u2028駅\u2029前",
+      "expected": "東 東京 京 \u2028 駅 \u2029 前"
+    },
+    {
+      "input": "한글\u2029\u2028漢字",
+      "expected": "한 한글 글 \u2029\u2028 漢 漢字 字"
+    }
+  ],
+  "documents": [
+    {
+      "id": "a",
+      "text": "개발자도구 API 東京駅"
+    },
+    {
+      "id": "b",
+      "text": "개발 지원, 자도구 API 東京 港 駅"
+    },
+    {
+      "id": "c",
+      "text": "開發工具 明天学习中文"
+    },
+    {
+      "id": "d",
+      "text": "코드 한글 검색"
+    },
+    {
+      "id": "e",
+      "text": "東京駅前 𠮷野家 𰀀橋"
+    },
+    {
+      "id": "f",
+      "text": "𠮷 野家"
+    },
+    {
+      "id": "g",
+      "text": "alpha beta AND OR NOT"
+    },
+    {
+      "id": "h",
+      "text": "alpha gamma beta"
+    },
+    {
+      "id": "i",
+      "text": "alpha, beta"
+    },
+    {
+      "id": "j",
+      "text": "가나漢字"
+    },
+    {
+      "id": "k",
+      "text": "東京 京駅"
+    },
+    {
+      "id": "l",
+      "text": "がく ｶﾞﾗｽ"
+    },
+    {
+      "id": "m",
+      "text": "A東京駅B"
+    },
+    {
+      "id": "n",
+      "text": "漢字 한글"
+    },
+    {
+      "id": "o",
+      "text": "alpha-beta"
+    },
+    {
+      "id": "p",
+      "text": "葛󠄀城"
+    },
+    {
+      "id": "q",
+      "text": "葛城"
+    },
+    {
+      "id": "r",
+      "text": "한 글"
+    },
+    {
+      "id": "s",
+      "text": "foo\"bar"
+    },
+    {
+      "id": "t",
+      "text": "𛀀𛀁"
+    }
+  ],
+  "queries": [
+    {
+      "text": "개발자",
+      "mode": "all",
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "text": "개발자",
+      "mode": "phrase",
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "text": "東京駅",
+      "mode": "all",
+      "expected": [
+        "a",
+        "e",
+        "k",
+        "m"
+      ]
+    },
+    {
+      "text": "東京駅",
+      "mode": "phrase",
+      "expected": [
+        "a",
+        "e",
+        "m"
+      ]
+    },
+    {
+      "text": "京駅",
+      "mode": "phrase",
+      "expected": [
+        "a",
+        "e",
+        "k",
+        "m"
+      ]
+    },
+    {
+      "text": "駅",
+      "mode": "all",
+      "expected": [
+        "a",
+        "b",
+        "e",
+        "k",
+        "m"
+      ]
+    },
+    {
+      "text": "發工",
+      "mode": "phrase",
+      "expected": [
+        "c"
+      ]
+    },
+    {
+      "text": "学习",
+      "mode": "all",
+      "expected": [
+        "c"
+      ]
+    },
+    {
+      "text": "한글",
+      "mode": "phrase",
+      "expected": [
+        "d",
+        "n"
+      ]
+    },
+    {
+      "text": "한 글",
+      "mode": "all",
+      "expected": [
+        "d",
+        "n",
+        "r"
+      ]
+    },
+    {
+      "text": "한 글",
+      "mode": "phrase",
+      "expected": [
+        "r"
+      ]
+    },
+    {
+      "text": "𠮷野",
+      "mode": "phrase",
+      "expected": [
+        "e"
+      ]
+    },
+    {
+      "text": "𰀀橋",
+      "mode": "all",
+      "expected": [
+        "e"
+      ]
+    },
+    {
+      "text": "alpha beta",
+      "mode": "all",
+      "expected": [
+        "g",
+        "h",
+        "i",
+        "o"
+      ]
+    },
+    {
+      "text": "alpha beta",
+      "mode": "phrase",
+      "expected": [
+        "g",
+        "i",
+        "o"
+      ]
+    },
+    {
+      "text": "alph",
+      "mode": "all",
+      "expected": []
+    },
+    {
+      "text": "ALPHA",
+      "mode": "all",
+      "expected": [
+        "g",
+        "h",
+        "i",
+        "o"
+      ]
+    },
+    {
+      "text": "alpha OR beta",
+      "mode": "all",
+      "expected": [
+        "g"
+      ]
+    },
+    {
+      "text": "\" OR *",
+      "mode": "all",
+      "expected": []
+    },
+    {
+      "text": "!!!",
+      "mode": "all",
+      "expected": []
+    },
+    {
+      "text": "가나漢字",
+      "mode": "phrase",
+      "expected": [
+        "j"
+      ]
+    },
+    {
+      "text": "漢字 한글",
+      "mode": "phrase",
+      "expected": [
+        "n"
+      ]
+    },
+    {
+      "text": "foo\"bar",
+      "mode": "phrase",
+      "expected": [
+        "s"
+      ]
+    },
+    {
+      "text": "𛀀𛀁",
+      "mode": "phrase",
+      "expected": [
+        "t"
+      ]
+    },
+    {
+      "text": "がく",
+      "mode": "phrase",
+      "expected": [
+        "l"
+      ]
+    },
+    {
+      "text": "ｶﾞﾗ",
+      "mode": "phrase",
+      "expected": [
+        "l"
+      ]
+    },
+    {
+      "text": "葛󠄀城",
+      "mode": "phrase",
+      "expected": [
+        "p"
+      ]
+    },
+    {
+      "text": "葛城",
+      "mode": "phrase",
+      "expected": [
+        "q"
+      ]
+    },
+    {
+      "text": "alpha\u2028beta",
+      "mode": "all",
+      "expected": [
+        "g",
+        "h",
+        "i",
+        "o"
+      ]
+    },
+    {
+      "text": "alpha\u2028beta",
+      "mode": "phrase",
+      "expected": [
+        "g",
+        "i",
+        "o"
+      ]
+    },
+    {
+      "text": "alpha\u2029beta",
+      "mode": "all",
+      "expected": [
+        "g",
+        "h",
+        "i",
+        "o"
+      ]
+    },
+    {
+      "text": "alpha\u2029beta",
+      "mode": "phrase",
+      "expected": [
+        "g",
+        "i",
+        "o"
+      ]
+    }
+  ]
+}
