@@ -44,8 +44,12 @@ func TestToriPreviewCredentialBootNodeWakeReasons(t *testing.T) {
 			}
 			for _, nonPreview := range []string{"", "0", "yes"} {
 				t.Setenv("TORI_SOURCE_PREVIEW", nonPreview)
-				if got := nodeServiceReason(st, false, false, false, false, false, false, false, false); got != tc.name {
-					t.Fatalf("ordinary wake reason %q, want %q", got, tc.name)
+				want := tc.name
+				if tc.name == "raft" {
+					want = "" // excluded even without the source-preview marker
+				}
+				if got := nodeServiceReason(st, false, false, false, false, false, false, false, false); got != want {
+					t.Fatalf("ordinary wake reason %q, want %q", got, want)
 				}
 			}
 		})

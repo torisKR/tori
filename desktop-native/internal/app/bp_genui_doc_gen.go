@@ -5,59 +5,59 @@ package app
 
 var bpgThemeCSS = `
 :root {
-  --background: #ffffff;
-  --foreground: #1a1a1a;
-  --card: #ffffff;
-  --card-foreground: #1a1a1a;
-  --popover: #eef2f6;
-  --popover-foreground: #1a1a1a;
-  --primary: #7299a0;
-  --primary-foreground: #f8fafc;
-  --secondary: #e8ecf1;
-  --secondary-foreground: #1e293b;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #f1f5f9;
-  --accent-foreground: #1e293b;
-  --destructive: #c45c5c;
-  --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #cbd5e1;
+  --background: #FAF5EA;
+  --foreground: #302B36;
+  --card: #FAF5EA;
+  --card-foreground: #302B36;
+  --popover: #FAF5EA;
+  --popover-foreground: #302B36;
+  --primary: #235985;
+  --primary-foreground: #FAF5EA;
+  --secondary: #EEE7D9;
+  --secondary-foreground: #302B36;
+  --muted: #EEE7D9;
+  --muted-foreground: #615A69;
+  --accent: #FAF5EA;
+  --accent-foreground: #302B36;
+  --destructive: #9A3C46;
+  --destructive-foreground: #FAF5EA;
+  --border: #615A69;
+  --input: #EEE7D9;
+  --ring: #235985;
+  --chart-1: #235985;
+  --chart-2: #694A89;
+  --chart-3: #795817;
+  --chart-4: #2A6246;
+  --chart-5: #9A3C46;
   --radius: 0.625rem;
-  --chart-1: #e07a5f;
-  --chart-2: #3d9ea0;
-  --chart-3: #2d5f6e;
-  --chart-4: #d4a843;
-  --chart-5: #c98a4f;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "SF Mono", "Fira Code", "Fira Mono", monospace;
+  --font-sans: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
 }
 [data-theme="dark"], html.dark {
-  --background: #282c34;
-  --foreground: #dcdfe4;
-  --card: #21252b;
-  --card-foreground: #dcdfe4;
-  --popover: #21252b;
-  --popover-foreground: #dcdfe4;
-  --primary: #61afef;
-  --primary-foreground: #0c111a;
-  --secondary: #3e4451;
-  --secondary-foreground: #f2f4f8;
-  --muted: #3b404c;
-  --muted-foreground: #8b92a4;
-  --accent: #98c379;
-  --accent-foreground: #0f141b;
-  --destructive: #b56b6f;
-  --destructive-foreground: #ffffff;
-  --border: #3e4451;
-  --input: #4b5263;
-  --ring: rgba(97, 175, 239, 0.25);
-  --chart-1: #61afef;
-  --chart-2: #c678dd;
-  --chart-3: #e5c07b;
-  --chart-4: #98c379;
-  --chart-5: #e06c75;
+  --background: #172432;
+  --foreground: #E8F4F5;
+  --card: #1D2C3D;
+  --card-foreground: #E8F4F5;
+  --popover: #1D2C3D;
+  --popover-foreground: #E8F4F5;
+  --primary: #92CBFA;
+  --primary-foreground: #172432;
+  --secondary: #233448;
+  --secondary-foreground: #E8F4F5;
+  --muted: #28394C;
+  --muted-foreground: #AFC3CC;
+  --accent: #A4E2BA;
+  --accent-foreground: #172432;
+  --destructive: #FF9E94;
+  --destructive-foreground: #172432;
+  --border: #AFC3CC;
+  --input: #233448;
+  --ring: #92CBFA;
+  --chart-1: #92CBFA;
+  --chart-2: #D5AEF5;
+  --chart-3: #F6D28D;
+  --chart-4: #A4E2BA;
+  --chart-5: #FF9E94;
 }
 `
 
@@ -65,7 +65,7 @@ var bpgThemeCSS = `
 
 var bpgFormCSSHead = `
 * { box-sizing: border-box; margin: 0; }
-html { background: transparent; overflow: hidden; }
+html { background: var(--background); overflow: hidden; }
 body {
   font-family: var(--font-sans);
   font-size: 14px;
@@ -200,7 +200,7 @@ svg .label { font-size: 12px; fill: var(--muted-foreground); }
 
 var bpgFormCSSTail = `
 
-/* Chart colors via Alma variables */
+/* Chart colors via original Tori or scoped host variables */
 .chart-1, [data-chart="1"] { color: var(--chart-1); fill: var(--chart-1); }
 .chart-2, [data-chart="2"] { color: var(--chart-2); fill: var(--chart-2); }
 .chart-3, [data-chart="3"] { color: var(--chart-3); fill: var(--chart-3); }
@@ -302,15 +302,15 @@ var bpgColorRamps = []struct {
 	name  string
 	stops [5]string
 }{
-	{"purple", [5]string{"#EEEDFE", "#CECBF6", "#AFA9EC", "#534AB7", "#3C3489"}},
-	{"teal", [5]string{"#E1F5EE", "#9FE1CB", "#5DCAA5", "#0F6E56", "#085041"}},
-	{"coral", [5]string{"#FAECE7", "#F5C4B3", "#F0997B", "#993C1D", "#712B13"}},
-	{"pink", [5]string{"#FBEAF0", "#F4C0D1", "#ED93B1", "#993556", "#72243E"}},
-	{"gray", [5]string{"#F1EFE8", "#D3D1C7", "#B4B2A9", "#5F5E5A", "#444441"}},
-	{"blue", [5]string{"#E6F1FB", "#B5D4F4", "#85B7EB", "#185FA5", "#0C447C"}},
-	{"green", [5]string{"#EAF3DE", "#C0DD97", "#97C459", "#3B6D11", "#27500A"}},
-	{"amber", [5]string{"#FAEEDA", "#FAC775", "#EF9F27", "#854F0B", "#633806"}},
-	{"red", [5]string{"#FCEBEB", "#F7C1C1", "#F09595", "#A32D2D", "#791F1F"}},
+	{"purple", [5]string{"#F0E9E3", "#DCC7F5", "#D5AEF5", "#694A89", "#2A3246"}},
+	{"teal", [5]string{"#EBEBE0", "#B5E8DE", "#99E2D2", "#25685E", "#243742"}},
+	{"coral", [5]string{"#F3E9DC", "#F2CAAC", "#F8B384", "#914D26", "#2E323A"}},
+	{"pink", [5]string{"#F2E8E1", "#EBC1D3", "#ECA5C0", "#844264", "#2C3140"}},
+	{"gray", [5]string{"#EFEAE1", "#C3D4DA", "#AFC3CC", "#615A69", "#263441"}},
+	{"blue", [5]string{"#EBEAE3", "#B0D9F8", "#92CBFA", "#235985", "#233546"}},
+	{"green", [5]string{"#EBEBDF", "#BCE8CF", "#A4E2BA", "#2A6246", "#253740"}},
+	{"amber", [5]string{"#F1EADB", "#F1DEB1", "#F6D28D", "#795817", "#2D353B"}},
+	{"red", [5]string{"#F3E8DF", "#F7BCB6", "#FF9E94", "#9A3C46", "#2E303C"}},
 }
 
 // bpgLoadingPhrases is LOADING_PHRASES.

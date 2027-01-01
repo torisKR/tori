@@ -36,7 +36,7 @@ func TestNodeServiceReason(t *testing.T) {
 		{`{"mobileRelay":{"enabled":1,"serverUrl":"https://r","connectCode":"c"}}`, false, ""},
 		{`{"mobileRelay":{"enabled":true,"serverUrl":"","connectCode":"c"}}`, false, ""},
 		{`{"raft":{"enabled":true}}`, false, ""},
-		{`{"raft":{"enabled":true,"credential":"c"}}`, false, "raft"},
+		{`{"raft":{"enabled":true,"credential":"c"}}`, false, ""},
 		{`{"raft":{"enabled":false,"credential":"c"}}`, false, ""},
 		{`{"team":{"host":{"enabled":true}}}`, false, "team host"},
 		{`{"team":{"host":{"enabled":"yes"}}}`, false, ""},
@@ -75,10 +75,10 @@ func TestNodeServiceReason(t *testing.T) {
 	if got := nodeServiceReason(parse(`{"team":{"host":{"enabled":true}}}`), false, false, false, false, false, false, true, false); got != "" {
 		t.Errorf("team host in Go: %q", got)
 	}
-	// G284: an enabled raft.build agent wakes Node only while Node owns it.
+	// Raft is entirely unavailable; persisted settings never wake a backend.
 	raft := parse(`{"raft":{"enabled":true,"credential":"sk_agent_t"}}`)
-	if got := nodeServiceReason(raft, false, false, false, false, false, false, false, false); got != "raft" {
-		t.Fatalf("raft in Node: %q", got)
+	if got := nodeServiceReason(raft, false, false, false, false, false, false, false, false); got != "" {
+		t.Fatalf("excluded raft woke Node: %q", got)
 	}
 	if got := nodeServiceReason(raft, false, false, false, false, false, false, false, true); got != "" {
 		t.Fatalf("raft in Go: %q", got)

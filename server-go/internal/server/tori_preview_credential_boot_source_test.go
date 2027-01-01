@@ -19,13 +19,13 @@ func TestToriPreviewCredentialBootCallSites(t *testing.T) {
 		{"server.go", "Run", []string{
 			"s.Webhooks.Start", "s.Caps.Prewarm", "GatewayLimits.Run",
 			"s.TelegramBrain.Boot", "s.WeixinBrain.Boot", "s.Dingtalk.Boot",
-			"s.Raft.Boot", "s.DiscordBrain.Boot", "s.FeishuBrain.Boot",
+			"s.DiscordBrain.Boot", "s.FeishuBrain.Boot",
 			"s.Plugins.Run",
 		}},
 		{"server.go", "New", []string{
 			"s.Dingtalk.SettingsWritten", "s.DiscordBrain.SettingsWritten",
 			"s.TelegramBrain.SettingsWritten", "s.FeishuBrain.SettingsWritten",
-			"s.WeixinBrain.SettingsWritten", "s.Raft.SettingsWritten",
+			"s.WeixinBrain.SettingsWritten",
 		}},
 		{"lazy.go", "lazyBoot", []string{"s.MCP.Initialize"}},
 		{"g23_bootneed.go", "lazyBootWork", []string{"s.Email.Sync", "s.registerComputerUse"}},

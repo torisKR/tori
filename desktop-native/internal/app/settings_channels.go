@@ -58,7 +58,6 @@ type chState struct {
 
 	fs map[string]*chFeishuState
 	wx chWeixinState
-	rf chRaftState
 	dt chDingtalkState
 	em chEmailState
 	pc chPluginState

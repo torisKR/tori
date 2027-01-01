@@ -447,8 +447,8 @@ func activeSwarm(dir string, now time.Time) bool {
 // feishuGo (G21a): the Feishu / Lark bots run in Go, so an enabled one
 // needs no Node. relayGo (G37c): the relay settings, LAN direct and the
 // phone pushes are Go's, so a paired relay needs no Node either. weixinGo
-// (G45): the WeChat bot is Go's. raftGo (G284): the raft.build agent is.
-func nodeServiceReason(st *jsonx.Object, native, feishuGo, discordGo, relayGo, telegramGo, weixinGo, teamGo, raftGo bool) string {
+// (G45): the WeChat bot is Go's. Raft is excluded from independent Tori.
+func nodeServiceReason(st *jsonx.Object, native, feishuGo, discordGo, relayGo, telegramGo, weixinGo, teamGo, _ bool) string {
 	sec := func(k string) *jsonx.Object { o, _ := jsonx.AsObject(field(st, k)); return o }
 	on := func(o *jsonx.Object, k string) bool { return jsonx.Truthy(field(o, k)) }
 	if !secrets.CredentialsDisabled() {
@@ -470,11 +470,6 @@ func nodeServiceReason(st *jsonx.Object, native, feishuGo, discordGo, relayGo, t
 			if on(sec(k), "enabled") {
 				return k
 			}
-		}
-		// initializeRaftBot: the raft.build agent is Node's (G189), unless Go
-		// owns it (G284, raftbridge).
-		if o := sec("raft"); !raftGo && on(o, "enabled") && on(o, "credential") {
-			return "raft"
 		}
 		if o := sec("mobileRelay"); !relayGo && field(o, "enabled") == true {
 			url, _ := field(o, "serverUrl").(string)

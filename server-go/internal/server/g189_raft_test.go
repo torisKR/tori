@@ -1,39 +1,32 @@
 package server
 
 import (
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/yetone/alma/server-go/internal/httpx"
-	"github.com/yetone/alma/server-go/internal/nodechild"
 	"github.com/yetone/alma/server-go/internal/router"
 )
 
-// G189: GET /api/raft/status while Node is idle is the stopped status.
+// No server, listener, credentials, home or child is required to answer.
 func TestG189RaftStatusIdle(t *testing.T) {
-	t.Setenv("ALMA_NODE_GEN_LAZY_RAFT", "")
-	s := &Server{Child: nodechild.New(nodechild.Config{Lazy: true})}
-	reg := router.New("")
-	s.registerRaftIdle(reg)
-	get := func() string {
-		t.Helper()
-		req := httptest.NewRequest(http.MethodGet, "/api/raft/status", nil)
-		w := httptest.NewRecorder()
-		if err := reg.Lookup(req).Handler(w, req, nil, false); errors.Is(err, httpx.ErrDefer) {
-			return "defer"
-		} else if err != nil {
-			t.Fatal(err)
+	for _, preview := range []string{"", "0", "1"} {
+		t.Setenv("TORI_SOURCE_PREVIEW", preview)
+		for _, lazy := range []string{"", "1"} {
+			t.Setenv("ALMA_NODE_GEN_LAZY_RAFT", lazy)
+			s := &Server{}
+			reg := router.New("")
+			s.registerRaftIdle(reg)
+			req := httptest.NewRequest(http.MethodGet, "/api/raft/status", nil)
+			w := httptest.NewRecorder()
+			if err := reg.Lookup(req).Handler(w, req, nil, false); err != nil {
+				t.Fatalf("unexpected deferral: %v", err)
+			}
+			if got := strings.TrimSpace(w.Body.String()); w.Code != http.StatusServiceUnavailable ||
+				got != `{"error":"Raft is unavailable in this independent Tori build.","code":"raft_unavailable"}` {
+				t.Fatalf("status=%d body=%s", w.Code, got)
+			}
 		}
-		return strings.TrimSpace(w.Body.String())
-	}
-	if got := get(); got != `{"running":false,"connected":false,"agentName":null,"serverName":null,"startedAt":null,"lastEventTime":null,"lastError":null}` {
-		t.Fatal(got)
-	}
-	t.Setenv("ALMA_NODE_GEN_LAZY_RAFT", "1")
-	if got := get(); got != "defer" {
-		t.Fatal(got)
 	}
 }

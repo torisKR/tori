@@ -777,7 +777,6 @@ import { FeishuBridge } from './channels/feishu-bridge';
 import { transcribeVoiceFile } from './channels/voice-file';
 import { getLarkCliManager, type FeishuBrand } from './channels/lark-cli-manager';
 import { WeixinBridge } from './channels/weixin-bridge';
-import { RaftBridge } from './channels/raft-bridge';
 import { channelMappingService } from './channels/channel-mapping';
 import { HeartbeatService } from './services/heartbeatService';
 import { isQuietHeartbeatCompletion, isQuietRunReply } from './services/heartbeatReply';
@@ -4706,7 +4705,6 @@ export class APIServer {
     private feishuBridge: FeishuBridge | null = null;
     private larkBridge: FeishuBridge | null = null;
     private weixinBridge: WeixinBridge | null = null;
-    private raftBridge: RaftBridge | null = null;
 
     /** Detect platform for a chatId by checking channel_mappings */
     /** The bots /api/chat/:chatId/send-* reaches (Go's chat-send bridge and the Node routes). */
@@ -7907,7 +7905,10 @@ export class APIServer {
         this.app.get('/api/channels/:platform', (req, res) => {
             try {
                 const platform = req.params.platform;
-                if (!['telegram', 'discord', 'feishu', 'lark', 'weixin', 'raft'].includes(platform)) {
+                if (platform === 'raft') {
+                    return res.status(503).json({ error: 'Raft is unavailable in this independent Tori build.', code: 'raft_unavailable' });
+                }
+                if (!['telegram', 'discord', 'feishu', 'lark', 'weixin'].includes(platform)) {
                     return res.status(400).json({ error: 'Invalid platform' });
                 }
                 const channels = databaseService.getDistinctChannels(platform);
@@ -8216,12 +8217,9 @@ export class APIServer {
             }
         });
 
-        // ── Raft status endpoint ──
+        // The optional Raft integration is excluded from independent Tori builds.
         this.app.get('/api/raft/status', (_req, res) => {
-            if (!this.raftBridge) {
-                return res.json({ running: false, connected: false, agentName: null, serverName: null, startedAt: null, lastEventTime: null, lastError: null });
-            }
-            res.json(this.raftBridge.getStatus());
+            return res.status(503).json({ error: 'Raft is unavailable in this independent Tori build.', code: 'raft_unavailable' });
         });
 
         // ── WeChat status endpoint ──
@@ -19401,13 +19399,6 @@ Write it in the same language as the user's message (or the agent's reply if the
         if (channelSettingsChanged('weixin')) {
             this.restartWeixinBot().catch(err => {
                 console.error('[WeixinBot] Failed to restart:', err);
-            });
-        }
-
-        // Restart the Raft agent if raft settings changed
-        if (channelSettingsChanged('raft')) {
-            this.restartRaftBot().catch(err => {
-                console.error('[RaftBot] Failed to restart:', err);
             });
         }
 
@@ -37380,13 +37371,6 @@ ${memoryList}`;
                             this.initializeWeixinBot();
                         },
                     ],
-                    // Start the Raft agent if enabled
-                    [
-                        'raft',
-                        () => {
-                            this.initializeRaftBot();
-                        },
-                    ],
                     // Team host / membership, if configured. Routes are
                     // registered in the constructor (before the DB opens), so
                     // the ledger tables are created here.
@@ -42862,35 +42846,41 @@ ${result.logs}
             <line x1="9" y1="9" x2="15" y2="15"></line>
         </svg>`;
 
+        const l = base46Themes["tori-daybreak"].base_30;
+        const d = base46Themes["tori-harbor"].base_30;
         return `
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Alma - OAuth ${success ? 'Success' : 'Error'}</title>
+    <title>Tori - OAuth ${success ? 'Success' : 'Error'}</title>
     <style>
         :root {
-            --background: #ffffff;
-            --foreground: #1a1a1a;
-            --card: #ffffff;
-            --card-border: #e2e8f0;
-            --primary: #7299a0;
-            --muted: #64748b;
-            --success: #5ba692;
-            --error: #dc6b6b;
+            --background: ${l.black};
+            --foreground: ${l.white};
+            --card: ${l.black2};
+            --card-border: ${l.grey_fg2};
+            --primary: ${l.blue};
+            --muted: ${l.grey_fg2};
+            --success: ${l.green};
+            --error: ${l.red};
+            --success-soft: ${l.green}1A;
+            --error-soft: ${l.red}1A;
         }
 
         @media (prefers-color-scheme: dark) {
             :root {
-                --background: #282c34;
-                --foreground: #dcdfe4;
-                --card: #21252b;
-                --card-border: #3e4451;
-                --primary: #61afef;
-                --muted: #8b92a4;
-                --success: #98c379;
-                --error: #e06c75;
+                --background: ${d.one_bg};
+                --foreground: ${d.white};
+                --card: ${d.black2};
+                --card-border: ${d.grey_fg2};
+                --primary: ${d.blue};
+                --muted: ${d.grey_fg2};
+                --success: ${d.green};
+                --error: ${d.red};
+                --success-soft: ${d.green}1F;
+                --error-soft: ${d.red}1F;
             }
         }
 
@@ -42949,12 +42939,12 @@ ${result.logs}
             border-radius: 50%;
             margin-bottom: 24px;
             color: ${success ? 'var(--success)' : 'var(--error)'};
-            background: ${success ? 'rgba(91, 166, 146, 0.1)' : 'rgba(224, 108, 117, 0.1)'};
+            background: ${success ? 'var(--success-soft)' : 'var(--error-soft)'};
         }
 
         @media (prefers-color-scheme: dark) {
             .icon {
-                background: ${success ? 'rgba(152, 195, 121, 0.12)' : 'rgba(224, 108, 117, 0.12)'};
+                background: ${success ? 'var(--success-soft)' : 'var(--error-soft)'};
             }
         }
 
@@ -42992,7 +42982,7 @@ ${result.logs}
         <h1>${success ? 'Authorization Successful' : 'Authorization Failed'}</h1>
         <p>${escapeHtml(message)}</p>
         <div class="brand">
-            <span class="brand-name">Alma</span>
+            <span class="brand-name">Tori</span>
         </div>
     </div>
     <script>
@@ -44698,36 +44688,6 @@ ${result.logs}
             this.weixinBridge = null;
         }
         this.initializeWeixinBot();
-    }
-
-    // ── Raft (raft.build) External Agent ─────────────────────────────
-    private initializeRaftBot(): void {
-        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
-        // G284: the Go server owns the agent (server-go/internal/raftbridge).
-        if (process.env.ALMA_GO_RAFT_OWNED === '1') return;
-        try {
-            const settingsRow = databaseService.getSettings();
-            if (!settingsRow) return;
-            const raft = JSON.parse(settingsRow.settingsData)?.raft;
-            if (!raft?.enabled || !raft.credential) return;
-            this.raftBridge = new RaftBridge(
-                { enabled: true, credential: raft.credential, serverUrl: raft.serverUrl, defaultModel: raft.defaultModel },
-                this.port
-            );
-            this.raftBridge.start().catch(err => {
-                console.error('[RaftBot] Failed to start:', err);
-            });
-        } catch (err) {
-            console.error('[RaftBot] Init error:', err);
-        }
-    }
-
-    async restartRaftBot(): Promise<void> {
-        if (this.raftBridge) {
-            await this.raftBridge.stop();
-            this.raftBridge = null;
-        }
-        this.initializeRaftBot();
     }
 
     // ── Heartbeat Agent Service ─────────────────────────────

@@ -1,47 +1,28 @@
 package server
 
 import (
-	"errors"
-	"net/http"
-	"net/http/httptest"
-	"strings"
+	"reflect"
 	"testing"
 
-	"github.com/yetone/alma/server-go/internal/httpx"
-	"github.com/yetone/alma/server-go/internal/nodechild"
-	"github.com/yetone/alma/server-go/internal/raftbridge"
 	"github.com/yetone/alma/server-go/internal/router"
 )
 
-// G284: Go owns the raft.build agent; Node is told so, and the status is
-// Go's whether or not Node is idle.
+// Old ownership switches cannot activate a removed SDK, Go bridge or wake
+// the Node runtime; unrelated child options are left intact.
 func TestG284RaftOwned(t *testing.T) {
-	t.Setenv(raftbridge.EnvNodeBot, "")
-	reg := router.New("")
-	env := raftChildEnv([]string{"A=1", raftbridge.EnvOwned + "=0"}, reg)
-	if strings.Join(env, " ") != "A=1 "+raftbridge.EnvOwned+"=1" {
-		t.Fatalf("env %v", env)
-	}
-	t.Setenv(raftbridge.EnvNodeBot, "1")
-	if env := raftChildEnv([]string{raftbridge.EnvOwned + "=1"}, reg); len(env) != 0 {
-		t.Fatalf("kill switch env %v", env)
-	}
-	t.Setenv(raftbridge.EnvNodeBot, "")
-
-	t.Setenv("ALMA_NODE_GEN_LAZY_RAFT", "1") // not idle: still Go's
-	s := &Server{Child: nodechild.New(nodechild.Config{Lazy: true})}
-	s.Raft = raftbridge.New(raftbridge.Config{Owned: true, Home: t.TempDir()})
-	t.Cleanup(s.Raft.Close)
-	s.registerRaftIdle(reg)
-	req := httptest.NewRequest(http.MethodGet, "/api/raft/status", nil)
-	w := httptest.NewRecorder()
-	if err := reg.Lookup(req).Handler(w, req, nil, false); errors.Is(err, httpx.ErrDefer) || err != nil {
-		t.Fatalf("deferred: %v", err)
-	}
-	if got := strings.TrimSpace(w.Body.String()); got != `{"running":false,"connected":false,"agentName":null,"serverName":null,"startedAt":null,"lastEventTime":null,"lastError":null}` {
-		t.Fatal(got)
-	}
-	if !s.raftGo() {
-		t.Fatal("raftGo")
+	for _, preview := range []string{"", "0", "1"} {
+		t.Setenv("TORI_SOURCE_PREVIEW", preview)
+		for _, legacy := range []string{"", "1", "0"} {
+			t.Setenv("ALMA_NODE_RAFT_BOT", legacy)
+			t.Setenv("ALMA_GO_RAFT_OWNED", legacy)
+			reg := router.New("")
+			if got := raftChildEnv([]string{"A=1", "ALMA_GO_RAFT_OWNED=" + legacy,
+				"ALMA_NODE_RAFT_BOT=" + legacy, "B=2"}, reg); !reflect.DeepEqual(got, []string{"A=1", "B=2"}) {
+				t.Fatalf("ownership env leaked: %v", got)
+			}
+			if (&Server{}).raftGo() {
+				t.Fatal("Raft ownership is unavailable in independent Tori")
+			}
+		}
 	}
 }
