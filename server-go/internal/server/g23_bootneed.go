@@ -298,14 +298,16 @@ func hooksHas(path, hook string) bool {
 // (lazyBoot's no-wake branch): C3, C5 and the C6 probe.
 func (s *Server) lazyBootWork(ctx context.Context, db *sql.DB) {
 	s.appReadyFire() // G52
-	if s.Email != nil && os.Getenv("ALMA_NODE_GEN_LAZY_EMAILBOOT") != "1" {
+	if !secrets.CredentialsDisabled() && s.Email != nil && os.Getenv("ALMA_NODE_GEN_LAZY_EMAILBOOT") != "1" {
 		go func() { // emailChannelManager.startRunners()
 			if err := s.Email.Sync(context.WithoutCancel(ctx)); err != nil {
 				log.Printf("[GoLazy] email runners: %v", err)
 			}
 		}()
 	}
-	s.registerComputerUse()
+	if !secrets.CredentialsDisabled() {
+		s.registerComputerUse()
+	}
 	s.installHerdrSkills(ctx, db)
 	if herdrEnabledStored(ctx, db) { // Use Herdr off: no core start, no wake for herdr
 		go s.watchHerdr(ctx)

@@ -195,6 +195,14 @@ func z1FileVersion(ver string) string {
 // (after x4Config, which may replace the windows map with the signing
 // command).
 func (p *packer) z1Config(cfg map[string]any) error {
+	// Neither the legacy Squirrel stub nor the Windows hooks are part of
+	// Tori's independent installer. Deny before writing or mutating cfg.
+	if p.goos == "windows" || p.goos == "darwin" {
+		id, _ := cfg["identifier"].(string)
+		if err := legacyInstallerIdentityGuard(id); err != nil {
+			return err
+		}
+	}
 	if p.goos == "darwin" && p.z1.takeover {
 		dir := filepath.Join(p.proj, "z1")
 		if err := z1SquirrelStub(dir); err != nil {

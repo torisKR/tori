@@ -26,6 +26,7 @@ import (
 	"github.com/yetone/alma/server-go/internal/proxy"
 	"github.com/yetone/alma/server-go/internal/router"
 	"github.com/yetone/alma/server-go/internal/schema"
+	"github.com/yetone/alma/server-go/internal/secrets"
 	"github.com/yetone/alma/server-go/internal/startup"
 	"github.com/yetone/alma/server-go/internal/store"
 	"github.com/yetone/alma/server-go/internal/teamhost"
@@ -314,7 +315,7 @@ func (s *Server) lazyBoot(ctx context.Context) {
 	// (goCall initialize); with no Node, Go starts its MCP servers itself,
 	// so a woken Node's initialize finds them up and has no state to be
 	// handed (its answer carries the state).
-	if s.MCP != nil && os.Getenv("ALMA_NODE_GEN_MCP_BOOT") != "1" {
+	if !secrets.CredentialsDisabled() && s.MCP != nil && os.Getenv("ALMA_NODE_GEN_MCP_BOOT") != "1" {
 		go s.MCP.Initialize(context.WithoutCancel(ctx))
 	}
 }
@@ -439,39 +440,41 @@ func activeSwarm(dir string, now time.Time) bool {
 func nodeServiceReason(st *jsonx.Object, native, feishuGo, discordGo, relayGo, telegramGo, weixinGo, teamGo, raftGo bool) string {
 	sec := func(k string) *jsonx.Object { o, _ := jsonx.AsObject(field(st, k)); return o }
 	on := func(o *jsonx.Object, k string) bool { return jsonx.Truthy(field(o, k)) }
-	for _, k := range []string{"telegram", "discord"} {
-		if k == "discord" && discordGo {
-			continue // G21b: the bot is Go's (discordbridge/owned.go)
+	if !secrets.CredentialsDisabled() {
+		for _, k := range []string{"telegram", "discord"} {
+			if k == "discord" && discordGo {
+				continue // G21b: the bot is Go's (discordbridge/owned.go)
+			}
+			if k == "telegram" && telegramGo {
+				continue // G39: the bot is Go's (telegrambridge/owned.go)
+			}
+			if o := sec(k); on(o, "enabled") && on(o, "botToken") {
+				return k
+			}
 		}
-		if k == "telegram" && telegramGo {
-			continue // G39: the bot is Go's (telegrambridge/owned.go)
+		for _, k := range []string{"feishu", "lark", "weixin"} {
+			if feishuGo && k != "weixin" || weixinGo && k == "weixin" {
+				continue // G21a / G45: the bot is Go's
+			}
+			if on(sec(k), "enabled") {
+				return k
+			}
 		}
-		if o := sec(k); on(o, "enabled") && on(o, "botToken") {
-			return k
+		// initializeRaftBot: the raft.build agent is Node's (G189), unless Go
+		// owns it (G284, raftbridge).
+		if o := sec("raft"); !raftGo && on(o, "enabled") && on(o, "credential") {
+			return "raft"
 		}
-	}
-	for _, k := range []string{"feishu", "lark", "weixin"} {
-		if feishuGo && k != "weixin" || weixinGo && k == "weixin" {
-			continue // G21a / G45: the bot is Go's
+		if o := sec("mobileRelay"); !relayGo && field(o, "enabled") == true {
+			url, _ := field(o, "serverUrl").(string)
+			code, _ := field(o, "connectCode").(string)
+			if strings.TrimRight(url, "/") != "" && code != "" {
+				return "mobileRelay"
+			}
 		}
-		if on(sec(k), "enabled") {
-			return k
+		if host, _ := jsonx.AsObject(field(sec("team"), "host")); field(host, "enabled") == true && !teamGo {
+			return "team host" // G283: unless Go hosts while Node is idle
 		}
-	}
-	// initializeRaftBot: the raft.build agent is Node's (G189), unless Go
-	// owns it (G284, raftbridge).
-	if o := sec("raft"); !raftGo && on(o, "enabled") && on(o, "credential") {
-		return "raft"
-	}
-	if o := sec("mobileRelay"); !relayGo && field(o, "enabled") == true {
-		url, _ := field(o, "serverUrl").(string)
-		code, _ := field(o, "connectCode").(string)
-		if strings.TrimRight(url, "/") != "" && code != "" {
-			return "mobileRelay"
-		}
-	}
-	if host, _ := jsonx.AsObject(field(sec("team"), "host")); field(host, "enabled") == true && !teamGo {
-		return "team host" // G283: unless Go hosts while Node is idle
 	}
 	// shouldAutoStartActivityRecorder, for Node's headless entry: opt-in
 	// everywhere (X: @AnderLu29).

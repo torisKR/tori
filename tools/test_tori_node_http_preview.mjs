@@ -58,14 +58,24 @@ const routes = [
     ['/api/remote-hosts', '/api/remote-hosts/:id/test', source],
     ['/api/herdr/accounts', '/api/herdr/accounts/:id', read('../server-go/internal/herdr/archive_routes.go')],
     ['/api/feishu', '/api/feishu/connect/start', source],
+    ['/api/dingtalk', '/api/dingtalk/restart', read('../server-go/internal/dingtalk/routes.go')],
+    ['/api/discord', '/api/discord/channels/:channelId/send', source],
+    ['/api/raft', '/api/raft/status', source],
+    // The current Telegram sends use generic chat/group routes, and Lark
+    // shares /api/feishu with a brand parameter. Reserve only these exact
+    // direct namespaces too; they are not claims of registered routes.
+    ['/api/telegram', '/api/telegram/synthetic', null],
+    ['/api/lark', '/api/lark/synthetic', null],
     ['/api/plugins', '/api/plugins/:id/settings', source],
     ['/ws/settings', '/ws/settings', source],
 ];
 
 for (const [prefix, route, registrationSource] of routes) {
     test(`preview denies all methods for credential family ${prefix}`, () => {
-        assert.ok(registrationSource.includes(`'${route}'`) || registrationSource.includes(`"${route}"`),
-            `registered route ${route} must exist in its real source`);
+        if (registrationSource !== null) {
+            assert.ok(registrationSource.includes(`'${route}'`) || registrationSource.includes(`"${route}"`),
+                `registered route ${route} must exist in its real source`);
+        }
         const path = route.replace(/:[a-zA-Z]+/g, 'synthetic');
         for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
             for (const variant of [prefix, prefix + '/', path, path.toUpperCase(),
@@ -97,7 +107,9 @@ test('unrelated preview calls pass unchanged and only health advertises the inst
     // Segment matching: a prefix collision is not itself a blocked family.
     for (const path of ['/api/threads', '/api/threads/a%20b', '/api/data/storage',
         '/api/models', '/api/herdr/accountship', '/api/secrets-notes', '/api/providersx',
-        '/api/plugins-path', '/api/settings-info', '/api/healthy']) {
+        '/api/plugins-path', '/api/settings-info', '/api/healthy',
+        '/api/dingtalk-info', '/api/discordish', '/api/telegram-bots', '/api/raft-status', '/api/larkspur',
+        '/api/chat/completions', '/api/channels/telegram', '/api/groups/synthetic', '/api/chat/synthetic/send-text']) {
         assert.deepEqual(request(path), normal, path);
     }
     assert.deepEqual(request('/api/health').headers, {

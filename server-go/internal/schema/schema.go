@@ -51,6 +51,9 @@ type Result struct {
 // migrates it, and closes it.
 func Migrate(ctx context.Context, path string) (Result, error) {
 	var res Result
+	if err := CheckPreviewDatabase(ctx, path); err != nil {
+		return res, err
+	}
 	// On a first launch the data directory does not exist yet.
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return res, err
@@ -121,8 +124,15 @@ func (m *migrator) try(f func()) { m.tryCatch(f, nil) }
 
 // tryCatch is try { f } catch { onErr }.
 func (m *migrator) tryCatch(f func(), onErr func()) {
-	if err := m.run(f); err != nil && onErr != nil {
-		onErr()
+	if err := m.run(f); err != nil {
+		// An unsafe preview migration must not be swallowed by inherited
+		// best-effort migration catches or delegated to Node.
+		if errors.Is(err, ErrPreviewLegacyCredentials) {
+			panic(migErr{err})
+		}
+		if onErr != nil {
+			onErr()
+		}
 	}
 }
 

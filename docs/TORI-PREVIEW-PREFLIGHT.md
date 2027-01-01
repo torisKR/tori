@@ -137,12 +137,31 @@ user's home or account. A test of the checker is not a test of GUI execution.
   library behavior remains outside the source-preview guarantee.
 - The Node startup path also skips automatic email runners, model capability
   and gateway refresh, AIHubMix catalog and bundled MCP registration/client
-  initialization. The Go backend and Node post-listen have additional
-  messaging/webhook, provider, tool and scheduler paths that still require
-  examination. For example, Go schema rebuilds can copy stored provider or
-  MCP OAuth columns, and Go webhook startup can open a separate configured
-  listener outside the main HTTP wrapper. No network, OS credential backend, real account, actual
-  user database, full application launch, or installer was tested. No
+  initialization, and the selected Telegram, Discord, Feishu/Lark, Weixin,
+  Raft, heartbeat and team synchronization startup paths. Local team table
+  initialization remains separate. In source preview the Go command checks
+  the effective database before accepting HTTP or constructing the server,
+  the Go migration path checks before write access, and Node independently
+  checks before its writable database constructor. The selected protected
+  tables are `providers`, `providers_new`, `mcp_oauth_tokens`,
+  `mcp_oauth_tokens_new` and `secrets`: populated tables or unsupported
+  schema objects are refused, without selecting credential values. Existing
+  protected-table triggers, unsafe final file entries, or orphan sidecars are
+  refused. Fresh and supported empty databases can be prepared; the two Go
+  inherited raw-copy paths recheck under a write lock and skip copying
+  credentials in preview. Go will not hand a rejected or incomplete preview
+  schema off to Node. These scoped checks do not
+  reserve the path against concurrent mutation or cover all credential
+  stores, file aliases or application settings. Selected Go boot paths
+  for the separate webhook listener, model catalogs, gateway limits, plugin
+  updates, email runners, MCP, computer use and messaging bridges are gated,
+  as are selected settings-change callbacks and team membership watchers.
+  The Go and Node HTTP guards also deny the direct Dingtalk, Discord, Raft,
+  Telegram and Lark namespaces (the latter two are reserved aliases). This
+  does not deny all generic chat, group, channel or internal bridge routes.
+  Remaining provider, tool and scheduler paths still require review. No live
+  network, OS credential backend, real account, actual user database, full
+  application launch, or installer was tested. No
   credential-bearing runtime is approved, and no real credentials should be
   entered. Other WebSocket/IPC, bridge, raw SQL, file, package initialization
   and environment paths are still unverified.

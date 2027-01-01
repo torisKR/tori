@@ -43,6 +43,10 @@ func TestCredentialRoutesDeniedInPreview(t *testing.T) {
 		"/api/settings", "/api/settings/test-proxy", "/api/settings/test-telegram",
 		"/api/data/export?providers=true", "/api/data/import",
 		"/api/feishu/connect/start", "/api/feishu/connect/state",
+		"/api/dingtalk", "/api/dingtalk/restart", "/api/DINGTALK/chats/x/send",
+		"/api/discord", "/api/discord/servers", "/api/discord/channels/x/send", "/api/discord/dm",
+		"/api/telegram", "/api/telegram/", "/api/telegram/send", "/api/%74elegram/status",
+		"/api/raft", "/api/raft/status", "/api/raft%2fstatus", "/api/lark", "/api/lark/connect/start",
 		"/api/plugins", "/api/plugins/x/settings", "/api/plugins/x",
 		"/ws/settings", "/ws/settings/", "/WS/SETTINGS", "/ws/%73ettings",
 		"/API/PrOvIdErS/x", "/api/%73ecrets/FIXTURE", "/api/providers%2fx",
@@ -97,7 +101,7 @@ func TestCredentialRoutesDeniedInPreview(t *testing.T) {
 
 func TestLocalPreviewHealthAndAllowed(t *testing.T) {
 	h := Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }), "fixture-only")
-	for _, p := range []string{"/api/health", "/api/threads", "/api/bots", "/api/rooms/abc", "/api/workspaces/x", "/api/data/reclaim", "/api/providers-extra", "/api/herdr/archive", "/api/threads?q=/api/secrets", "/ws/threads"} {
+	for _, p := range []string{"/api/health", "/api/threads", "/api/bots", "/api/rooms/abc", "/api/workspaces/x", "/api/data/reclaim", "/api/providers-extra", "/api/herdr/archive", "/api/threads?q=/api/secrets", "/ws/threads", "/api/telegram-extra", "/api/discordance", "/api/raft-local", "/api/dingtalk-extra", "/api/lark-local"} {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, httptest.NewRequest("GET", p, nil))
 		if w.Code != 200 || w.Header().Get(ProductHeader) != "1" {

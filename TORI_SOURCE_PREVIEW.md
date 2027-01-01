@@ -68,6 +68,15 @@ been validated. No real keychain, account, full application runtime, installer,
 or external service was exercised. Other storage, tool, background execution,
 and network paths are still release blockers.
 
+The preview now also checks the effective database before the Go public
+listener or server construction, and again in the schema and Node writable
+database entrypoints. Selected populated inherited credential tables and
+interrupted copy remnants are refused using schema metadata and row-existence
+queries, not credential values. Selected automatic messaging and catalog
+startup paths are denied. This does not prove an arbitrary data directory,
+concurrent database writers, other credentials or the remainder of runtime
+startup are isolated. Do not use an existing user profile.
+
 Next gates: review all remaining inherited app/server endpoints, plugin
 installers/providers, notification and platform push integrations, process and
 daemon ownership, OS credentials, runtime asset downloads, file paths/symlinks,
@@ -78,6 +87,9 @@ disabled until separately authorized and reviewed.
 Distribution planning does not lift this boundary. The packager's explicit
 web-only mode rejects mixed legacy packaging, signing and release flags before
 dispatch; this is not a sandbox or approval to run an inherited web build.
+The retained macOS/Windows takeover and installer-hook configuration helpers
+also refuse a Tori or ambiguous identifier before writing their legacy hooks.
+This is a denial boundary, not a new independent installer.
 The [offline distribution draft](docs/TORI-DISTRIBUTION-DRAFT.md) and
 [release CD plan](docs/TORI-RELEASE-CD.md) require independently reviewed native
 artifacts and separate publication approval before GitHub Releases, Homebrew

@@ -276,3 +276,150 @@ test('preview syntax and active imports of every changed credential module',()=>
         assert.match(js,/^import \{[^\n]+\} from ['"][^'"]*preview-credentials['"];/m,mod);
     }
 });
+
+// The early database gate is tested through the actual initialize() method,
+// using a synthetic in-memory SQLite database for the read-only SQL and spies
+// for the separate writable connection. No user's database is opened, and the
+// real native driver/SQLite sidecar behavior is not exercised by this fixture.
+const { DatabaseSync } = await import('node:sqlite');
+const protectedRows = ['providers','providers_new','mcp_oauth_tokens','mcp_oauth_tokens_new','secrets'];
+const triggerProbe = "SELECT 1 FROM main.sqlite_schema WHERE type = 'trigger' AND lower(tbl_name) IN (?, ?, ?, ?, ?) LIMIT 1";
+const sidecarStats = ['lstat','lstat:-wal','lstat:-shm','lstat:-journal'];
+async function previewDatabaseFixture({ddl = '', env = marker, file = 'regular', sidecars = {}, probeFailure = ''} = {}) {
+    const fixture = new DatabaseSync(':memory:');
+    fixture.exec(ddl);
+    const calls = [];
+    let openedReadOnly = false;
+    class SyntheticDatabaseConstructor {
+        constructor(_path, opts) {
+            if (!opts) {
+                calls.push('writable-open');
+                return { pragma: sql => calls.push('writable-pragma:' + sql) };
+            }
+            calls.push('readonly-open');
+            same(opts, { readonly:true, fileMustExist:true });
+            openedReadOnly = true;
+            if (probeFailure === 'open') throw Error('synthetic database error');
+            return {
+                prepare: sql => {
+                    calls.push(sql);
+                    if (sql !== triggerProbe) assert.match(sql, /^PRAGMA main\.table_list$|^SELECT 1 FROM main\."(?:providers|providers_new|mcp_oauth_tokens|mcp_oauth_tokens_new|secrets)" LIMIT 1$/);
+                    if (probeFailure === 'query') throw Error('synthetic lookup error');
+                    if (probeFailure === 'empty-metadata') return {all:()=>[]};
+                    return fixture.prepare(sql);
+                },
+                close: () => calls.push('readonly-close'),
+            };
+        }
+    }
+    const fs = {
+        lstatSync: path => {
+            const suffix = path.slice('/synthetic/chat_threads.db'.length);
+            calls.push(suffix ? 'lstat:' + suffix : 'lstat');
+            const kind = suffix ? sidecars[suffix] ?? 'missing' : file;
+            if (kind === 'missing' || kind === 'stat-error') {
+                throw Object.assign(Error('synthetic stat error'), {code:kind === 'missing' ? 'ENOENT' : 'EACCES'});
+            }
+            return {size:kind === 'zero' ? 0 : 4096,isFile:()=>kind === 'regular' || kind === 'zero'};
+        },
+        existsSync: () => file !== 'missing',
+        statSync: () => ({size:file === 'zero' ? 0 : 4096}),
+    };
+    const names = ['initialize'];
+    // Extract the new helper only when present so the regression actually
+    // reaches the ungated startup on the original source (red case).
+    if (source('electron/database-sqlite.ts').includes('private preflightPreviewDatabase(')) names.push('preflightPreviewDatabase');
+    const instance = methods('electron/database-sqlite.ts',names,env,{
+        fs, DatabaseConstructor:SyntheticDatabaseConstructor,
+        drizzle:()=>{ calls.push('drizzle'); return {}; },
+        console:{log:()=>{},error:()=>{},warn:()=>{}},
+        setTimeout:()=>({unref:()=>{}}),
+    });
+    instance.dbPath = '/synthetic/chat_threads.db';
+    instance.createTables = () => calls.push('createTables');
+    instance.ensureGalleryCacheReady = () => calls.push('gallery');
+    instance.initializeMemoryAndEmbeddings = () => calls.push('memory');
+    try {
+        await instance.initialize();
+        return {calls,openedReadOnly,error:null};
+    } catch (err) {
+        return {calls,openedReadOnly,error:err.message};
+    } finally {
+        fixture.close();
+    }
+}
+const previewDbBlocked = /Tori Source Preview: .*credential/i;
+for (const table of protectedRows) {
+    test('preview populated '+table+' stops before writable DB and migrations',async()=>{
+        const result = await previewDatabaseFixture({ddl:`CREATE TABLE ${table}(opaque TEXT); INSERT INTO ${table} VALUES(NULL);`});
+        assert.match(result.error ?? '',previewDbBlocked);
+        assert.deepEqual(result.calls,[...sidecarStats,'readonly-open','PRAGMA main.table_list',triggerProbe,`SELECT 1 FROM main."${table}" LIMIT 1`,'readonly-close']);
+    });
+}
+for(const ddl of [
+    'CREATE TABLE PROVIDERS(opaque TEXT); INSERT INTO PROVIDERS VALUES(\'synthetic\');',
+    'CREATE VIEW secrets AS SELECT 1;',
+    'CREATE VIRTUAL TABLE mcp_oauth_tokens USING fts5(opaque);',
+]) test('preview rejects protected case aliases and non-ordinary schema objects: '+ddl.split(';')[0],async()=>{
+    const result=await previewDatabaseFixture({ddl});
+    assert.match(result.error ?? '',previewDbBlocked);
+    assert.ok(result.calls.includes('readonly-close'));
+    assert.ok(!result.calls.includes('writable-open'));
+});
+for (const probeFailure of ['open','query','empty-metadata']) test('preview fails closed on readonly preflight failure: '+probeFailure,async()=>{
+    const result=await previewDatabaseFixture({probeFailure});
+    assert.match(result.error ?? '',previewDbBlocked);
+    assert.ok(!result.calls.includes('writable-open'));
+    assert.equal(result.calls.includes('readonly-close'),probeFailure!=='open');
+});
+for (const file of ['non-file','stat-error']) test('preview refuses nonregular/inaccessible database: '+file,async()=>{
+    const result=await previewDatabaseFixture({file});
+    assert.match(result.error ?? '',previewDbBlocked);
+    assert.deepEqual(result.calls,['lstat']);
+});
+test('preview admits empty protected ordinary tables and existing ordinary data',async()=>{
+    const ddl=protectedRows.map(name=>`CREATE TABLE ${name}(opaque TEXT);`).join('')+'CREATE TABLE app_settings(settings_data TEXT); INSERT INTO app_settings VALUES(\'{}\');';
+    const r=await previewDatabaseFixture({ddl});
+    assert.equal(r.error,null);
+    assert.deepEqual(r.calls.slice(0,14), [...sidecarStats,'readonly-open','PRAGMA main.table_list',triggerProbe,...protectedRows.map(name=>`SELECT 1 FROM main."${name}" LIMIT 1`),'readonly-close','writable-open']);
+    assert.ok(r.calls.includes('writable-pragma:journal_mode = WAL'));
+    assert.ok(r.calls.includes('createTables'));
+});
+for (const file of ['missing','zero']) test('preview fresh '+file+' database remains initializable',async()=>{
+    const r=await previewDatabaseFixture({file});
+    assert.equal(r.error,null);
+    assert.deepEqual(r.calls.slice(0,7),[...sidecarStats,'writable-open','writable-pragma:auto_vacuum = INCREMENTAL','writable-pragma:journal_mode = WAL']);
+    assert.ok(r.calls.includes('createTables'));
+});
+test('ordinary startup does not preflight/reject an existing populated database',async()=>{
+    const r=await previewDatabaseFixture({ddl:'CREATE TABLE providers(opaque TEXT); INSERT INTO providers VALUES(\'synthetic\');',env:{TORI_SOURCE_PREVIEW:'0'}});
+    assert.equal(r.error,null);
+    assert.equal(r.calls[0],'writable-open');
+    assert.ok(r.calls.includes('createTables'));
+});
+
+for (const file of ['missing','zero']) for(const suffix of ['-wal','-shm','-journal']) test('preview refuses orphan sidecar even on '+file+' database: '+suffix,async()=>{
+    const r=await previewDatabaseFixture({file,sidecars:{[suffix]:'zero'}});
+    assert.match(r.error ?? '',previewDbBlocked);
+    assert.ok(!r.calls.includes('readonly-open') && !r.calls.includes('writable-open'));
+});
+for(const suffix of ['-wal','-shm','-journal']) for(const kind of ['non-file','stat-error']) test('preview refuses inaccessible/nonregular sidecar '+suffix+': '+kind,async()=>{
+    const r=await previewDatabaseFixture({sidecars:{[suffix]:kind}});
+    assert.match(r.error ?? '',previewDbBlocked);
+    assert.ok(!r.calls.includes('readonly-open') && !r.calls.includes('writable-open'));
+});
+test('preview existing regular database with regular sidecars still uses readonly preflight',async()=>{
+    const r=await previewDatabaseFixture({sidecars:{'-wal':'regular','-shm':'regular'}});
+    assert.equal(r.error,null);
+    assert.deepEqual(r.calls.slice(0,7),[...sidecarStats,'readonly-open','PRAGMA main.table_list',triggerProbe]);
+});
+for(const table of protectedRows) test('preview refuses trigger attached to empty protected table: '+table,async()=>{
+    const r=await previewDatabaseFixture({ddl:`CREATE TABLE ${table.toUpperCase()}(opaque TEXT); CREATE TRIGGER synthetic_insert AFTER INSERT ON ${table.toUpperCase()} BEGIN SELECT 1; END;`});
+    assert.match(r.error ?? '',previewDbBlocked);
+    assert.deepEqual(r.calls,[...sidecarStats,'readonly-open','PRAGMA main.table_list',triggerProbe,'readonly-close']);
+});
+test('preview does not reject unrelated ordinary table triggers in this scoped gate',async()=>{
+    const r=await previewDatabaseFixture({ddl:'CREATE TABLE unrelated(id TEXT); CREATE TRIGGER unrelated_insert AFTER INSERT ON unrelated BEGIN SELECT 1; END;'});
+    assert.equal(r.error,null);
+    assert.ok(r.calls.includes(triggerProbe) && r.calls.includes('createTables'));
+});

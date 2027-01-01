@@ -6031,6 +6031,7 @@ export class APIServer {
                 '/api/secrets','/api/providers','/api/mcp-servers','/api/settings',
                 '/api/data/import','/api/data/export','/api/email','/api/weixin',
                 '/api/webhooks','/api/remote-hosts','/api/herdr/accounts','/api/feishu','/api/plugins',
+                '/api/dingtalk','/api/discord','/api/telegram','/api/raft','/api/lark',
                 '/ws/settings',
             ];
             if (/%|\\|\u0000/.test(normalized) || normalized.split('/').some(x => x === '.' || x === '..') || normalized.includes('//') || blocked.some(p => normalized === p || normalized.startsWith(p + '/')) || normalized.includes('/oauth') || normalized.includes('/authenticate') || normalized.includes('/sign-in')) {
@@ -37575,8 +37576,12 @@ ${memoryList}`;
                         () => {
                             try {
                                 this.teamCore?.ensureTables();
-                                this.syncTeamHostFromSettings();
-                                this.teamClient?.sync();
+                                // A persisted team membership can open a credential-bearing
+                                // WebSocket even when host synchronization is disabled.
+                                if (process.env.TORI_SOURCE_PREVIEW !== '1') {
+                                    this.syncTeamHostFromSettings();
+                                    this.teamClient?.sync();
+                                }
                             } catch (err) {
                                 console.error('[Team] startup failed:', err);
                             }
@@ -44032,6 +44037,7 @@ ${result.logs}
     }
 
     private initializeTelegramBot(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         if (goTelegramBot()) return; // G39: Go runs the bot (telegrambridge/owned.go)
         try {
             const settingsRow = databaseService.getSettings();
@@ -44723,6 +44729,7 @@ ${result.logs}
     }
 
     private initializeDiscordBot(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         if (goDiscordBot()) return; // G21b: Go runs the bot (discordbridge/owned.go)
         try {
             const settingsRow = databaseService.getSettings();
@@ -44777,6 +44784,7 @@ ${result.logs}
     }
 
     private initializeFeishuBot(brand: FeishuBrand = 'feishu'): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         if (goFeishuBot()) return; // G21a: Go runs the bridge (feishubridge/owned.go)
         try {
             // Never create a second bridge for the same brand — a duplicate
@@ -44837,6 +44845,7 @@ ${result.logs}
 
     // ── WeChat (微信) Bot ─────────────────────────────
     private initializeWeixinBot(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         if (goWeixinOwned()) return; // G45: Go's (weixinbridge/owned.go)
         try {
             const settingsRow = databaseService.getSettings();
@@ -44871,6 +44880,7 @@ ${result.logs}
 
     // ── Raft (raft.build) External Agent ─────────────────────────────
     private initializeRaftBot(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         // G284: the Go server owns the agent (server-go/internal/raftbridge).
         if (process.env.ALMA_GO_RAFT_OWNED === '1') return;
         try {
@@ -44900,6 +44910,7 @@ ${result.logs}
 
     // ── Heartbeat Agent Service ─────────────────────────────
     private initializeHeartbeatService(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         try {
             // go-bridge(cron): with the Go server owning the timer, it calls runTick().
             this.heartbeatService = new HeartbeatService(this.port, { externalTimer: !!GO_HEARTBEAT_URL });

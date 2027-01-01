@@ -30,3 +30,15 @@ func toriPreviewPackGuard(flags *flag.FlagSet, webOnly string) error {
 	}
 	return nil
 }
+
+// The retained takeover hooks belong to Alma only. Even without takeover,
+// their NSIS include still registers and removes Alma's Explorer integration
+// and may uninstall AlmaScreen. Never attach them to Tori (including the
+// former com.toris.tori metadata). This identity check does not authorize
+// any current native packaging; toriPreviewPackGuard still denies it.
+func legacyInstallerIdentityGuard(identifier string) error {
+	if identifier != "com.yetone.alma" {
+		return errors.New("legacy Alma installer hooks require the exact upstream identity; Tori requires a separate reviewed installer")
+	}
+	return nil
+}
