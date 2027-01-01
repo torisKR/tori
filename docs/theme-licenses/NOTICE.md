@@ -185,3 +185,56 @@ attribution correction only, not clearance of those schemes. The current
 exclusion, named native default fallback migration and other assets HOLD
 are stated above. No packaging, installation, or release clearance is
 asserted.
+
+## Vendored MyGo optional terminal catalog
+
+Tori's vendored optional terminal package formerly carried 617 generated
+Ghostty/iTerm2-Color-Schemes entries in `desktop-native/third_party/mygo/plugins/terminal/ghostty_themes.go`
+(original blob `d96dbc3a3771f8d6d8706bd2eb8142b160b07d9f`). The inherited
+generator identified Ghostty commit
+[`befcdfd2c3a1cb24d9ec886e93c95b2b5daa7028`](https://github.com/ghostty-org/ghostty/blob/befcdfd2c3a1cb24d9ec886e93c95b2b5daa7028/build.zig.zon)
+and iTerm2 collection archive revision
+[`0b55a9e609daa0727be7d0d4705616dbe8d08fed`](https://github.com/mbadolato/iTerm2-Color-Schemes/blob/0b55a9e609daa0727be7d0d4705616dbe8d08fed/LICENSE).
+The collection MIT permission notice (upstream license blob
+`a2c3ef2f64e68834e81644decad8961184535cd7`) expressly leaves individual
+theme rights with their respective authors. The historical collection
+notice remains in the generated source and retired generator adapter.
+
+The current generated catalog instead contains only Tori Harbor, Tori
+Orbit, Tori Daybreak and Tori Glacier, derived deterministically from the
+four original palettes already in `shared/themes/base46/themes.json`.
+The original local generator validates the exact role schema and selected
+terminal text/selection contrast. `GhosttyTheme`, `GhosttyThemes` and
+`ParseGhosttyTheme` retain their user-file handling and the existing
+file precedence. Former bundled external names are no longer carried;
+they can resolve only if supplied as a local theme file. No external
+theme data is downloaded or copied by the current generator.
+
+Verify from the repository root:
+
+```sh
+python3 tools/generate_tori_mygo_terminal_catalog.py --check
+```
+
+The same script with `--write` regenerates the local table after a
+reviewed source edit. The existing optional vendored `-themes`
+generation entrypoint now invokes that local script instead of
+fetching an external theme archive. Library build instructions remain
+separate; neither library builds nor terminal launch are needed to
+check the catalog.
+
+This removes the former 617-row generated payload from the current
+tracked optional catalog, not from project history or any external
+copy. Subsequent PR #45 replaced the named native custom-theme editor
+seed tables, the dedicated share-window background, and Android light
+and dark launcher background resources with original roles. This is
+limited to the reviewed named source paths, not all auxiliary windows,
+launcher or widget resources. Remaining unreviewed application-wide
+colors and assets, other dependency resource and notice obligations,
+the optional plugin's inherited VS Code-style default colors, and
+vendored terminal library assets remain separate HOLD items. Native
+dependency/linking and distribution rights still require separate
+review. Source parity or compile-only
+tests do not authorize actual runtime launch, packaging, signing,
+installation or any binary release. All prior distribution HOLD
+conditions remain in force.

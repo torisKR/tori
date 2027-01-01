@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13289,
+  "unchanged_original_paths": 13283,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -921,6 +921,36 @@
       "path": "desktop-native/third_party/mygo/cmd/mygo/slug.go",
       "original_blob": "17f874035643acaf4926955e75e6592db5e53567",
       "candidate_blob": "36223efe678dd747d78336497d8a3fac38d09c74"
+    },
+    {
+      "path": "desktop-native/third_party/mygo/plugins/terminal/README.md",
+      "original_blob": "027825e879ec6f92564821a634ddcd922f21c6af",
+      "candidate_blob": "e06820feed80d66547c0b9de0acb1a987f120a25"
+    },
+    {
+      "path": "desktop-native/third_party/mygo/plugins/terminal/ghostty.go",
+      "original_blob": "b041292f5620f414d9eee419a0b375c90e9ca536",
+      "candidate_blob": "0133e318a835b99c2c4d7fcbe1de40373cad6087"
+    },
+    {
+      "path": "desktop-native/third_party/mygo/plugins/terminal/ghostty_themes.go",
+      "original_blob": "d96dbc3a3771f8d6d8706bd2eb8142b160b07d9f",
+      "candidate_blob": "1f3c94e9b08b3c3df70a8671e9f8dbb92412c646"
+    },
+    {
+      "path": "desktop-native/third_party/mygo/plugins/terminal/internal/libbuild/main.go",
+      "original_blob": "e79c11c8fcd514f4f580a59084ef16ca2b1a6008",
+      "candidate_blob": "4dcbb0373503466f568e780305a5b2b3c0a71bd9"
+    },
+    {
+      "path": "desktop-native/third_party/mygo/plugins/terminal/internal/libbuild/themes.go",
+      "original_blob": "c585ab351d880ae18b805c113ca10b2c1969722d",
+      "candidate_blob": "ef17c1c85dc7a613685a3cf85e70b893c7f89113"
+    },
+    {
+      "path": "desktop-native/third_party/mygo/plugins/terminal/theme.go",
+      "original_blob": "08a57df3bc7c6a1fd20d90819444716ffa780c95",
+      "candidate_blob": "98ef9124acc734d43e2d93398780dae2408ce1a1"
     },
     {
       "path": "electron/api-spec-generator.ts",
