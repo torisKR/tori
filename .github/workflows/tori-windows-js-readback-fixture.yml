@@ -1,0 +1,190 @@
+name: Windows reviewed JS source static readback
+# Public-repo Actions artifacts are not confidential. This one-day artifact
+# contains only reviewed public-source-derived text and notices, never a
+# runnable installer, dependency package, credentials, or held assets.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/tori-windows-js-readback-fixture.yml'
+      - 'tools/tori_windows_js_readback_fixture.py'
+      - 'tools/test_tori_windows_js_readback_fixture.py'
+      - 'tools/native-js-readback-fixture/**'
+      - 'scripts/tori_stage_node_compile*'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'tools/tori_native_node_abi_fixture.py'
+      - 'tools/tori_windows_node_link_input.py'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'docs/alma-import/**'
+      - 'docs/*-licenses/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tori-windows-js-readback-fixture.yml'
+      - 'tools/tori_windows_js_readback_fixture.py'
+      - 'tools/test_tori_windows_js_readback_fixture.py'
+      - 'tools/native-js-readback-fixture/**'
+      - 'scripts/tori_stage_node_compile*'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'tools/tori_native_node_abi_fixture.py'
+      - 'tools/tori_windows_node_link_input.py'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'docs/alma-import/**'
+      - 'docs/*-licenses/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tori-windows-js-readback-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reviewed-linux-producer:
+    if: >-
+      github.repository == 'torisKR/tori' &&
+      github.repository_id == '1518362903' &&
+      (
+        (github.event_name == 'pull_request' &&
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.head.repo.id == 1518362903 &&
+         github.event.pull_request.base.ref == 'main') ||
+        ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+         github.ref == 'refs/heads/main')
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      FIXTURE_SOURCE_COMMIT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      packet_sha256: ${{ steps.compile.outputs.packet_sha256 }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Validate transfer contract without app or package execution
+        shell: bash
+        run: |
+          test "$GITHUB_REPOSITORY" = torisKR/tori
+          [[ "$FIXTURE_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$FIXTURE_SOURCE_COMMIT"
+          python3 -B -m unittest discover -s tools -p test_tori_windows_js_readback_fixture.py
+          node_bin="$(command -v node)"
+          printf '%s  %s\n' 33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f "$node_bin" | sha256sum --check -
+          "$node_bin" --experimental-vm-modules --test tools/native-js-readback-fixture/parse.test.mjs
+          python3 -B tools/verify_alma_app_import.py
+          python3 -B ios-native/scripts/gen-terminal-schemes.py --check
+      - name: Produce two deterministic source-only Linux compiler outputs
+        id: compile
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/tori-js-transfer.XXXXXX")"
+          compiler="$work/compiler"
+          mkdir -m 700 "$compiler"
+          # Same reviewed MIT compiler inputs as Source verification;
+          # no npm/pnpm install, lifecycle, or runtime dependency acquisition.
+          get() {
+            curl --fail --silent --show-error --proto '=https' --max-time 45 --max-filesize "$3" --output "$compiler/$2" "$1"
+          }
+          get 'https://registry.npmjs.org/esbuild/-/esbuild-0.27.2.tgz' esbuild.tgz 1000000
+          get 'https://registry.npmjs.org/esbuild/0.27.2' esbuild.metadata.json 1000000
+          get 'https://registry.npmjs.org/-/npm/v1/attestations/esbuild@0.27.2' esbuild.attestations.json 1000000
+          get 'https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.27.2.tgz' esbuild-linux-x64.tgz 15000000
+          get 'https://registry.npmjs.org/@esbuild%2flinux-x64/0.27.2' esbuild-linux-x64.metadata.json 1000000
+          get 'https://registry.npmjs.org/-/npm/v1/attestations/@esbuild%2flinux-x64@0.27.2' esbuild-linux-x64.attestations.json 1000000
+          node_bin="$(command -v node)"
+          printf '%s  %s\n' 33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f "$node_bin" | sha256sum --check -
+          python3 -B tools/report_held_import.py --head "$FIXTURE_SOURCE_COMMIT" >"$work/held.json"
+          for build in first second; do
+            python3 -B scripts/tori_stage_node_compile.py --source-commit "$FIXTURE_SOURCE_COMMIT"               --compiler-dir "$compiler" --node "$node_bin" --node-sha256 33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f               --output "$work/$build-stage" --evidence "$work/$build-evidence"
+          done
+          python3 -B tools/tori_windows_js_readback_fixture.py produce             --first-stage "$work/first-stage" --second-stage "$work/second-stage"             --first-evidence "$work/first-evidence" --second-evidence "$work/second-evidence"             --held-report "$work/held.json" --packet "$work/source-js-input.packet.json" > "$work/result.json"
+          packet_sha="$(sha256sum "$work/source-js-input.packet.json" | cut -d' ' -f1)"
+          [[ "$packet_sha" =~ ^[0-9a-f]{64}$ ]]
+          printf 'packet_sha256=%s\npacket_path=%s\n' "$packet_sha" "$work/source-js-input.packet.json" >> "$GITHUB_OUTPUT"
+          cat "$work/result.json"
+      - name: Transfer explicitly public-source-only observation input for one day
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tori-source-only-js-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.compile.outputs.packet_path }}
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: false
+
+  windows-native-static-readback:
+    needs: reviewed-linux-producer
+    if: needs.reviewed-linux-producer.result == 'success'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      FIXTURE_SOURCE_COMMIT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Validate exact producer artifact binding
+        shell: bash
+        env:
+          SOURCE_PACKET_ARTIFACT_ID: ${{ needs.reviewed-linux-producer.outputs.artifact_id }}
+          SOURCE_PACKET_SHA256: ${{ needs.reviewed-linux-producer.outputs.packet_sha256 }}
+          PACKET_DIR: ${{ runner.temp }}/tori-jsreadback-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$FIXTURE_SOURCE_COMMIT"
+          [[ "$SOURCE_PACKET_ARTIFACT_ID" =~ ^[1-9][0-9]{0,15}$ ]]
+          test "$SOURCE_PACKET_ARTIFACT_ID" -le 9007199254740991
+          [[ "$SOURCE_PACKET_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          python -B -c 'from pathlib import Path; import os; p=Path(os.environ["PACKET_DIR"]); raise SystemExit(1 if p.exists() or p.is_symlink() else 0)'
+      - name: Download only the exact same-workflow artifact ID
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.reviewed-linux-producer.outputs.artifact_id }}
+          # Exact one numeric ID was verified; pinned download v4 otherwise
+          # creates an extra artifact-name directory even for one ID.
+          merge-multiple: true
+          path: ${{ runner.temp }}/tori-jsreadback-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify held Windows bytes and actual signed Node static syntax and graph
+        shell: bash
+        env:
+          SOURCE_PACKET_SHA256: ${{ needs.reviewed-linux-producer.outputs.packet_sha256 }}
+          PACKET_DIR: ${{ runner.temp }}/tori-jsreadback-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          python -B -m unittest discover -s tools -p test_tori_windows_js_readback_fixture.py
+          python -B tools/tori_windows_js_readback_fixture.py consume             --packet "$PACKET_DIR/source-js-input.packet.json" --sha256 "$SOURCE_PACKET_SHA256"
+      - name: Report static target observation only
+        if: success()
+        shell: bash
+        run: |
+          echo "Reviewed Linux source-only JS output parsed and statically observed on the official Windows x64 Node24.24 ABI137 input." >> "$GITHUB_STEP_SUMMARY"
+          echo "No module link/evaluate, package resolution, app launch, native installer, release, or admission gate change." >> "$GITHUB_STEP_SUMMARY"
