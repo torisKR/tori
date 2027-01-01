@@ -72,6 +72,9 @@ var (
 // AppUserModelID; main calls it before the first window. It waits at most
 // 2 s for the shortcuts (Explorer may hold a new one open).
 func Fa6WindowsIdentity() {
+	if toriPreviewCredentialsBlocked() {
+		return
+	}
 	if os.Getenv("ALMA_FA6_NO_AUMID") == "1" {
 		return
 	}
@@ -106,6 +109,9 @@ func Fa6WindowsIdentity() {
 // fa6StampShortcuts writes the ID into the shortcuts to exe and reports
 // whether one in the Start menu has it.
 func fa6StampShortcuts(exe string) bool {
+	if toriPreviewCredentialsBlocked() {
+		return false
+	}
 	startMenu := false
 	dirs := []string{fa6Folder("Programs", 0x02), fa6Folder("Desktop", 0x10)} // CSIDL_PROGRAMS, CSIDL_DESKTOPDIRECTORY
 	if appData := fa6Folder("AppData", 0x1a); appData != "" {                 // CSIDL_APPDATA
@@ -171,6 +177,9 @@ func fa6Release(obj uintptr) {
 // fa6StampShortcut gives the shortcut at path the app's ID when it starts
 // exe, and reports whether it starts exe with the ID.
 func fa6StampShortcut(path, exe string) bool {
+	if toriPreviewCredentialsBlocked() {
+		return false
+	}
 	var link uintptr
 	if r, _, _ := fa6CoCreateInstance.Call(uintptr(unsafe.Pointer(&fa6CLSIDShellLink)), 0, 1, uintptr(unsafe.Pointer(&fa6IIDShellLinkW)), uintptr(unsafe.Pointer(&link))); int32(r) < 0 || link == 0 {
 		return false

@@ -41,6 +41,16 @@ func (s *Server) fa6Spawn(l *Launch, opts Options) (<-chan struct{}, error) {
 	if s.stopping {
 		return nil, errors.New("alma-server: stopped")
 	}
+	// Revalidate the pinned path before every spawn, including a supervised
+	// restart after a directory or inherited environment has changed.
+	dir, err := previewDataDir(opts.DataDir)
+	if err != nil {
+		return nil, err
+	}
+	if err := inspectPreviewRoot(dir, true); err != nil {
+		return nil, err
+	}
+	opts.DataDir = dir
 	cmd := command(l, s.Port, opts)
 	logPath, logFrom := fa6OutputFile(cmd)
 	done := make(chan struct{})
@@ -52,7 +62,8 @@ func (s *Server) fa6Spawn(l *Launch, opts Options) (<-chan struct{}, error) {
 	s.fa6 = fa6Proc{done: done}
 	s.fa6.logPath, s.fa6.logFrom = logPath, logFrom
 	s.fa6.job = fa6Contain(cmd.Process.Pid)
-	fa6WritePid(s.Port, cmd.Process.Pid, l.Name, os.Getpid())
+	// Preview never reaps or attaches to an existing process. Do not create
+	// legacy PID files that could be used by unrelated process cleanup.
 	p := &s.fa6
 	go func() {
 		err := cmd.Wait()
@@ -109,7 +120,6 @@ func (s *Server) fa6Stop() {
 		s.mu.Lock()
 	}
 	fa6CloseJob(job)
-	fa6RemovePid(s.Port)
 }
 
 // fa6Restarts is how long fa6Supervise waits before each attempt in a row.

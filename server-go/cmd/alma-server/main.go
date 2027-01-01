@@ -1,8 +1,6 @@
-// Command alma-server is the Go front of the Alma server. It has the
-// command line of electron/headless/server-entry.ts: `serve` (the default)
-// runs the Go server on the public port with the Node server behind it;
-// every other command (pair, unpair, status, chat, update, help, version, and
-// argument errors) is the Node CLI's, run as is.
+// Command alma-server is the Go front of the Tori source-preview server.
+// It supports local serve with Node behind it, plus local help and version
+// output. The inherited external-connection and dispatch commands are disabled.
 //
 // Environment, beyond the Node server's own (ALMA_PORT, ALMA_DATA_DIR, ...):
 //
@@ -23,7 +21,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strconv"
@@ -81,6 +78,7 @@ func parseArgs(argv []string) options {
 	o.dataDir = os.Getenv("TORI_DATA_DIR")
 	o.daemon = isTruthyEnv(os.Getenv("ALMA_DAEMON"))
 	commandSeen := false
+	dataDirFlagSeen := false
 	for i := 0; i < len(argv); i++ {
 		arg := argv[i]
 		flag, inline, hasInline := arg, "", false
@@ -118,10 +116,11 @@ func parseArgs(argv []string) options {
 			o.port = p
 		case "--data-dir":
 			v, ok := value()
-			if !ok || v == "" {
+			if !ok || v == "" || dataDirFlagSeen {
 				o.err = true
 				return o
 			}
+			dataDirFlagSeen = true
 			o.dataDir = v
 		case "--token", "--relay":
 			v, ok := value()
@@ -186,22 +185,6 @@ func nodeBin() string {
 }
 
 func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
-
-// execNode runs the Node CLI with our arguments and exits with its status.
-func execNode(argv []string) {
-	cmd := exec.Command(nodeBin(), append([]string{nodeScript()}, argv...)...)
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-	signal.Ignore(os.Interrupt) // the child gets the terminal's ^C itself
-	if err := cmd.Run(); err != nil {
-		var ee *exec.ExitError
-		if errors.As(err, &ee) {
-			os.Exit(ee.ExitCode())
-		}
-		fmt.Fprintf(os.Stderr, "alma-server: %v\n", err)
-		os.Exit(1)
-	}
-	os.Exit(0)
-}
 
 // listen binds 127.0.0.1:port, moving up while a port is taken (like the
 // Node server's findAvailablePort).
@@ -339,7 +322,6 @@ func main() {
 	for _, key := range []string{"ALMA_SERVER_VERSIONS", "ALMA_SERVER_HOME", "ALMA_DAEMON", "SENTRY_DSN", "ALMA_POSTHOG_KEY", "ALMA_POSTHOG_HOST"} {
 		_ = os.Unsetenv(key)
 	}
-	_ = os.Unsetenv("ALMA_DATA_DIR")
 	_ = os.Unsetenv("ALMA_DEBUG_ADDR")
 	if os.Getenv("TORI_INSTANCE_ID") == "" {
 		for _, key := range []string{"ALMA_NODE_SERVER", "ALMA_NODE_BIN"} {
@@ -350,18 +332,27 @@ func main() {
 	argv := os.Args[1:]
 	o := parseArgs(argv)
 	if !o.err && o.command == "build-version" {
-		if v := strings.TrimSpace(buildVersion); v != "" {
-			fmt.Println(v)
-		} else {
-			fmt.Println("dev")
-		}
+		output, _ := toriPreviewInformationalOutput(o.command, buildVersion)
+		fmt.Println(output)
 		return
 	}
 	if o.daemon || o.err || (o.command != "serve" && o.command != "help" && o.command != "version") {
 		log.Fatal("Tori source preview: only local serve/help/version are supported; daemon, pairing, updates and command dispatch are disabled")
 	}
-	if o.command != "serve" {
-		execNode(argv)
+	if output, ok := toriPreviewInformationalOutput(o.command, buildVersion); ok {
+		fmt.Println(output)
+		return
+	}
+	// Check every raw data-root input before the old argument/env preparation
+	// can normalize or replace it. Only the dedicated platform Tori root may
+	// be created; no arbitrary --data-dir or inherited Alma aliases.
+	checkedDataDir, err := toriPreviewResolveDataRoot(os.UserConfigDir, append([]string{o.dataDir}, toriPreviewDataRootEnvValues(os.Environ())...)...)
+	if err != nil {
+		log.Fatal("Tori source preview: unsafe or unavailable data directory")
+	}
+	o.dataDir = checkedDataDir
+	if !toriPreviewSetDataRoot(checkedDataDir, os.Environ(), os.Unsetenv, os.Setenv) {
+		log.Fatal("Tori source preview: data directory environment could not be set")
 	}
 	port := o.port
 	env := setEnv(os.Environ(), "ALMA_PORT", strconv.Itoa(port))
@@ -375,8 +366,8 @@ func main() {
 	os.Unsetenv("ALMA_SERVER_VERSIONS")
 	os.Unsetenv("ALMA_SERVER_HOME")
 	env, dataDir := prepareDaemonEnv(context.Background(), env, o)
-	if dataDir == "" {
-		log.Fatal("Tori source preview requires a user data directory")
+	if dataDir != checkedDataDir {
+		log.Fatal("Tori source preview: data directory changed during startup preparation")
 	}
 	// Run's schema check alone is too late: the public listener and the
 	// server constructor previously ran first. Check the effective database
@@ -396,6 +387,7 @@ func main() {
 	}
 	env = setEnv(env, "ALMA_DATA_DIR", dataDir)
 	env = setEnv(env, "TORI_DATA_DIR", dataDir)
+	env = setEnv(env, "ALMA_USER_DATA_DIR", dataDir)
 	fixed, _ := strconv.Atoi(os.Getenv("ALMA_NODE_PORT"))
 
 	srv := server.New(server.Config{

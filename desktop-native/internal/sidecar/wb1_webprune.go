@@ -24,7 +24,12 @@ var wb1Versioned = lazyre.New(`^(alma\.[0-9a-f]{8,64}\.wasm|wasm_exec\.[0-9a-f]{
 
 // Wb1PruneWeb clears the Web UI of the app at exe of earlier versions'
 // files, on Windows.
+// The inherited resource-prune targets Alma-shaped installation contents.
+// It is never part of an independent source-preview startup.
 func Wb1PruneWeb(exe string) {
+	if toriPreviewWebPruneBlocked() {
+		return
+	}
 	if runtime.GOOS != "windows" || os.Getenv("ALMA_WB1_NO_PRUNE") == "1" {
 		return
 	}
@@ -38,7 +43,12 @@ func Wb1PruneWeb(exe string) {
 // does not load, and returns how many it removed and their bytes. A dir
 // whose page loads none of them is left alone: then it is not a page
 // this knows.
+func toriPreviewWebPruneBlocked() bool { return os.Getenv("TORI_SOURCE_PREVIEW") == "1" }
+
 func wb1Prune(dir string) (n int, freed int64) {
+	if toriPreviewWebPruneBlocked() {
+		return 0, 0
+	}
 	page, err := os.ReadFile(filepath.Join(dir, "index.html"))
 	if err != nil {
 		return 0, 0

@@ -83,6 +83,9 @@ var (
 // Gd1Prefetch starts reading the settings row as the process starts, so
 // the launch decision (Gd1ClientOnly) rarely waits for it.
 func Gd1Prefetch() func() string {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return func() string { return "" }
+	}
 	ch := make(chan string, 1)
 	go func() { ch <- gd1ReadDirect() }()
 	var once sync.Once

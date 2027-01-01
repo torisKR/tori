@@ -67,3 +67,28 @@ func TestWb1PruneLeavesAnUnknownPageAlone(t *testing.T) {
 		t.Fatalf("removed %d from a missing dir", n)
 	}
 }
+
+func TestToriPreviewLeavesLegacyBundleUnchanged(t *testing.T) {
+	t.Setenv("TORI_SOURCE_PREVIEW", "1")
+	dir := t.TempDir()
+	files := map[string]string{
+		"index.html":                `<script src="wasm_exec.0a1b2c3d4e5f.js"></script>`,
+		"wasm_exec.0a1b2c3d4e5f.js": "current",
+		"wasm_exec.ffeeddccbbaa.js": "old",
+		"alma.112233445566.wasm.gz": "protected old bundle",
+	}
+	for name, body := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n, freed := wb1Prune(dir); n != 0 || freed != 0 {
+		t.Errorf("preview deleted %d entries (%d bytes)", n, freed)
+	}
+	for name, body := range files {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil || string(b) != body {
+			t.Errorf("preview changed %s", name)
+		}
+	}
+}

@@ -171,6 +171,9 @@ func cvDbgClamp(w float32) float32 { return max(cvDbgMinW, min(cvDbgMaxW, w)) }
 func cvDbgGeoPath() string {
 	dir := sidecar.DataDir()
 	if dir == "" {
+		if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+			return ""
+		}
 		d, err := os.UserConfigDir()
 		if err != nil {
 			return ""

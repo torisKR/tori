@@ -21,10 +21,17 @@ import (
 // AppImage's resources vanish at quit) and returns its path, or "" for the
 // default icon.
 func appIconFile(key string) string {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return ""
+	}
 	if key != "alt1" {
 		return ""
 	}
-	dir := filepath.Join(filepath.Dir(recentPath()), "app-icon")
+	recent := recentPath()
+	if recent == "" {
+		return ""
+	}
+	dir := filepath.Join(filepath.Dir(recent), "app-icon")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return ""
 	}
@@ -40,6 +47,9 @@ func appIconFile(key string) string {
 
 // appIconSync is syncBundleIcon(force) + syncDesktopEntryIcon for key.
 func appIconSync(key string, force bool) {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return
+	}
 	appIconSyncOS(key, force) // app_icon_sync_{darwin,other}.go
 	if runtime.GOOS != "linux" {
 		return
@@ -243,7 +253,11 @@ func appIconBundleStamp(key string) string {
 }
 
 func appIconStampPath() string {
-	return filepath.Join(filepath.Dir(recentPath()), "bundle-icon.json")
+	recent := recentPath()
+	if recent == "" {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(recent), "bundle-icon.json")
 }
 
 // appIconBundleNeedsApply is syncBundleIcon's non-forced check.

@@ -6,7 +6,7 @@
  * Environment variables:
  *   ALMA_HEADLESS       - Auto-set to '1' (do not change)
  *   ALMA_PORT           - Server listen port (default: 23001)
- *   ALMA_DATA_DIR       - Override user data directory
+ *   TORI_DATA_DIR       - Optional exact platform config directory / Tori; arbitrary paths denied
  *   ALMA_APP_PATH       - Override app path (for finding bundled resources)
  *   ALMA_RESOURCES_PATH - Bundled resources (skills, bun, uv, web UI); the
  *                         release package sets it, and <package>/resources is
@@ -22,6 +22,7 @@ import { parseArgs, runPair, runStatus, runUnpair, runUpdate, type CliOptions } 
 import { dropStrayGoGates } from './go-gates';
 import { hardExit } from './hard-exit';
 import { discardPreviewSecureStoreEnvironment } from './preview-credentials';
+import { configurePreviewDataRoot, PREVIEW_DATA_ROOT_ERROR } from './preview-data-root';
 import { RELAUNCH_EXIT_CODE, setRelaunchHandler } from './self-update';
 
 // Set headless and preview flags before loading the dynamic server graph.
@@ -34,8 +35,6 @@ delete process.env.ALMA_SERVER_VERSIONS;
 delete process.env.ALMA_SERVER_HOME;
 discardPreviewSecureStoreEnvironment(process.env);
 delete process.env.SENTRY_DSN;
-if (process.env.TORI_DATA_DIR) process.env.ALMA_DATA_DIR = process.env.TORI_DATA_DIR;
-else delete process.env.ALMA_DATA_DIR;
 
 // Run under the Go alma-server, exit when it dies: it holds our stdin open
 // for our lifetime, so its end means the parent is gone. (This used to be an
@@ -79,7 +78,14 @@ async function serve(options: CliOptions) {
     const underGo = !!process.env.ALMA_GO_BRIDGE_SECRET;
     let runningServer: { stopChatBotsForExit(timeoutMs: number): Promise<void> } | null = null;
     if (options.daemon) process.env.ALMA_DAEMON = '1';
-    if (options.dataDir) process.env.ALMA_DATA_DIR = path.resolve(options.dataDir);
+    // Pin the validated private config root before any server imports,
+    // resources, exception handlers or inherited user-data path helpers.
+    try {
+        configurePreviewDataRoot(process.env, options.dataDir);
+    } catch {
+        console.error(PREVIEW_DATA_ROOT_ERROR);
+        process.exit(1);
+    }
     locateResources();
     // Like the desktop main process, a stray async error must not take the
     // whole server down: e.g. @discordjs/ws destroys a shard while its socket
@@ -189,7 +195,9 @@ function chat(options: CliOptions): Promise<number> {
 }
 
 async function main() {
-    const options = parseArgs(process.argv.slice(2));
+    // ALMA_DATA_DIR is a compatibility selector checked independently, not an
+    // options fallback that could obscure an inherited mismatch.
+    const options = parseArgs(process.argv.slice(2), { ...process.env, TORI_SOURCE_PREVIEW: '1', ALMA_DATA_DIR: undefined });
     if (options.error) {
         console.error(`${options.error}\n\nRun \`alma-server --help\` for usage.`);
         process.exit(2);
@@ -200,7 +208,7 @@ async function main() {
     }
     switch (options.command) {
         case 'help':
-            console.log("Tori source preview: serve [--port PORT] [--data-dir DIRECTORY], --help, --version. Remote pairing, update, daemon and dispatch commands are disabled.");
+            console.log("Tori source preview: serve [--port PORT] [--data-dir EXACT_TORI_CONFIG_DIRECTORY], --help, --version. Remote pairing, update, daemon and dispatch commands are disabled.");
             return;
         case 'version':
             console.log(version);

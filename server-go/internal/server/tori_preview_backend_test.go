@@ -73,7 +73,7 @@ func TestToriPreviewUserDataPrecedence(t *testing.T) {
 		t.Fatalf("empty cfg fallback %q, want Tori override %q", got, want)
 	}
 	t.Setenv("TORI_DATA_DIR", "")
-	defaultDir := filepath.Join(home, "data", "Tori")
+	defaultDir := filepath.Join(home, "config", "Tori")
 	if runtime.GOOS == "darwin" {
 		defaultDir = filepath.Join(home, "Library", "Application Support", "Tori")
 	} else if runtime.GOOS == "windows" {
@@ -85,6 +85,15 @@ func TestToriPreviewUserDataPrecedence(t *testing.T) {
 	// Non-preview behavior must remain unchanged: ALMA_USER_DATA_DIR wins
 	// over an explicit cfg.DataDir, then ALMA_DATA_DIR remains fallback.
 	t.Setenv("TORI_SOURCE_PREVIEW", "")
+	if runtime.GOOS == "linux" {
+		t.Setenv("ALMA_DATA_DIR", "")
+		t.Setenv("ALMA_USER_DATA_DIR", "")
+		if got, want := userDataDir("", "leads"), filepath.Join(home, "data", "Tori", "leads"); got != want {
+			t.Fatalf("normal headless default %q, want %q", got, want)
+		}
+		t.Setenv("ALMA_DATA_DIR", almaData)
+		t.Setenv("ALMA_USER_DATA_DIR", almaUserData)
+	}
 	if got, want := userDataDir(data, "leads"), filepath.Join(almaUserData, "leads"); got != want {
 		t.Fatalf("normal override %q, want %q", got, want)
 	}

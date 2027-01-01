@@ -6,9 +6,10 @@ import (
 	"strings"
 )
 
-// resolveLaunch is Resolve; tests override it to start a bundled server
-// without changing the test binary's location.
-var resolveLaunch = Resolve
+// StartWith is unconditionally a source-preview entrypoint. Do not choose
+// inherited bundle resolution even if the parent has no preview marker.
+// Tests replace this seam with inert fixture resolvers.
+var resolveLaunch = resolvePreviewDevelopment
 
 // Problem is what an update left undone in the bundled server. The zero
 // value is a whole install.
