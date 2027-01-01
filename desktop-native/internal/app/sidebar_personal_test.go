@@ -396,7 +396,7 @@ func TestSidebarPersonalGrows(t *testing.T) {
 	}
 }
 
-// Under a retro chrome (POI here) she keeps her size while her
+// Under a retro chrome (Tori Studio here) she keeps her size while her
 // conversation is open, so Pinned is not pushed down (Discord: pseudoyu).
 func TestSidebarPersonalStaysUnderRetro(t *testing.T) {
 	prev := i18n.Language()
@@ -405,7 +405,7 @@ func TestSidebarPersonalStaysUnderRetro(t *testing.T) {
 	a, _ := liveApp()
 	a.themeSetting = "dark"
 	a.settingsTree = map[string]any{"general": map[string]any{"theme": "dark"},
-		"themeConfig": map[string]any{"lightTheme": "poi-light", "darkTheme": "poi-machine"}}
+		"themeConfig": map[string]any{"lightTheme": "tori-studio-light", "darkTheme": "tori-studio-dark"}}
 	now := time.Now().UTC().Format(time.RFC3339)
 	a.threads = append(a.threads, api.Thread{ID: "main", Title: "Morning plans", UpdatedAt: now}, api.Thread{ID: "other", Title: "Trip to Kyoto", UpdatedAt: now})
 	a.sidebarShown = true
@@ -426,11 +426,11 @@ func TestSidebarPersonalStaysUnderRetro(t *testing.T) {
 	}
 	rest := settle()
 	if !w3On() {
-		t.Fatal("POI's chrome is not on")
+		t.Fatal("the studio chrome is not on")
 	}
 	a.current = "main"
 	if open := settle(); open != rest {
-		t.Fatalf("under POI her card went from %v to %v tall as her conversation opened", rest, open)
+		t.Fatalf("under Studio her card went from %v to %v tall as her conversation opened", rest, open)
 	}
 	if dir := os.Getenv("SB_PERS_SHOTS"); dir != "" {
 		f, _ := os.Create(filepath.Join(dir, "poi-open.png"))

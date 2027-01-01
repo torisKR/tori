@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Generate Tori's original shared palette consumers, entirely offline.
 
-The native table also retains seven explicitly held special schemes; their old
-records are pinned here only to prevent accidental mutation. This is not a
-rights clearance. See docs/theme-licenses/NOTICE.md.
+The native table also contains three original studio/grid presets and four
+explicitly held retro schemes. The held records are pinned here only to
+prevent accidental mutation. This is not a rights clearance. See docs/theme-licenses/NOTICE.md.
 
 From the repository root:
     python3 ios-native/scripts/gen-terminal-schemes.py --check
@@ -23,23 +23,21 @@ GO = "server-go/internal/themes/catalog.go"
 SWIFT = "ios-native/Alma/Artifacts/TerminalSchemes.generated.swift"
 KOTLIN = "android-native/app/src/main/java/me/yetone/alma/artifacts/TerminalSchemes.generated.kt"
 TYPES = {"tori-harbor": "dark", "tori-orbit": "dark", "tori-daybreak": "light", "tori-glacier": "light"}
+NATIVE_ORIGINAL_TYPES = {"tori-studio-light": "light", "tori-studio-dark": "dark", "tori-grid-dark": "dark"}
 TITLES = {
     "tori-harbor": "Tori Harbor",
     "tori-orbit": "Tori Orbit",
     "tori-daybreak": "Tori Daybreak",
     "tori-glacier": "Tori Glacier",
-    "poi-light": "POI Machine",
-    "poi-machine": "POI Machine Dark",
-    "poi-samaritan": "POI Samaritan",
+    "tori-studio-light": "Tori Studio Light",
+    "tori-studio-dark": "Tori Studio Dark",
+    "tori-grid-dark": "Tori Grid Dark",
     "win98": "Windows 98",
     "winxp": "Windows XP",
     "longhorn": "Windows Longhorn",
     "longhorn-dark": "Windows Longhorn Dark",
 }
 HELD = {
-    "poi-light": "49c9322766ef37f53653c3d6289ba9492efc721d9ea9da025f313961537e57f5",
-    "poi-machine": "b2945545da018b8b363abde4102b9db79991e92760ad3936881f66a4329c5032",
-    "poi-samaritan": "1a023375ec38305ee321ecc366986b08714ba35b74d3eda59799f33e320dd1ac",
     "win98": "2581a8dd4ede0ac4f06c0aaffc14bf0f14e352d92ffff012f717e8d808c1477f",
     "winxp": "4c393947e0a4d9c89f4b75aed56a2fc0d32c0f40c96e3bf1d7c723c0bd7ffc30",
     "longhorn": "245ce4255401e9523c2bca2d434019a6690b11558dc400261762e8438854a6ab",
@@ -85,11 +83,11 @@ def mix(a, b, fraction):
                          for i in (1, 3, 5))
 
 
-def validate_original(shared):
-    if list(shared) != list(TYPES):
+def validate_original(table, types=TYPES):
+    if list(table) != list(types):
         raise ValueError("unexpected original palette ids or ordering")
-    for name, typ in TYPES.items():
-        record = shared[name]
+    for name, typ in types.items():
+        record = table[name]
         if set(record) != {"name", "type", "base_30", "base_16"} or record["name"] != name or record["type"] != typ:
             raise ValueError("invalid palette metadata: " + name)
         b30, b16 = record["base_30"], record["base_16"]
@@ -118,12 +116,14 @@ def validate_original(shared):
 def native_table(shared, native):
     # The old native-only special records remain a distribution HOLD.
     # Never fetch or regenerate their colors from an outside theme source.
-    if set(native) != set(TYPES) | set(HELD):
+    if set(native) != set(TYPES) | set(NATIVE_ORIGINAL_TYPES) | set(HELD):
         raise ValueError("unexpected native palette ids")
+    native_original = {name: native[name] for name in NATIVE_ORIGINAL_TYPES}
+    validate_original(native_original, NATIVE_ORIGINAL_TYPES)
     for name, sha in HELD.items():
         if digest(native[name]) != sha:
             raise ValueError("held special palette changed: " + name)
-    return {**shared, **{name: native[name] for name in HELD}}
+    return {**shared, **native_original, **{name: native[name] for name in HELD}}
 
 
 def native_list(table, source):
@@ -198,7 +198,7 @@ def main():
                 (ROOT / path).write_bytes(outputs[path].encode("utf-8"))
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(1, "Tori palette verification failed: %s\n" % exc)
-    print("Verified four original shared palettes, three derived platform catalogs and native special HOLD.")
+    print("Verified four original shared palettes, three original native-only presets, three derived platform catalogs and four retro HOLD records.")
     return 0
 
 

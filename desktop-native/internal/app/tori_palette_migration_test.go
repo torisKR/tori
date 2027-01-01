@@ -19,11 +19,18 @@ func TestToriPaletteMigrationFallback(t *testing.T) {
 		{"plugin:theme-id", "theme-id", "", "plugin:theme-id", true},
 		{"win98", "", "win98", "win98", false},
 		{"win98", "", "", "", true},
-		{"poi-machine", "", "poi-machine", "poi-machine", true},
+		{"poi-light", "", "", "", false},
+		{"poi-machine", "", "", "", true},
+		{"poi-samaritan", "", "", "", true},
+		{"tori-studio-light", "", "tori-studio-light", "tori-studio-light", false},
+		{"tori-studio-dark", "", "tori-studio-dark", "tori-studio-dark", true},
+		{"tori-grid-dark", "", "tori-grid-dark", "tori-grid-dark", true},
+		{"tori-studio-light", "", "", "", true},
 	}
 	wantBackground := map[string]string{
 		"tori-harbor": "#172432", "tori-orbit": "#281D36",
 		"tori-daybreak": "#FAF5EA", "tori-glacier": "#F0F8FB",
+		"tori-studio-light": "#F4F4E9", "tori-studio-dark": "#192D2B", "tori-grid-dark": "#242D3D",
 	}
 	for _, tc := range cases {
 		a := &App{settingsTree: map[string]any{"themeConfig": map[string]any{

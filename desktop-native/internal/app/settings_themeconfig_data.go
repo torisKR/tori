@@ -14,7 +14,7 @@ import (
 	"github.com/yetone/alma/desktop-native/internal/theme"
 )
 
-// Shared original Tori palettes plus the explicitly held native-only special
+// Original shared and native-only Tori palettes plus explicitly held retro
 // schemes. The local generator checks the ordered list against the data table.
 // See docs/theme-licenses/NOTICE.md for remaining distribution restrictions.
 
@@ -37,9 +37,9 @@ var tcThemeList = []tcThemeInfo{
 	{"tori-orbit", "Tori Orbit", "dark"},
 	{"tori-daybreak", "Tori Daybreak", "light"},
 	{"tori-glacier", "Tori Glacier", "light"},
-	{"poi-light", "POI Machine", "light"},
-	{"poi-machine", "POI Machine Dark", "dark"},
-	{"poi-samaritan", "POI Samaritan", "dark"},
+	{"tori-studio-light", "Tori Studio Light", "light"},
+	{"tori-studio-dark", "Tori Studio Dark", "dark"},
+	{"tori-grid-dark", "Tori Grid Dark", "dark"},
 	{"win98", "Windows 98", "light"},
 	{"winxp", "Windows XP", "light"},
 	{"longhorn", "Windows Longhorn", "light"},
