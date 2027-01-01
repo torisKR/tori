@@ -1,0 +1,94 @@
+name: Mac ARM64 explicit restrictive ACL observation
+# Independent synthetic host fixture; neither no-ACL nor app admission changes.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/tori-macos-restrictive-acl-fixture.yml'
+      - 'tools/native-macos-restrictive-acl-fixture/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tori-macos-restrictive-acl-fixture.yml'
+      - 'tools/native-macos-restrictive-acl-fixture/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tori-macos-restrictive-acl-fixture-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  actual-restrictive-acl:
+    if: >-
+      github.repository == 'torisKR/tori' &&
+      github.repository_id == '1518362903' &&
+      (
+        (github.event_name == 'pull_request' &&
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.head.repo.id == 1518362903 &&
+         github.event.pull_request.base.ref == 'main') ||
+        ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+         github.ref == 'refs/heads/main')
+      )
+    runs-on: macos-15
+    timeout-minutes: 10
+    env:
+      FIXTURE_SOURCE_COMMIT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify owned exact source and native toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = torisKR/tori
+          [[ "$FIXTURE_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$FIXTURE_SOURCE_COMMIT"
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$(/usr/bin/uname -m)" = arm64
+          test "$(/usr/bin/xcodebuild -version)" = "$(printf 'Xcode 16.4\nBuild version 16F6')"
+          test "$(/usr/bin/xcrun --sdk macosx --show-sdk-version)" = 15.5
+      - name: Compile and observe the isolated restrictive ACL only
+        env:
+          TORI_MAC_ACL_FIXTURE: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_TEMP" = /Users/runner/work/_temp
+          test "$TORI_MAC_ACL_FIXTURE" = "$RUNNER_TEMP"
+          sdk=$(/usr/bin/xcrun --sdk macosx --show-sdk-path)
+          cc=$(/usr/bin/xcrun --sdk macosx --find clang)
+          case "$sdk" in "$DEVELOPER_DIR"/*) ;; *) exit 2 ;; esac
+          case "$cc" in "$DEVELOPER_DIR"/*) ;; *) exit 2 ;; esac
+          out=$(/usr/bin/mktemp -d "$RUNNER_TEMP/tori-mac-acl-build.XXXXXXXX")
+          cleanup() {
+            /bin/rm -f -- "$out/exact-blob-test" "$out/observe"
+            /bin/rmdir -- "$out"
+          }
+          trap cleanup EXIT
+          src=tools/native-macos-restrictive-acl-fixture
+          "$cc" -arch arm64 -isysroot "$sdk" -mmacosx-version-min=13.5 -std=c11 -D_DARWIN_C_SOURCE -Wall -Wextra -Werror "$src/exact_blob_test.c" -o "$out/exact-blob-test"
+          "$out/exact-blob-test"
+          "$cc" -arch arm64 -isysroot "$sdk" -mmacosx-version-min=13.5 -std=c11 -D_DARWIN_C_SOURCE -Wall -Wextra -Werror "$src/observe.c" -o "$out/observe"
+          result=$("$out/observe") || { printf '%s\n' "$result"; exit 2; }
+          printf '%s\n' "$result"
+          printf '%s\n' "$result" | grep -Fx 'TORI_MAC_RESTRICTIVE_ACL_OBSERVATION status=supported local_apfs=true exact_deny_only_acl=true owner_data_roundtrip=true ordinary_xattr_denied=true no_acl_gate_changed=false app_ready=false release_ready=false'
+      - name: Report limited native observation
+        if: success()
+        shell: bash
+        run: |
+          echo "Observed explicit deny-only ACL and an ordinary dummy-file xattr refusal. Existing no-ACL gate and app/release authority unchanged." >> "$GITHUB_STEP_SUMMARY"
