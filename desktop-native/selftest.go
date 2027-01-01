@@ -16,7 +16,6 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"github.com/yetone/alma/desktop-native/internal/nupdate"
 	"github.com/yetone/alma/desktop-native/internal/sidecar"
 )
 
@@ -59,11 +58,7 @@ func selfTest(args []string) int {
 	report["version"] = mygo.App.Version()
 	if res, err := mygo.App.Path(mygo.PathResources); err == nil {
 		report["resources"] = res
-		if c, err := nupdate.Load(res, exe, mygo.App.Version()); err == nil {
-			report["update"] = map[string]any{"feed": c.FeedURL(), "channel": c.Channel, "product": c.Product, "target": c.Target, "enabled": c.Enabled()}
-		} else {
-			report["update"] = err.Error()
-		}
+		report["update"] = "Inherited updater disabled for Tori"
 	}
 
 	l, err := sidecar.Resolve()
@@ -230,48 +225,9 @@ func tail(s string, n int) string {
 	return strings.Join(lines, "\n")
 }
 
-// selfTestUpdate is `Alma --self-test --update <feed base URL>`: it runs
-// the packaged updater against that feed (a local one in a test: http is
-// accepted for loopback only) as "Download" in About does, prints what it
-// staged and exits, after which the helper swaps the new app in.
-func selfTestUpdate(feed string) int {
-	report := map[string]any{"ok": false}
-	defer func() {
-		b, _ := json.MarshalIndent(report, "", "  ")
-		fmt.Println(string(b))
-		if p := os.Getenv("ALMA_SELFTEST_REPORT"); p != "" { // k2: Windows has no console
-			_ = os.WriteFile(p, append(b, '\n'), 0o644)
-		}
-	}()
-	exe, _ := os.Executable()
-	res, err := mygo.App.Path(mygo.PathResources)
-	if err != nil {
-		report["error"] = err.Error()
-		return 1
-	}
-	os.Setenv("ALMA_UPDATE_URL", feed)
-	c, err := nupdate.Load(res, exe, mygo.App.Version())
-	if err != nil {
-		report["error"] = err.Error()
-		return 1
-	}
-	report["current"], report["feed"], report["enabled"] = c.Version, c.FeedURL(), c.Enabled()
-	report["kind"] = c.K2Kind // k2: "" zip swap, nsis, appimage
-	u := &nupdate.Updater{Config: c}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
-	up, err := u.Check(ctx)
-	if err != nil {
-		report["error"] = err.Error()
-		return 1
-	}
-	report["offered"] = up.Version
-	var total int64
-	if err := up.Install(ctx, func(done, n int64) { total = done }); err != nil {
-		report["error"] = err.Error()
-		return 1
-	}
-	report["downloaded"], report["staged"], report["ok"] = total, u.Staged(), true
-	report["quit"] = ge1SelfTestQuit(u) // ge1_selftest.go
-	return 0
+// The inherited arbitrary-feed update self-test cannot stage or execute
+// an installer for independent Tori. Use isolated metadata checker tests.
+func selfTestUpdate(_ string) int {
+	fmt.Println("Tori: installer update self-test unavailable")
+	return 1
 }

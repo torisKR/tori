@@ -232,6 +232,7 @@ type App struct {
 	modelMenuH         float32
 	settingsOpen       bool
 	sw                 settingsWindow
+	toriRelease        toriReleasePage // process-local manual check/verified high-water; survives Settings reopen
 	showExternal       bool
 	sidebarMode        string
 

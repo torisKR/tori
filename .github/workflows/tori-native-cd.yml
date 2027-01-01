@@ -1,0 +1,193 @@
+name: Tori native release CD
+# A successful Source verification run on an owned main push is the trigger.
+# Never chain a PR/fork run or consume artifacts from its workflow.
+on:
+  workflow_run:
+    workflows: ["Source verification"]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tori-native-release-cd
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  GOTOOLCHAIN: local
+
+jobs:
+  source-admission:
+    if: >-
+      github.repository == 'torisKR/tori' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == 'torisKR/tori' &&
+      github.event.workflow_run.head_repository.id == 1518362903
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      native_admitted: ${{ steps.readiness.outputs.native_admitted }}
+      source_commit: ${{ steps.intent.outputs.source_commit }}
+      build_version: ${{ steps.intent.outputs.build_version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Confirm exact owned main CI source and version
+        id: intent
+        shell: bash
+        run: python3 -B scripts/tori_native_cd.py intent --event "$GITHUB_EVENT_PATH" --github-output "$GITHUB_OUTPUT"
+      - name: Verify held source, palette and license inventory offline
+        env:
+          EXPECTED_SOURCE: ${{ steps.intent.outputs.source_commit }}
+        shell: bash
+        run: |
+          python3 -B tools/verify_alma_app_import.py
+          python3 -B ios-native/scripts/gen-terminal-schemes.py --check
+          python3 -B -m unittest discover -s tools -p test_tori_palette_generator.py
+          python3 -B tools/report_held_import.py --head "$EXPECTED_SOURCE" > "$RUNNER_TEMP/tori-held-release.json"
+      - name: Obtain independent exact Source verification run and attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_CI_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_CI_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        shell: bash
+        run: |
+          [[ "$SOURCE_CI_RUN_ID" =~ ^[1-9][0-9]{0,18}$ ]]
+          [[ "$SOURCE_CI_ATTEMPT" =~ ^[1-9][0-9]{0,18}$ ]]
+          gh api --hostname github.com --method GET "repos/torisKR/tori/actions/runs/$SOURCE_CI_RUN_ID" > "$RUNNER_TEMP/tori-ci-run.json"
+          gh api --hostname github.com --method GET "repos/torisKR/tori/actions/runs/$SOURCE_CI_RUN_ID/attempts/$SOURCE_CI_ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/tori-ci-jobs.json"
+      - name: Apply existing native release hard gate
+        id: preflight
+        shell: bash
+        run: |
+          python3 -B scripts/tori_native_cd.py preflight --event "$GITHUB_EVENT_PATH" --run "$RUNNER_TEMP/tori-ci-run.json" --jobs "$RUNNER_TEMP/tori-ci-jobs.json" --held "$RUNNER_TEMP/tori-held-release.json" --github-output "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        if: steps.preflight.outputs.native_gate_ready == 'true'
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Independent native recipe and signed manifest readiness
+        id: readiness
+        if: steps.preflight.outputs.native_gate_ready == 'true'
+        shell: bash
+        run: python3 -B scripts/tori_native_cd.py readiness --event "$GITHUB_EVENT_PATH" --github-output "$GITHUB_OUTPUT"
+      - name: Report blocked native release without starting native runners
+        if: steps.preflight.outputs.native_gate_ready != 'true'
+        shell: bash
+        run: |
+          echo "Native CD: blocked by the existing full native evidence gate." >> "$GITHUB_STEP_SUMMARY"
+          echo "No build runners, installer uploads, tag, release or updater feed created." >> "$GITHUB_STEP_SUMMARY"
+
+  build-macos:
+    needs: source-admission
+    if: needs.source-admission.outputs.native_admitted == 'true'
+    runs-on: macos-14
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.source-admission.outputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Build and verify real macOS ARM64 native installer
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/tori-native-candidate"
+          python3 -B scripts/tori_native_cd.py build --event "$GITHUB_EVENT_PATH" --target macos-arm64 --output "$RUNNER_TEMP/tori-native-candidate/macos-arm64"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tori-native-macos-arm64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tori-native-candidate/macos-arm64/
+          if-no-files-found: error
+          overwrite: false
+          retention-days: 3
+
+  build-windows:
+    needs: source-admission
+    if: needs.source-admission.outputs.native_admitted == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.source-admission.outputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Build and verify real Windows x64 native installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/tori-native-candidate" -ErrorAction Stop
+          python -B scripts/tori_native_cd.py build --event "$env:GITHUB_EVENT_PATH" --target windows-x64 --output "$env:RUNNER_TEMP/tori-native-candidate/windows-x64"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tori-native-windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tori-native-candidate/windows-x64/
+          if-no-files-found: error
+          overwrite: false
+          retention-days: 3
+
+  publish:
+    needs: [source-admission, build-macos, build-windows]
+    if: >-
+      needs.source-admission.outputs.native_admitted == 'true' &&
+      needs.build-macos.result == 'success' &&
+      needs.build-windows.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Only promotion receives a repository-write capability. No personal
+    # token, signing credential, prior-run artifact, or PR artifact input.
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.source-admission.outputs.source_commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tori-native-macos-arm64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tori-release-candidates/macos-arm64/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tori-native-windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tori-release-candidates/windows-x64/
+      - name: Reverify actual candidates and promote only an exact signed GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: python3 -B scripts/tori_native_cd.py publish --event "$GITHUB_EVENT_PATH" --candidate-root "$RUNNER_TEMP/tori-release-candidates"
