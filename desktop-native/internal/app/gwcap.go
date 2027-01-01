@@ -158,6 +158,9 @@ func gwcNormalize(b []byte) gwcOptions {
 func gwcDataDir() string {
 	dir := sidecar.DataDir()
 	if dir == "" {
+		if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+			return ""
+		}
 		d, err := os.UserConfigDir()
 		if err != nil {
 			return ""

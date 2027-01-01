@@ -28,7 +28,8 @@ offline entrypoint until the full application build and runtime are tested.
 a real user home.** Static review found inherited startup paths that can read
 and migrate old `~/.config/alma` data, execute old hooks, access the OS
 credential store, and prewarm external model catalogs. Arbitrary data-dir
-overrides and symlink paths are not fully isolated. A new canonical synthetic
+overrides are now refused at the selected entrypoints, but nested paths and
+concurrent filesystem changes are not fully isolated. A canonical synthetic
 data root plus environment, process, IPC and network isolation must be proven
 before executing the actual app. Merely setting the preview marker is not a
 sufficient sandbox.
@@ -77,6 +78,30 @@ startup paths are denied. This does not prove an arbitrary data directory,
 concurrent database writers, other credentials or the remainder of runtime
 startup are isolated. Do not use an existing user profile.
 
+The selected native, Go and Node preview startup paths now agree on a single
+platform-config `Tori` directory: `~/.config/Tori` (or the absolute
+`XDG_CONFIG_HOME/Tori`) on Linux, `~/Library/Application Support/Tori` on macOS,
+and `%APPDATA%\Tori` on Windows. An explicit data-dir flag or inherited
+selector may only match that exact root; arbitrary paths and legacy-name
+components are refused. Existing directory components are checked without
+following symbolic links; the POSIX final directory must belong to the
+effective user with mode 0700. Exact directory checks and selected native log
+checks are snapshots, not protection from every reparse tag, bind mount,
+hardlink, nested path, concurrent writer, or replacement race. No automatic
+migration or permission repair is performed. Existing incompatible preview
+roots are not moved. Do not point this source at an old profile.
+
+Native preview startup no longer resolves the inherited bundled Alma backend,
+repairs its runtime hard-link, prunes older bundle assets, rewrites inherited
+Windows shortcut IDs, or synchronizes OS app icons. The previously retained
+development backend discovery remains unverified and does not establish safe
+execution. Several local preference-path helpers no longer fall back to Alma
+or a relative stamp path when the data root is unavailable. Native raw
+settings prefetch and direct SQL settings access are disabled before database
+or legacy helper access. Go informational commands do not spawn Node. None of these
+changes authorizes a real launch. Historical helper, scheduler, plugin, raw
+store, IPC, credential and egress paths still need review.
+
 Next gates: review all remaining inherited app/server endpoints, plugin
 installers/providers, notification and platform push integrations, process and
 daemon ownership, OS credentials, runtime asset downloads, file paths/symlinks,
@@ -89,7 +114,10 @@ web-only mode rejects mixed legacy packaging, signing and release flags before
 dispatch; this is not a sandbox or approval to run an inherited web build.
 The retained macOS/Windows takeover and installer-hook configuration helpers
 also refuse a Tori or ambiguous identifier before writing their legacy hooks.
-This is a denial boundary, not a new independent installer.
+This is a denial boundary, not a new independent installer. The separate
+[blocked packaging identity draft](desktop-native/packaging/tori/README.md)
+reserves Tori-only application, bundle and registry names, but it creates no
+package or stage and cannot register a service, URL or installer.
 The [offline distribution draft](docs/TORI-DISTRIBUTION-DRAFT.md) and
 [release CD plan](docs/TORI-RELEASE-CD.md) require independently reviewed native
 artifacts and separate publication approval before GitHub Releases, Homebrew

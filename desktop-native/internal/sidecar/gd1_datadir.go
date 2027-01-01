@@ -13,8 +13,8 @@ import (
 // electron-shim.ts), which on macOS and Windows is the Electron app's own
 // userData, so the settings row is the one Electron used.
 func Gd1DataDir() string {
-	if d := DataDir(); d != "" {
-		return d
+	if d := DataDir(); d != "" || os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return d // no alternate data-directory fallback in source preview
 	}
 	home, _ := os.UserHomeDir()
 	switch runtime.GOOS {

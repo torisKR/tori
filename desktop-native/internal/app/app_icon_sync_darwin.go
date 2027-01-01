@@ -33,6 +33,9 @@ func appIconHasMarker(bundle string) bool {
 
 // appIconSyncOS is syncBundleIcon: packaged only (running from an .app).
 func appIconSyncOS(key string, force bool) {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return
+	}
 	bundle := gwmOwnBundlePath()
 	if bundle == "" {
 		return
@@ -64,6 +67,9 @@ func appIconSyncOS(key string, force bool) {
 
 // appIconSetBundle is setBundleIcon: icon "" restores the bundle's own.
 func appIconSetBundle(bundle, icon string) bool {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return false
+	}
 	if icon == "" && !appIconHasMarker(bundle) {
 		return true
 	}

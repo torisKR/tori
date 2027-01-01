@@ -18,6 +18,10 @@ import (
 // the bundle has it (making runtime\node.exe on Windows), else node, the
 // path given.
 func Z1BundleNode(dir, node string) string {
+	// Preview must not select, replace or hard-link inherited runtime files.
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return node
+	}
 	ext := ""
 	if runtime.GOOS == "windows" {
 		ext = ".exe"

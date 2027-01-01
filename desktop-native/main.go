@@ -32,9 +32,9 @@ func main() {
 		log.Print(err)
 		os.Exit(1)
 	}
-	_ = os.Unsetenv("ALMA_DATA_DIR")
-	if d := sidecar.DataDir(); d != "" {
-		_ = os.Setenv("ALMA_DATA_DIR", d)
+	if err := sidecar.PreparePreviewDataDir(); err != nil {
+		log.Print(err)
+		os.Exit(1)
 	}
 	nupdate.KeepInheritedFDs() // nupdate/sl1_inherited_fds_linux.go: an AppImage runtime's keepalive pipe stays out of every child
 	if exe, err := os.Executable(); err == nil {
@@ -113,10 +113,7 @@ func main() {
 		a.SetupSystem()
 		// The alma command (internal/sidecar/fa6_cli.go).
 		// Do not install or overwrite the upstream CLI.
-		// wb1_webprune.go: earlier versions' Web UI files an in-place NSIS update kept.
-		if exe, err := os.Executable(); err == nil {
-			go sidecar.Wb1PruneWeb(exe)
-		}
+		// Do not run inherited NSIS web-resource pruning in source preview.
 		a.BackendDeadline() // bk_wait.go: no endless spinner
 		go func() {
 			// Source Preview does not open or initialize any credential store.

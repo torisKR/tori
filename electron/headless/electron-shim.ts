@@ -14,13 +14,21 @@ import { listNativeCaptureSources, setNativeKeepAwake } from '../window-capture-
 import { nativeImage } from './native-image';
 import { createSafeStorage } from './safe-storage';
 import { requireCredentialStorage } from './preview-credentials';
+import { requirePreviewDataRoot } from './preview-data-root';
 import { hardExit } from './hard-exit';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
+// Cache the checked directory for the preview process, never reinterpret a
+// later environment override at a file access. Non-preview behavior stays as-is.
+let previewUserDataPath: string | undefined;
 function getDefaultUserDataPath(): string {
+    if (previewUserDataPath || process.env.TORI_SOURCE_PREVIEW === '1') {
+        previewUserDataPath ??= requirePreviewDataRoot(process.env);
+        return previewUserDataPath;
+    }
     if (process.env.ALMA_DATA_DIR) return process.env.ALMA_DATA_DIR;
     switch (process.platform) {
         case 'darwin':

@@ -16,6 +16,7 @@ func TestToriPreviewCredentialEnvRejectsAllInputs(t *testing.T) {
 		t.Run(source, func(t *testing.T) {
 			for _, marker := range []string{"", "0", "1"} {
 				t.Run("marker-"+marker, func(t *testing.T) {
+					_, root := toriRootFixture(t)
 					t.Setenv("TORI_SOURCE_PREVIEW", marker)
 					const fixture = "synthetic-only"
 					forbidden := []string{
@@ -59,7 +60,7 @@ func TestToriPreviewCredentialEnvRejectsAllInputs(t *testing.T) {
 						"ALMA_NODE_SERVER=synthetic-server.mjs",
 						"ALMA_RESOURCES_PATH=synthetic-resources",
 					}}
-					opts := Options{DataDir: t.TempDir(), Env: []string{"TORI_PREVIEW_TEST_OPTION=1"}}
+					opts := Options{DataDir: root, Env: []string{"TORI_PREVIEW_TEST_OPTION=1"}}
 					if source == "launch" || source == "combined" {
 						l.Env = append(l.Env, fixtureEnv...)
 					}
@@ -108,6 +109,7 @@ func TestToriPreviewCredentialEnvRejectsAllInputs(t *testing.T) {
 func TestToriPreviewCredentialEnvNeverCallsLateLookup(t *testing.T) {
 	for _, marker := range []string{"", "0", "1"} {
 		t.Run("marker-"+marker, func(t *testing.T) {
+			_, root := toriRootFixture(t)
 			t.Setenv("TORI_SOURCE_PREVIEW", marker)
 			t.Setenv("TORI_SERVER_CMD", "")
 			t.Setenv("ELECTRON_RUN_AS_NODE", "")
@@ -121,7 +123,7 @@ func TestToriPreviewCredentialEnvNeverCallsLateLookup(t *testing.T) {
 				return &Launch{Source: "synthetic empty executable"}, nil
 			}
 			server, err := StartWith(context.Background(), Options{
-				Port: -1, DataDir: t.TempDir(), Output: io.Discard,
+				Port: -1, DataDir: root, Output: io.Discard,
 				EnvLater: func() []string {
 					lookedUp = true
 					return []string{"ALMA_SAFE_STORAGE_KEY=synthetic-only"}
@@ -140,11 +142,12 @@ func TestToriPreviewCredentialEnvNeverCallsLateLookup(t *testing.T) {
 // The internally generated instance marker is kept for the supervisor's
 // health check; rejecting external markers must not accidentally erase it.
 func TestToriPreviewCredentialEnvOwnedMarker(t *testing.T) {
+	_, root := toriRootFixture(t)
 	t.Setenv("TORI_INSTANCE_ID", "synthetic-inherited")
 	launchEnv := []string{"TORI_INSTANCE_ID=synthetic-launch", "tori_instance_id=synthetic-alias"}
 	optionEnv := []string{"TORI_INSTANCE_ID=synthetic-option", "tori_instance_id=synthetic-lower"}
 	cmd := command(&Launch{Env: launchEnv}, 23001, Options{
-		DataDir: t.TempDir(), Env: optionEnv, previewInstance: "synthetic-owned",
+		DataDir: root, Env: optionEnv, previewInstance: "synthetic-owned",
 	})
 	var markers []string
 	for _, kv := range cmd.Env {

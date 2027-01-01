@@ -73,6 +73,8 @@ jobs:
         run: node --test tools/test_tori_node_credential_boot.mjs
       - name: Test selected Node credential stores with synthetic fixtures
         run: node --test tools/test_tori_node_storage_preview.mjs
+      - name: Test Node preview data-root selection before server imports
+        run: node --test tools/test_tori_node_data_root.mjs
       - name: Test offline blocked distribution drafts
         run: python -B -m unittest discover -s tools -p test_prepare_tori_distribution.py -v
       - name: Test the exclusive source-preview packager guard without executing it
@@ -128,6 +130,12 @@ jobs:
           GOPROXY: off
           GO111MODULE: 'off'
         run: go test -count=1 -v tori_preview_askpass.go tori_preview_askpass_test.go tori_preview_askpass_entry_test.go tori_preview_secure_env.go tori_preview_secure_env_test.go tori_preview_secure_entry_test.go tori_preview_schema_entry_test.go
+      - name: Test Go preview data root and entrypoint without launching server
+        working-directory: server-go/cmd/alma-server
+        env:
+          GOPROXY: off
+          GO111MODULE: 'off'
+        run: go test -count=1 -v tori_preview_data_root.go tori_preview_data_root_unix.go tori_preview_data_root_test.go tori_preview_data_root_entry_test.go
       - name: Test selected backend credential stores with synthetic fixtures
         working-directory: server-go
         env:
@@ -250,6 +258,29 @@ jobs:
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-preview-launch.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
           env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$gomodcache" GOCACHE="$gocache" GOMAXPROCS=2 "$go_bin" test -buildvcs=false -mod=readonly -p 1 ./internal/sidecar -run '^(TestToriPreview(DirectPathSkipsShell|PrewarmSkipsJob|FixPathDoesNotChangePATHOrConsumeOnce|PrewarmCancelsPendingOrdinaryJob|FixDiscardsCompletedOrdinaryJob|FixRechecksModeAfterTakenJob|StartWithDropsPathBeforeLaunch|LegacyHelperRejected|OverrideRejectedByResolvers|StartRejectsBeforeResolution|LaunchEnvExactMarkerAndEmpty|StartRejectsAndDiscardsPendingPath|NativeLaunchGuardBeforeSetup|CredentialEnvRejectsAllInputs|CredentialEnvNeverCallsLateLookup|CredentialEnvOwnedMarker)|TestTori(LegacyHelperOffAndNonPreviewPreserved|NonPreviewOverrideResolutionPreserved)|TestFa6(ParseShellPath|MergePath)|TestZ1NodeArgs|TestZ1RunAsNodeOff|TestResolveBundle|TestBundleDir|TestCommandStripsBundleIdentifier)$' -count=1 -v
+      - name: Test native preview data root and legacy bundle refusal with synthetic files
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-root-isolation.XXXXXX")
+          mkdir -p "$test_home/config" "$test_home/tmp"
+          env -i HOME="$test_home" XDG_CONFIG_HOME="$test_home/config" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 1 ./internal/sidecar -run '^(TestToriPreviewRoot.*|TestToriPreviewWebPruneRefusedBeforeAccess|TestToriPreviewLeavesLegacyBundleUnchanged|TestWb1Prune.*|TestToriPreviewLegacyBundleNotSelected|TestToriPreviewEntryResolverCannotSelectLegacyBundle|TestResolveBundle|TestBundleDir)$' -count=1 -v -timeout=120s
+      - name: Test selected app preference path fallbacks without loading the app
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          export GOCACHE="$(go env GOCACHE)"
+          python3 ../tools/test_tori_native_data_fallback.py "$GITHUB_WORKSPACE" "$(command -v go)"
+          cd internal/app
+          GO111MODULE=off go test -count=1 -v tori_legacy_windows_identity_test.go
+      - name: Test blocked independent packaging identity draft
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: go test -mod=readonly -count=1 -v ./packaging/tori
       - name: Test legacy host and log migration refusal without loading the app
         working-directory: desktop-native/internal/app
         env:
@@ -383,3 +414,11 @@ jobs:
         env:
           GOPROXY: off
         run: go build -mod=readonly -buildvcs=false -p 2 -trimpath -o "$RUNNER_TEMP/tori-native-linux" .
+      - name: Cross-compile desktop source for macOS ARM64 and Windows x64 without packaging
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          GOOS=darwin GOARCH=arm64 go build -mod=readonly -buildvcs=false -p 2 -trimpath -o "$RUNNER_TEMP/tori-source-darwin-arm64" .
+          GOOS=windows GOARCH=amd64 go build -mod=readonly -buildvcs=false -p 2 -trimpath -o "$RUNNER_TEMP/tori-source-windows-amd64.exe" .
+          file "$RUNNER_TEMP/tori-source-darwin-arm64" "$RUNNER_TEMP/tori-source-windows-amd64.exe"

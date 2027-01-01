@@ -98,6 +98,47 @@ user's home or account. A test of the checker is not a test of GUI execution.
   remembered-host storage, or OS credential access. The preview marker is
   established at startup, not a supported live mode switch.
 
+## Shared preview data-root selection
+
+The desktop native, Go and Node preview entrypoints now select the same
+platform-config `Tori` directory. On Linux that means an absolute
+`XDG_CONFIG_HOME/Tori` or `~/.config/Tori`, not `XDG_DATA_HOME/Tori`. On macOS
+and Windows the corresponding defaults are `~/Library/Application Support/Tori`
+and `%APPDATA%\Tori`. Nonempty `TORI_DATA_DIR`, `ALMA_DATA_DIR`, and
+`ALMA_USER_DATA_DIR` inputs must match that path exactly; explicit CLI flags
+cannot override it. These legacy variable names remain only as internal
+compatibility selectors for the checked root. Duplicate or conflicting
+selectors are rejected or removed before forwarding. Existing directory
+components are inspected; a symlink, non-directory, unsafe lexical component,
+or non-private POSIX leaf is refused. Missing roots can be created with
+private permissions by the selected startup path, then rechecked; an
+existing improperly owned or permissive directory is not repaired. The
+separate read-only `--tori-preview-preflight` diagnostic remains unchanged.
+
+Native checks selected log files and their rotations before startup; these
+are focused checks, and the three entrypoints do not protect the complete
+contents of the selected root. POSIX ownership/mode and path checks do not
+protect against filesystem changes after validation, mounted aliases, all
+hardlinks or pre-main package initializers. Windows ACL and all reparse tags
+have not been tested on real Windows; Node uses lstat/realpath checks that do
+not expose every reparse type. No migration between the former Linux data
+root and new config root is performed. Other inherited storage paths,
+background cron execution, helpers, IPC and network behavior remain blockers.
+
+The source-preview sidecar no longer selects inherited bundled backends,
+including the Windows runtime relinker; the actual independent Tori bundled
+resolver and complete stage are not enabled. Inherited web-bundle pruning,
+shortcut/AUMID mutation and operating-system app-icon synchronization are
+refused in preview mode. Scoped native preference helpers return no fallback
+path when the checked root is unavailable rather than reaching older Alma
+preferences or relative icon stamps. Native launch no longer prefetches raw
+settings through the inherited direct SQL helper; its direct read/write
+entrypoint refuses preview before database or Node helper access. Go help
+and version output are local and do not start a child or create a data root.
+Tests use synthetic files, extracted
+leaf path helpers and source-order checks only. No native launch, installation,
+credential store, registry, shortcut, or OS icon change was exercised.
+
 ## Selected credential and startup boundaries
 
 - Before routing, the Go preview HTTP wrapper and the Node preview middleware

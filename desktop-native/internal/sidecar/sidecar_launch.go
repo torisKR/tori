@@ -16,7 +16,8 @@ type Options struct {
 	// Attach to a backend that already answers on Port instead of
 	// starting one (the app does; --self-test does not).
 	Attach bool
-	// DataDir overrides DataDir() for the started server.
+	// DataDir may confirm the exact preview config root; custom overrides
+	// are rejected before resolving or starting the backend.
 	DataDir string
 	// Env is added to the server's environment; source-preview credential
 	// and policy inputs are filtered after all environment sources.
@@ -106,7 +107,8 @@ func previewLaunchEnvError() error {
 	return nil
 }
 
-// Resolve returns how to start the backend, first found of:
+// Resolve returns how to start the backend. Preview uses development
+// discovery only; the non-preview legacy order is:
 //   - TORI_SERVER_CMD outside source-preview mode, split on spaces;
 //   - the bundled server: BundleDir's runtime/node lib/server.mjs;
 //   - a bundled alma-server launcher (bin/alma-server[.cmd], the Linux
@@ -114,8 +116,8 @@ func previewLaunchEnvError() error {
 //   - node <repo>/bin/server.mjs in a development checkout, found walking
 //     up from the working directory, then from the executable.
 func Resolve() (*Launch, error) {
-	if err := PreviewLaunchEnvError(); err != nil {
-		return nil, err
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return resolvePreviewDevelopment()
 	}
 	if v := strings.TrimSpace(os.Getenv("TORI_SERVER_CMD")); v != "" {
 		f := strings.Fields(v)
@@ -127,6 +129,21 @@ func Resolve() (*Launch, error) {
 			return l, nil
 		}
 	}
+	return resolveDevelopment(exe)
+}
+
+// The inherited bundle is not an independent Tori package. Source preview
+// can only resolve the existing development checkout path; there is no
+// verified packaged-backend resolver or installer yet.
+func resolvePreviewDevelopment() (*Launch, error) {
+	if err := previewLaunchEnvError(); err != nil {
+		return nil, err
+	}
+	exe, _ := os.Executable()
+	return resolveDevelopment(exe)
+}
+
+func resolveDevelopment(exe string) (*Launch, error) {
 	var starts []string
 	if wd, err := os.Getwd(); err == nil {
 		starts = append(starts, wd)
@@ -145,10 +162,13 @@ func Resolve() (*Launch, error) {
 			}
 		}
 	}
-	return nil, errors.New("no Alma backend found: run the Alma app or alma-server, set ALMA_SERVER_CMD, or run `pnpm build:server` in the repo")
+	return nil, errors.New("no Tori development backend found; independent packaged backend is not enabled in source preview")
 }
 
 func resolveBundle(dir string) *Launch {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return nil
+	}
 	node := filepath.Join(dir, "runtime", "node")
 	if runtime.GOOS == "windows" {
 		node += ".exe"

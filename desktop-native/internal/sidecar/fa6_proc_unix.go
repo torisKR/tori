@@ -24,6 +24,9 @@ func fa6CloseJob(job uintptr)     {}
 // fa6PidFile records the server this app started on port:
 // "<pid>\n<name>\n<app pid>".
 func fa6PidFile(port int) string {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return "" // preview does not use the legacy PID-file lifecycle
+	}
 	dir := DataDir()
 	if dir == "" {
 		d, err := os.UserConfigDir()

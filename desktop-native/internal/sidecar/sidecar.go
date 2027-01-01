@@ -77,12 +77,16 @@ func Port() int {
 	return DefaultPort
 }
 
-// DataDir is where the Electron app keeps its data, so the native app and
-// the Electron app open the same chats: ALMA_DATA_DIR if set; on Linux,
-// Electron's userData ($XDG_CONFIG_HOME/alma), which differs from the
-// headless server's XDG_DATA_HOME default. Elsewhere the server's default
-// already matches ("" = let it decide).
+// DataDir is Tori's configuration directory. The preview main validates
+// and pins it before app startup; never reselect an inherited product path.
 func DataDir() string {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		if dir := previewPreparedDir.Load(); dir != nil {
+			return *dir
+		}
+		dir, _ := previewDataDir("")
+		return dir
+	}
 	if v := os.Getenv("TORI_DATA_DIR"); v != "" {
 		return v
 	}
@@ -111,6 +115,11 @@ func StartWith(ctx context.Context, opts Options) (*Server, error) {
 	if err := previewLaunchEnvError(); err != nil {
 		return nil, err
 	}
+	dir, err := previewDataDir(opts.DataDir)
+	if err != nil {
+		return nil, err
+	}
+	opts.DataDir = dir
 	port := opts.Port
 	if port == 0 {
 		port = Port()
@@ -185,10 +194,13 @@ func toriInheritedEnv(kv string) bool {
 // and duplicate preview-policy variables from the fully assembled
 // environment (not only os.Environ). Fold case on every platform so an
 // alias cannot survive a platform's case-insensitive environment handling.
-func previewChildEnv(env []string, instance string) []string {
+func previewChildEnv(env []string, instance, dataDir string) []string {
 	out := env[:0]
 	for _, kv := range env {
 		key, _, _ := strings.Cut(kv, "=")
+		if previewRootKey(key) || previewRootAnchor(key) {
+			continue
+		}
 		switch strings.ToUpper(key) {
 		case "ALMA_SAFE_STORAGE_KEY", "ALMA_SAFE_STORAGE_ELECTRON_KEY",
 			"ALMA_SAFE_STORAGE_ELECTRON_CBC_KEY", "ALMA_KEYCHAIN_SERVICE",
@@ -198,6 +210,16 @@ func previewChildEnv(env []string, instance string) []string {
 			continue
 		}
 		out = append(out, kv)
+	}
+	// Do not let Launch.Env or Options.Env change the canonical config
+	// location from which the backend independently derives its root.
+	for _, key := range previewRootAnchors {
+		if value, ok := os.LookupEnv(key); ok {
+			out = append(out, key+"="+value)
+		}
+	}
+	for _, key := range previewRootKeys {
+		out = append(out, key+"="+dataDir)
 	}
 	if instance != "" {
 		out = append(out, "TORI_INSTANCE_ID="+instance)
@@ -210,13 +232,12 @@ func command(l *Launch, port int, opts Options) *exec.Cmd {
 	cmd := exec.Command(l.Name, l.Args...)
 	cmd.Dir = workDir()
 	cmd.Env = append(append(sidecarEnv(os.Environ()), l.Env...), "ALMA_PORT="+strconv.Itoa(port), "TORI_PORT="+strconv.Itoa(port))
-	if d := opts.DataDir; d != "" {
-		cmd.Env = append(cmd.Env, "ALMA_DATA_DIR="+d, "TORI_DATA_DIR="+d)
-	} else if d := DataDir(); d != "" {
-		cmd.Env = append(cmd.Env, "ALMA_DATA_DIR="+d, "TORI_DATA_DIR="+d)
+	dir := opts.DataDir // validated by fa6Spawn; command itself never starts it
+	if dir == "" {
+		dir, _ = expectedPreviewDataDir()
 	}
 	cmd.Env = append(cmd.Env, opts.Env...)
-	cmd.Env = previewChildEnv(cmd.Env, opts.previewInstance)
+	cmd.Env = previewChildEnv(cmd.Env, opts.previewInstance, dir)
 	cmd.Env = previewBotProfileEnv(cmd.Env)
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr

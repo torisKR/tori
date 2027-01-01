@@ -30,10 +30,18 @@ func DataDir() string {
 	return DefaultDataDir()
 }
 
-// DefaultDataDir returns the Tori platform data directory without honoring
-// ALMA_DATA_DIR. It is a path calculation, not an isolation or permission
-// check, and does not create or open the directory.
+// DefaultDataDir returns the common native/headless Tori config root for
+// the source preview, without honoring ALMA_DATA_DIR. This only calculates
+// a path; the executable's guard validates and provisions it. Non-preview
+// package callers retain the existing headless data-directory fallback.
 func DefaultDataDir() string {
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		dir, err := os.UserConfigDir()
+		if err != nil || dir == "" {
+			return ""
+		}
+		return filepath.Join(dir, "Tori")
+	}
 	home, _ := os.UserHomeDir()
 	switch runtime.GOOS {
 	case "darwin":

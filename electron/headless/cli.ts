@@ -42,6 +42,7 @@ export function parseArgs(argv: string[], env: Record<string, string | undefined
         daemon: daemonEnv === '1' || daemonEnv === 'true' || daemonEnv === 'yes',
     };
     let commandSeen = false;
+    let dataDirSeen = false;
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i];
         const [flag, inline] = arg.startsWith('--') && arg.includes('=') ? [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)] : [arg, undefined];
@@ -69,6 +70,8 @@ export function parseArgs(argv: string[], env: Record<string, string | undefined
                 break;
             }
             case '--data-dir': {
+                if (env.TORI_SOURCE_PREVIEW === '1' && dataDirSeen) return { ...options, error: '--data-dir cannot be repeated in Tori source preview' };
+                dataDirSeen = true;
                 const dir = value();
                 if (!dir) return { ...options, error: '--data-dir needs a directory' };
                 options.dataDir = dir;

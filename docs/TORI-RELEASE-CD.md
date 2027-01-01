@@ -15,9 +15,10 @@ No automatic publishing workflow is enabled by this document.
 
 ## Why distribution is not enabled yet
 
-The current native CI in `.github/workflows/check.yml` compiles and tests
-selected Linux code. It does not build or certify installed macOS/Windows
-applications. `desktop-native/cmd/almapack/main.go` deliberately rejects native
+Native CI in `.github/workflows/check.yml` tests selected Linux code and
+cross-compiles desktop source for macOS ARM64 and Windows x64 on Linux. This
+is a compile-only gate, not a native build, installer, security check or
+certification, and the executables are not uploaded as artifacts. `desktop-native/cmd/almapack/main.go` deliberately rejects native
 package, signing and release operation in source preview. Keep the preview
 boundary fail-closed. The exclusive web-only mode rejects conflicting legacy
 flags before any retained release/signing dispatch. This is only a command-mode
@@ -25,7 +26,10 @@ boundary; the inherited web build and its output replacement still require
 separate filesystem/runtime review before use.
 
 The inherited packer still has Alma product naming, URL schemes, an original
-update feed, vendor downloads, and installer takeover logic. In particular,
+update feed, vendor downloads, and installer takeover logic. Source preview
+now refuses that bundled backend path. An isolated [blocked identity draft](../desktop-native/packaging/tori/README.md) specifies future Tori-only app and
+installation identifiers, metadata and reserved names. Its NSIS include is
+intentionally non-compilable; it creates neither a stage nor a package. In particular,
 the source desktop metadata uses `com.toris.tori.native`, while the inherited
 generated packaging metadata is not aligned with that identity. Do not run
 or reuse it as a Tori release pipeline. A build must not install over Alma,

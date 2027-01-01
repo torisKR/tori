@@ -82,9 +82,22 @@ var gd1StoreFn = func() *gd1Store {
 }
 
 // gd1SettingsDBPath is settingsDbPath.
-func gd1SettingsDBPath(userData string) string { return filepath.Join(userData, "chat_threads.db") }
+func gd1SettingsDBPath(userData string) string {
+	if userData == "" {
+		return ""
+	}
+	return filepath.Join(userData, "chat_threads.db")
+}
 
 func (s *gd1Store) run(mode, patch string) (string, error) {
+	// Raw settings SQL is not a redacted preview endpoint. Do not read
+	// settings or launch an inherited Node helper before backend checks.
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return "", errors.New("Tori source preview: direct settings store is disabled")
+	}
+	if s.dbPath == "" {
+		return "", nil
+	}
 	if _, err := os.Stat(s.dbPath); err != nil {
 		return "", nil // fresh install: no settings yet
 	}
