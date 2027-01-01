@@ -86,9 +86,9 @@ jobs:
           "$cc" -arch arm64 -isysroot "$sdk" -mmacosx-version-min=13.5 -std=c11 -D_DARWIN_C_SOURCE -Wall -Wextra -Werror "$src/observe.c" -o "$out/observe"
           result=$("$out/observe") || { printf '%s\n' "$result"; exit 2; }
           printf '%s\n' "$result"
-          printf '%s\n' "$result" | grep -Fx 'TORI_MAC_RESTRICTIVE_ACL_OBSERVATION status=supported local_apfs=true exact_deny_only_acl=true owner_data_roundtrip=true ordinary_xattr_denied=true no_acl_gate_changed=false app_ready=false release_ready=false'
+          printf '%s\n' "$result" | grep -Fx 'TORI_MAC_RESTRICTIVE_ACL_OBSERVATION status=supported local_apfs=true exact_deny_only_acl=true owner_data_roundtrip=true ordinary_xattr_denied=true reopened_identity_acl=true independent_fd_lock_contended=true lock_reacquired_after_close=true cross_process_lock_verified=false no_acl_gate_changed=false app_ready=false release_ready=false'
       - name: Report limited native observation
         if: success()
         shell: bash
         run: |
-          echo "Observed explicit deny-only ACL and an ordinary dummy-file xattr refusal. Existing no-ACL gate and app/release authority unchanged." >> "$GITHUB_STEP_SUMMARY"
+          echo "Observed exact deny-only ACL, dummy-file xattr refusal, independent reopen and cooperative descriptor lock/reacquire. No cross-process or app/release authority." >> "$GITHUB_STEP_SUMMARY"

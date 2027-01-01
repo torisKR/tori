@@ -54,6 +54,22 @@ name/held-object identity and ownership checks, without recursive removal,
 ACL repair, privilege changes, or touching pre-existing data. Failure logs
 only a fixed phase label, not raw metadata or identities.
 
+All three synthetic objects are then independently reopened using descriptor-
+relative openat calls with no follow, no file creation and no write access.
+Held and reopened same-object identity, UID/mode/link count, GID, size,
+flags and modification/change timestamps must agree, and the exact ACL,
+read-only file bytes and ordinary marker state are rechecked. Two distinct
+root open descriptions (not dup or inherited handles) must demonstrate an
+exclusive nonblocking BSD advisory-lock conflict, then successful reacquire
+after the original holder is closed. The held contender's exact identity
+and policy must still agree before its descriptor is closed. The three original
+held snapshots must also match their pre-lock state. This demonstrates
+only same-process distinct-descriptor cooperative lock observation on the
+synthetic host. Cross-process or cross-language lease handoff, an app/database
+write lease, mandatory exclusion, and safety against a hostile same-user
+mutator are not verified. Apple's [flock contract](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/flock.2.html)
+describes the advisory semantics and duplicated-descriptor limitation.
+
 The owned-repository workflow builds this test-only tool with the existing
 reviewed macOS 15 ARM64 / Xcode 16.4 environment, no secrets and read-only
 repository permissions. No installer, application, real database, user
