@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13258,
+  "unchanged_original_paths": 13248,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -123,6 +123,11 @@
       "candidate_blob": "90625540e38eab25ff5e37aa2a4fcaf779287097"
     },
     {
+      "path": "desktop-native/internal/app/a1_main.go",
+      "original_blob": "d254755ceabad0f2c0105fdb5d0d830b57e6d640",
+      "candidate_blob": "aa501be5ff47dc9b2eb30c4219b2e9f4826a914b"
+    },
+    {
       "path": "desktop-native/internal/app/ap_server.go",
       "original_blob": "adc0b846cb07192e0a6c6aad5cd0fe833d83d475",
       "candidate_blob": "46f42f6038a456b6c57041c18c2a625a11587020"
@@ -158,6 +163,11 @@
       "candidate_blob": "58026e3f712356a786b0899624c4973c51769897"
     },
     {
+      "path": "desktop-native/internal/app/bd_dock.go",
+      "original_blob": "d100c9a85e67922fd4ecdd66bb22e1fd930dc96a",
+      "candidate_blob": "6fe0ebf1d7eae51f4728e6ddf584ba230ad24e0e"
+    },
+    {
       "path": "desktop-native/internal/app/bigfiles.go",
       "original_blob": "7475a94093127641369d458bde85476007e4535b",
       "candidate_blob": "08e04e0886387d7e5d8f6add7206db0e2b7b3956"
@@ -166,6 +176,16 @@
       "path": "desktop-native/internal/app/bigfiles_js.go",
       "original_blob": "ab09334e629c96cc0043180a7bf6b952ae3aa004",
       "candidate_blob": "b33308ef7e4cde12787d6bcf431d2cb64ed641c3"
+    },
+    {
+      "path": "desktop-native/internal/app/bk_wait.go",
+      "original_blob": "385492b784f63ad1e09b5f84d5f24a97b516e067",
+      "candidate_blob": "f14f5b87a26dac381075afd191313b373e14b2fe"
+    },
+    {
+      "path": "desktop-native/internal/app/bk_wait_test.go",
+      "original_blob": "e3322b576875a119bf501a36edb53b9e47f8a8e5",
+      "candidate_blob": "afbd211eaa551ccdc97f0d6ec8734e15b3ac6d52"
     },
     {
       "path": "desktop-native/internal/app/bots_chat.go",
@@ -243,14 +263,29 @@
       "candidate_blob": "2281cbd8176dfe7ba4d39cbeb9858e48d92a35f8"
     },
     {
+      "path": "desktop-native/internal/app/chatview_title.go",
+      "original_blob": "78a5e94d2f9044bdfb2a282fc9a4539a3a85ca2e",
+      "candidate_blob": "02a6fb25595c2505a93a70b149be419379d75a38"
+    },
+    {
       "path": "desktop-native/internal/app/chatview_updater.go",
       "original_blob": "aa5cb9afb25e8256ae8bc022d476052f4419a30a",
       "candidate_blob": "14b5b6a024763eb39d965b7c54c946baa8e5d90d"
     },
     {
+      "path": "desktop-native/internal/app/composer_expand_test.go",
+      "original_blob": "4cb66de5f9ef22d8b322217f38bc427329ff5859",
+      "candidate_blob": "de176354f2aaab48c1d10d21ad62597288894641"
+    },
+    {
+      "path": "desktop-native/internal/app/composer_sendkey_test.go",
+      "original_blob": "1ac585c69e487774429e90902235f4389416c630",
+      "candidate_blob": "50c46e5de812faad91d1601c432fcc63bc69d8fc"
+    },
+    {
       "path": "desktop-native/internal/app/composer_state.go",
       "original_blob": "e29e8f45feefe759dfcd4c218a0dc67a88dabfce",
-      "candidate_blob": "cb22028c77af2ab8253bd1b2f918f57e8af5e34c"
+      "candidate_blob": "3b6a95fc6554aac344df859c7275721ad5a31026"
     },
     {
       "path": "desktop-native/internal/app/d1_herdr_notify.go",
@@ -278,6 +313,11 @@
       "candidate_blob": "42801814c5157e30851efadba97316a6ebfe37ed"
     },
     {
+      "path": "desktop-native/internal/app/e2e_thread_loading_test.go",
+      "original_blob": "b5fc690e3f4dc2e32e96cf71af364089d0cfd1fe",
+      "candidate_blob": "9bbb60be01e9bd898debb66e21643c3025d76144"
+    },
+    {
       "path": "desktop-native/internal/app/e2e_w2_test.go",
       "original_blob": "c34c08e10f00e548848bc25a91350a2b615fc09e",
       "candidate_blob": "188b227e41dc9acb38931af9593736011d71bb8d"
@@ -295,7 +335,7 @@
     {
       "path": "desktop-native/internal/app/events.go",
       "original_blob": "370be4faa1f20cfc1e4201f3a9c735b0c2e609b9",
-      "candidate_blob": "9a0bb8c71de0dda3f686d317df89b26abe4c4d74"
+      "candidate_blob": "4d41a32d51c82fef40cf4f6a4c62107a4766a06e"
     },
     {
       "path": "desktop-native/internal/app/fa3_units_test.go",
@@ -465,7 +505,7 @@
     {
       "path": "desktop-native/internal/app/mainpane.go",
       "original_blob": "ae10ccac35de4be0a4f252255b4531662fbee659",
-      "candidate_blob": "3da62ce00b583cd0f360633cd80199126294461b"
+      "candidate_blob": "205661722df1db361764af7ac1a12cac8e3152f4"
     },
     {
       "path": "desktop-native/internal/app/mascot.go",
@@ -591,6 +631,11 @@
       "path": "desktop-native/internal/app/retro_corners_test.go",
       "original_blob": "6b8dc143f68438ae773164e725086b63acf34efe",
       "candidate_blob": "f4ee3ccdbe5a197d05ed7d87a1fc0d6488d340f2"
+    },
+    {
+      "path": "desktop-native/internal/app/send_hold.go",
+      "original_blob": "6af02d4aecf4d76685bbd3a0dd0f3c65e19fcbd2",
+      "candidate_blob": "2f752d93423575789ae88e479f3636e1d9831516"
     },
     {
       "path": "desktop-native/internal/app/settings_about.go",
@@ -738,6 +783,11 @@
       "candidate_blob": "2e9ebed6d18f6e0aecf3e0173dbd4836b578cbdf"
     },
     {
+      "path": "desktop-native/internal/app/ux34_side_chat.go",
+      "original_blob": "93f2671740f30baaca5f0488832256f1005f69cd",
+      "candidate_blob": "e6dbdff9d4206f23056cd49fabf150bf77a419c5"
+    },
+    {
       "path": "desktop-native/internal/app/view.go",
       "original_blob": "9bb368327ad6f5e3aa201a287618f92e9f5d258b",
       "candidate_blob": "94aeeca6626f70bb626c5b912db7a28a1a19086f"
@@ -810,42 +860,42 @@
     {
       "path": "desktop-native/internal/i18n/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "33d4daf6f0cc813063fa9916f0faaf6c3d88d170"
+      "candidate_blob": "d4fe1645faea536c62235b947ddebc1c6bf031c0"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ja.json",
       "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
-      "candidate_blob": "681590ed2f1abdd3a4b65f5929c363feae9855fd"
+      "candidate_blob": "50abdc5faefc406f533b316f331e3ba43e4d85b2"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "e394b9442c31337390d46e93ca8a3178ae43c801"
+      "candidate_blob": "5a64a2275f2cd3f2943400b67b4a250fc3cf9025"
     },
     {
       "path": "desktop-native/internal/i18n/locales/ru.json",
       "original_blob": "150f254853f42c98018162d1139115c203e35801",
-      "candidate_blob": "51d6de0c6d93c81e3ccbb7fe7b35a87cb27afe3c"
+      "candidate_blob": "d50bae646f17d86d4a1e6068fbf266e1426ae4aa"
     },
     {
       "path": "desktop-native/internal/i18n/locales/tr.json",
       "original_blob": "66859f34ea3f1b777d05c711094b4927d9dd36cc",
-      "candidate_blob": "667c9cb050a7a42b8be30f046ddbe1aded9b4872"
+      "candidate_blob": "847128048f8e955f6190b521dc962e8feb8a4490"
     },
     {
       "path": "desktop-native/internal/i18n/locales/vi.json",
       "original_blob": "5fd250b6d271bc14e31309a9c366a2141c1cd539",
-      "candidate_blob": "8886c5f106df74423c54364748d43c799b659adb"
+      "candidate_blob": "23c04e00a757e212108b7e7782bb5ff1bb4a426d"
     },
     {
       "path": "desktop-native/internal/i18n/locales/zh-TW.json",
       "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
-      "candidate_blob": "4551de41922014f6053931434256f5028d36d2eb"
+      "candidate_blob": "df9536c3f4cae3b7fe94eab4afdb6c476c3fd638"
     },
     {
       "path": "desktop-native/internal/i18n/locales/zh.json",
       "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
-      "candidate_blob": "a9091929b48f62818212300014b03cd0d1d1d2c8"
+      "candidate_blob": "baf4d295cc24e9431a03447723e40f11b95bfe11"
     },
     {
       "path": "desktop-native/internal/nupdate/feed.go",
@@ -1700,42 +1750,42 @@
     {
       "path": "shared/locales/en.json",
       "original_blob": "6cd7e8b6d56c9eccf742657225e331c873f64f7c",
-      "candidate_blob": "33d4daf6f0cc813063fa9916f0faaf6c3d88d170"
+      "candidate_blob": "d4fe1645faea536c62235b947ddebc1c6bf031c0"
     },
     {
       "path": "shared/locales/ja.json",
       "original_blob": "183e2f373f1e76c1c7623e4cdef9438fa2d4f948",
-      "candidate_blob": "681590ed2f1abdd3a4b65f5929c363feae9855fd"
+      "candidate_blob": "50abdc5faefc406f533b316f331e3ba43e4d85b2"
     },
     {
       "path": "shared/locales/ko.json",
       "original_blob": "e7b513d8a9fb817a9e57a06267296947aa951993",
-      "candidate_blob": "e394b9442c31337390d46e93ca8a3178ae43c801"
+      "candidate_blob": "5a64a2275f2cd3f2943400b67b4a250fc3cf9025"
     },
     {
       "path": "shared/locales/ru.json",
       "original_blob": "150f254853f42c98018162d1139115c203e35801",
-      "candidate_blob": "51d6de0c6d93c81e3ccbb7fe7b35a87cb27afe3c"
+      "candidate_blob": "d50bae646f17d86d4a1e6068fbf266e1426ae4aa"
     },
     {
       "path": "shared/locales/tr.json",
       "original_blob": "66859f34ea3f1b777d05c711094b4927d9dd36cc",
-      "candidate_blob": "667c9cb050a7a42b8be30f046ddbe1aded9b4872"
+      "candidate_blob": "847128048f8e955f6190b521dc962e8feb8a4490"
     },
     {
       "path": "shared/locales/vi.json",
       "original_blob": "5fd250b6d271bc14e31309a9c366a2141c1cd539",
-      "candidate_blob": "8886c5f106df74423c54364748d43c799b659adb"
+      "candidate_blob": "23c04e00a757e212108b7e7782bb5ff1bb4a426d"
     },
     {
       "path": "shared/locales/zh-TW.json",
       "original_blob": "a405f12b4d2b3abc8061a63d84e08f8924643711",
-      "candidate_blob": "4551de41922014f6053931434256f5028d36d2eb"
+      "candidate_blob": "df9536c3f4cae3b7fe94eab4afdb6c476c3fd638"
     },
     {
       "path": "shared/locales/zh.json",
       "original_blob": "704d759ec10678e50e7b8b2631fc2dbb44771d4d",
-      "candidate_blob": "a9091929b48f62818212300014b03cd0d1d1d2c8"
+      "candidate_blob": "baf4d295cc24e9431a03447723e40f11b95bfe11"
     },
     {
       "path": "shared/themes/base46/themes.json",

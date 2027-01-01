@@ -168,7 +168,7 @@
         "partialCoverage": "Conversation dates cover opened threads only; older unread threads are not yet indexed."
     },
     "app": {
-        "name": "Alma",
+        "name": "Tori",
         "description": "An elegant desktop for AI provider orchestration",
         "updateBadge": {
             "label": "Update Available",
@@ -246,7 +246,7 @@
             "show": "Details ▸",
             "hide": "Hide details ▾"
         },
-        "notConnectedYet": "Not connected to the Alma server yet",
+        "notConnectedYet": "Not connected to the Tori server yet",
         "startedInBackground": "Started in the background",
         "noWorkspaceToOpen": "This chat has no workspace to open",
         "workspaceNotHere": "This workspace isn't on this computer",
@@ -259,9 +259,9 @@
         "windowTitleNeedsInput": "Needs input",
         "settled": "Marked as Done",
         "unsettled": "Moved back to {{status}}",
-        "serverDidNotStart": "The Alma server didn't start",
-        "serverStarting": "Starting the Alma server…",
-        "serverNotAnswering": "The Alma server isn't answering",
+        "serverDidNotStart": "The Tori server didn't start",
+        "serverStarting": "Starting the Tori server…",
+        "serverNotAnswering": "The Tori server isn't answering",
         "continueTurn": "Continue",
         "retryTurn": "Retry",
         "checkApiKey": "Check API key",
@@ -335,8 +335,8 @@
         "enterToContinue": "Press Enter to continue, or type a message",
         "loadSlow": "Still loading this conversation…",
         "loadFailed": "Couldn't load this conversation",
-        "loadTimedOut": "Alma's server didn't answer in time.",
-        "loadNoServer": "Alma's server isn't answering. It may be restarting.",
+        "loadTimedOut": "Tori's server didn't answer in time.",
+        "loadNoServer": "Tori's server isn't answering. It may be restarting.",
         "loadRetry": "Retry",
         "longMessage": "This message is long; showing the first {{shown}} of {{total}}.",
         "openFullText": "Open full text",
@@ -3863,7 +3863,7 @@
             "enableModels": "Enable models in Settings"
         },
         "heroTitle": "Where shall we begin?",
-        "heroSubtitle": "An idea, a half-thought, a paste — Alma takes it from there.",
+        "heroSubtitle": "An idea, a half-thought, a paste — Tori takes it from there.",
         "inputPlaceholder": "Type something. Anything.",
         "send": "Send",
         "suggestionsLoading": "Reading the room…",

@@ -585,7 +585,7 @@ func indexOf(ms []api.Message, id string) int {
 // send submits text in the current thread (creating one from home).
 func (a *App) send(text string) {
 	if a.client == nil || a.socket == nil {
-		a.showToast("Not connected to the Alma server yet")
+		a.showToast(i18n.T("chat.notConnectedYet", "Not connected to the Tori server yet"))
 		return
 	}
 	if a.msgResendEdit(text) {

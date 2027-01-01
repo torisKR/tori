@@ -157,7 +157,7 @@
         "partialCoverage": "Даты бесед покрывают только открытые беседы; более старые непрочитанные пока не проиндексированы."
     },
     "app": {
-        "name": "Alma",
+        "name": "Tori",
         "description": "Элегантный рабочий стол для управления ИИ-провайдерами",
         "updateBadge": {
             "label": "Доступно обновление",
@@ -235,7 +235,7 @@
             "show": "Подробности ▸",
             "hide": "Скрыть подробности ▾"
         },
-        "notConnectedYet": "Пока нет связи с сервером Alma",
+        "notConnectedYet": "Пока нет связи с сервером Tori",
         "startedInBackground": "Запущено в фоне",
         "noWorkspaceToOpen": "У этой беседы нет рабочей папки",
         "workspaceNotHere": "Этой рабочей папки нет на этом компьютере",
@@ -248,9 +248,9 @@
         "windowTitleNeedsInput": "Нужен ввод",
         "settled": "Отмечено выполненным",
         "unsettled": "Возвращено в «{{status}}»",
-        "serverDidNotStart": "Сервер Alma не запустился",
-        "serverStarting": "Запуск сервера Alma…",
-        "serverNotAnswering": "Сервер Alma не отвечает",
+        "serverDidNotStart": "Сервер Tori не запустился",
+        "serverStarting": "Запуск сервера Tori…",
+        "serverNotAnswering": "Сервер Tori не отвечает",
         "continueTurn": "Продолжить",
         "retryTurn": "Повторить",
         "checkApiKey": "Проверить API-ключ",
@@ -324,8 +324,8 @@
         "enterToContinue": "Нажмите Enter, чтобы продолжить, или введите сообщение",
         "loadSlow": "Беседа всё ещё загружается…",
         "loadFailed": "Не удалось загрузить беседу",
-        "loadTimedOut": "Сервер Alma не ответил вовремя.",
-        "loadNoServer": "Сервер Alma не отвечает. Возможно, он перезапускается.",
+        "loadTimedOut": "Сервер Tori не ответил вовремя.",
+        "loadNoServer": "Сервер Tori не отвечает. Возможно, он перезапускается.",
         "loadRetry": "Повторить",
         "longMessage": "Сообщение длинное; показаны первые {{shown}} из {{total}}.",
         "openFullText": "Открыть полностью",
@@ -3869,7 +3869,7 @@
             "enableModels": "Включить модели в настройках"
         },
         "heroTitle": "С чего начнём?",
-        "heroSubtitle": "Идея, недосказанная мысль, вставленный текст — дальше Alma разберётся сама.",
+        "heroSubtitle": "Идея, недосказанная мысль, вставленный текст — дальше Tori разберётся сама.",
         "inputPlaceholder": "Напишите что угодно.",
         "send": "Отправить",
         "suggestionsLoading": "Читаем обстановку…",

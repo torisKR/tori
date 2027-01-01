@@ -45,7 +45,7 @@ func TestE2EThreadLoading(t *testing.T) {
 		}
 		shot(t, tt, "tl-2-failed-"+name)
 	}
-	if !tt.HasText("Alma's server didn't answer in time.") {
+	if !tt.HasText("Tori's server didn't answer in time.") {
 		t.Fatalf("no reason: %v", tt.Texts())
 	}
 	a.client.Base = stall

@@ -157,7 +157,7 @@
         "partialCoverage": "会話日時は開いたスレッドのみを対象とします。未読の古いスレッドは未索引です。"
     },
     "app": {
-        "name": "Alma",
+        "name": "Tori",
         "description": "AIプロバイダー管理デスクトップアプリ",
         "updateBadge": {
             "label": "Update Available",
@@ -235,7 +235,7 @@
             "show": "詳細 ▸",
             "hide": "詳細を隠す ▾"
         },
-        "notConnectedYet": "Alma サーバーにまだ接続していません",
+        "notConnectedYet": "Tori サーバーにまだ接続していません",
         "startedInBackground": "バックグラウンドで開始しました",
         "noWorkspaceToOpen": "このチャットには開けるワークスペースがありません",
         "workspaceNotHere": "このワークスペースはこのコンピューターにありません",
@@ -248,9 +248,9 @@
         "windowTitleNeedsInput": "入力待ち",
         "settled": "完了にしました",
         "unsettled": "{{status}} に戻しました",
-        "serverDidNotStart": "Alma サーバーを起動できませんでした",
-        "serverStarting": "Alma サーバーを起動中…",
-        "serverNotAnswering": "Alma サーバーが応答しません",
+        "serverDidNotStart": "Tori サーバーを起動できませんでした",
+        "serverStarting": "Tori サーバーを起動中…",
+        "serverNotAnswering": "Tori サーバーが応答しません",
         "continueTurn": "続ける",
         "retryTurn": "再試行",
         "checkApiKey": "API キーを確認",
@@ -324,8 +324,8 @@
         "enterToContinue": "Enter で続ける、またはメッセージを入力",
         "loadSlow": "会話を読み込んでいます…",
         "loadFailed": "この会話を読み込めませんでした",
-        "loadTimedOut": "Alma のサーバーが時間内に応答しませんでした。",
-        "loadNoServer": "Alma のサーバーが応答していません。再起動中の可能性があります。",
+        "loadTimedOut": "Tori のサーバーが時間内に応答しませんでした。",
+        "loadNoServer": "Tori のサーバーが応答していません。再起動中の可能性があります。",
         "loadRetry": "再試行",
         "longMessage": "長いメッセージのため、{{total}} のうち最初の {{shown}} を表示しています。",
         "openFullText": "全文を開く",
@@ -3837,7 +3837,7 @@
             "enableModels": "設定でモデルを有効にする"
         },
         "heroTitle": "今日は何から始めますか？",
-        "heroSubtitle": "思いつき、書きかけ、貼り付け — あとはAlmaにお任せください。",
+        "heroSubtitle": "思いつき、書きかけ、貼り付け — あとはToriにお任せください。",
         "inputPlaceholder": "何か入力してみてください…",
         "send": "送信",
         "suggestionsLoading": "最近のアクティビティを読み込み中…",
