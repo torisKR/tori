@@ -1,17 +1,83 @@
 # Tori desktop distribution · GitHub Releases → Homebrew / WinGet
 
-**Design only; publication is blocked.** This is the proposed continuous
-delivery path for the actual Tori desktop application, not another CLI or a
-working installer. There is no public Tori release or verified installation
-command at the time of this design. See the
+**Automatic source qualification is implemented; native publication remains
+blocked.** This is the continuous delivery path for the actual Tori desktop
+application, not another CLI or a working installer. No verified installable
+Tori binary release or installation command has been established. See the
 [source-preview boundary](../TORI_SOURCE_PREVIEW.md),
 [native preview gates](TORI-PREVIEW-PREFLIGHT.md), and
 [offline distribution draft tool](TORI-DISTRIBUTION-DRAFT.md).
-No automatic publishing workflow is enabled by this document.
+The implemented automatic stage checks source evidence only; it creates no
+installer, update manifest, tag, release or attestation.
 
 **현재 단계 / Current stage:** 검증된 설치 파일이 있을 때만 매니페스트 초안을
 생성합니다. GitHub Releases, Homebrew, WinGet의 실제 배포 및 설치는 각각 검증과
 승인이 필요합니다. 공개 설치가 가능한 상태처럼 광고하지 않습니다.
+
+## Implemented: exact main CI → source qualification, not publication
+
+The repository workflow
+[`.github/workflows/tori-main-release-coordination.yml`](../.github/workflows/tori-main-release-coordination.yml)
+runs a test-only job on ordinary pull requests targeting main. That job
+checks out the exact PR head, uses only `contents: read`, and runs synthetic
+receipt tests without an API token, signing credentials, artifact/cache transfer
+or live qualification. The separate qualification job is activated by
+`workflow_run` when the **Source verification** workflow completes, once this
+workflow exists on the default branch. It accepts only a successful main push from this repository, not a pull request
+or fork. It checks out the trusted default-branch workflow revision using the
+pinned checkout action, not an arbitrary upstream run payload or artifact.
+The source run SHA, actual checked-out SHA and workflow SHA must agree.
+
+With only `contents: read` and `actions: read`, the stage independently reads
+GitHub's current main ref, the named workflow identity, the exact source run
+and attempt-specific jobs. It requires the exact three existing source jobs,
+every previously required step and every named step in the checked-out source
+workflow to be completed successfully. A changed main ref, changed attempt,
+missing, skipped, mismatched or failed step fails closed; main and the run
+attempt are checked again immediately before reporting qualification. No
+upstream artifacts, cache, mutable branch input, signing credentials or
+publication permissions are used. It runs lightweight synthetic receipt
+tests, not another heavyweight native compile. The PR check does not prove
+live activation; the automatic qualification must be observed on an eligible
+main push after merge.
+
+The resulting Actions job summary and structured status state
+`source-ci-qualified-publication-blocked`, `release_ready: false` and
+`deployment_artifacts_created: 0`. A failed qualification is `blocked`.
+This is the automatic first link after an eligible main merge, not a release
+job succeeded message. It does not automatically assign a stable version or
+create installers. The separate
+[manual native release preflight](../.github/workflows/tori-native-release-preflight.yml)
+still requires an existing exact stable tag/version and retains its
+intentional native-release HOLD. The automatic coordination stage reuses its
+source CI receipt checks but never invokes or bypasses its stable-tag intent
+or final native-release denial.
+
+Future native CD will need a separately reviewed target-native candidate
+build and protected promotion implementation. A release-eligible merge must
+have an explicit, unique, monotonically increasing **committed** application
+version with matching native/package metadata; a GitHub run number or a
+filename alone is not a release version. Recheck the actual main commit,
+release/tag existence and exact final byte receipts at promotion time, even
+if an earlier source qualification passed. Never overwrite a published
+version or old installer. A successful previous run is not a promotion
+credential. The future updater must use only independently reviewed Tori
+identities and versioned signed release metadata, with verified architecture,
+signature and digest, no inherited Alma updater feed or insecure fallback.
+Homebrew and WinGet must consume the same final verified bytes; npm is not
+a desktop app installation path. No package-manager publication or app update
+is enabled by this source stage.
+
+Do not assume a release created with the ordinary workflow token causes a
+separate downstream release event workflow to run. Future separately
+authorized promotion needs verified same-release evidence in the reviewed
+pipeline or explicit authorized dispatch, not a broad token workaround.
+
+Official GitHub references:
+- [workflow_run event and its security boundary](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)
+- [REST workflow run receipts](https://docs.github.com/en/rest/actions/workflow-runs)
+- [attempt-specific workflow jobs](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run-attempt)
+- [workflow token event behavior](https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-when-your-workflow-runs/triggering-a-workflow#triggering-a-workflow-from-a-workflow)
 
 ## Why distribution is not enabled yet
 
@@ -89,9 +155,9 @@ advance to candidate installer, native test, signing or publication gates.
 | **5 — Draft then publish one release** | Stop for explicit owner approval of the exact version, source, target matrix and final byte digests. Only a separately reviewed publication workflow may create the tag and draft release, attach the verified assets, digest/inventory records, release notes, and attestations. Independently re-check every draft asset before publishing. No manager manifests should expose the draft as an installable release. |
 | **6 — Promote package managers** | After publication, verify the immutable release and downloaded asset bytes (including expected repository, commit, tag and digest), then obtain any required approval before creating/updating the tap and WinGet submission. Verify package-manager acceptance plus actual download, install and update at the public exact version. A missing or rejected manager submission is pending, not complete. |
 
-Release workflow design: initially use an explicit manual dispatch on protected
-source, not a push-triggered publish, and never publish on pull-request events
-or CI success alone. Default token privileges to read-only; separate the
+Future publication workflow design: initially use an explicit manual dispatch
+on protected source, separate from automatic source qualification. Never
+publish on pull-request events or CI success alone. Default token privileges to read-only; separate the
 native build, signing, provenance and publication jobs. Only the reviewed
 provenance job needs `id-token: write` / `attestations: write` plus source
 read; only the approved publication job needs release write access. Protect
