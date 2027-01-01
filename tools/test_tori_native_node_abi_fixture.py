@@ -1,10 +1,13 @@
 """Offline tests of host admission, exact source pins and fixed tool argv."""
 import json
 import os
+import stat
+from types import SimpleNamespace
 import subprocess
 from pathlib import Path
 import tempfile
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 import tori_native_node_abi_fixture as fixture
@@ -47,6 +50,28 @@ class ContextTests(unittest.TestCase):
         with patch.dict(os.environ,{},clear=True),patch.object(fixture,"download",side_effect=AssertionError("no network")),patch.object(fixture,"run",side_effect=AssertionError("no tool")),patch("builtins.print") as p:
             self.assertEqual(fixture.main(["--target","windows-x64"]),2)
             self.assertFalse(json.loads(p.call_args.args[0])["release_ready"])
+
+    def test_phase_bound_error_diagnostic_does_not_leak_path_or_url(self):
+        def fail(target,state):
+            state["phase"]="fetch-signed-node-exe"
+            raise urllib.error.HTTPError("https://private.invalid",403,"private error body",{},None)
+        with patch.object(fixture,"run_fixture",side_effect=fail),patch("builtins.print") as out:
+            self.assertEqual(fixture.main(["--target","windows-x64"]),2)
+            d=json.loads(out.call_args.args[0])
+            self.assertEqual(d["phase"],"fetch-signed-node-exe")
+            self.assertEqual(d["error_type"],"HTTPError")
+            self.assertEqual(d["http_status"],403)
+            self.assertNotIn("private",json.dumps(d))
+            self.assertFalse(d["release_ready"])
+
+    def test_phase_diagnostic_nested_os_numeric_reason_only(self):
+        exc=urllib.error.URLError(PermissionError(13,"private path"))
+        d=fixture.blocked_diagnostic("windows-x64","extract-exact-headers",exc)
+        self.assertEqual(d["error_type"],"URLError")
+        self.assertEqual(d["cause_type"],"PermissionError")
+        self.assertEqual(d["errno"],13)
+        self.assertNotIn("private",json.dumps(d))
+        self.assertFalse(d["release_ready"])
 
     def test_isolated_child_env_does_not_inherit_credentials_or_node_options(self):
         with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,{"GH_TOKEN":"never-pass","NODE_OPTIONS":"--require evil","ANTHROPIC_API_KEY":"never-pass"}):
@@ -114,6 +139,82 @@ class SourceTests(unittest.TestCase):
                 with self.assertRaises(fixture.Blocked):
                     fixture.load_reviewed_link_verifier()
 
+    def test_shared_windows_reader_exact_source_before_eval(self):
+        helper=fixture.load_reviewed_link_verifier()
+        raw=helper.HOSTED_WINDOWS_READER_PATH.read_bytes()
+        self.assertEqual(len(raw),helper.HOSTED_WINDOWS_READER_SIZE)
+        self.assertEqual(fixture.sha(raw),helper.HOSTED_WINDOWS_READER_SHA256)
+        reader=helper.load_reviewed_hosted_windows_reader()
+        self.assertTrue(callable(reader.read_file))
+        self.assertTrue(callable(reader.read_node_link_member))
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp).resolve()/"helper.py"
+            path.write_bytes(b"raise AssertionError('must not evaluate')".ljust(len(raw),b" "))
+            self.assertEqual(path.stat().st_size,len(raw))
+            with patch.object(helper,"HOSTED_WINDOWS_READER_PATH",path),patch("builtins.compile",side_effect=AssertionError("tampered helper evaluated")):
+                with self.assertRaises(helper.Blocked):helper.load_reviewed_hosted_windows_reader()
+            path.write_bytes(raw)
+            with patch.object(helper,"HOSTED_WINDOWS_READER_PATH",path):
+                os.link(path,path.with_name("alias.py"))
+                with patch("builtins.compile",side_effect=AssertionError("linked helper evaluated")):
+                    with self.assertRaises(helper.Blocked):helper.load_reviewed_hosted_windows_reader()
+
+    def test_win32_linker_reads_immutable_exact_bytes_and_never_falls_back(self):
+        helper=fixture.load_reviewed_link_verifier()
+        class Refused(ValueError):pass
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp).resolve()/"manifest"
+            raw=b"owned inert bytes";path.write_bytes(raw)
+            calls=[]
+            def read_file(p,n):
+                calls.append((p,n));return raw
+            def reject(*args):raise AssertionError("unexpected pinned Node member read")
+            fake=SimpleNamespace(Refused=Refused,read_file=read_file,read_node_link_member=reject)
+            with patch.object(helper.sys,"platform","win32"),patch.object(helper,"load_reviewed_hosted_windows_reader",return_value=fake):
+                with helper.exact_file(path,fixture.sha(raw),128) as observed:
+                    self.assertIs(observed,raw)
+                self.assertEqual(calls,[(path,len(raw))])
+                with self.assertRaises(helper.Blocked):
+                    with helper.exact_file(path,"0"*64,128):pass
+                fake.read_file=lambda *args:(_ for _ in ()).throw(Refused("refused"))
+                with self.assertRaises(helper.Blocked):
+                    with helper.exact_file(path,fixture.sha(raw),128):pass
+
+    def test_windows_signed_node_pin_routes_only_to_exact_large_member_reader(self):
+        helper=fixture.load_reviewed_link_verifier()
+        class Refused(ValueError):pass
+        with tempfile.TemporaryDirectory() as temp:
+            for name,pin in (("node.exe",fixture.WINDOWS_EXE),("node.lib",fixture.WINDOWS_LIB)):
+                path=Path(temp).resolve()/name;path.write_bytes(b"small inert fixture")
+                calls=[]
+                def read_node(p,n,d):
+                    calls.append((p,n,d));raise Refused("synthetic exact member blocked")
+                def no_generic(*args):raise AssertionError("generic input reader used for signed Node")
+                fake=SimpleNamespace(Refused=Refused,read_file=no_generic,read_node_link_member=read_node)
+                with patch.object(helper.sys,"platform","win32"),patch.object(helper,"load_reviewed_hosted_windows_reader",return_value=fake):
+                    # The small file is inert; never allocate/download a Node
+                    # binary for these tests. Emulate its exact metadata size.
+                    with patch.object(Path,"lstat",return_value=SimpleNamespace(st_mode=stat.S_IFREG|0o666,st_nlink=1,st_size=pin[0],st_file_attributes=0)):
+                        with self.assertRaises(helper.Blocked):
+                            with helper.exact_file(path,pin[1],256*1024**2):pass
+                    self.assertEqual(calls,[(path,pin[0],pin[1])])
+                    # A pinned digest with the actual wrong size must fail
+                    # before either shared reader is called.
+                    with self.assertRaises(helper.Blocked):
+                        with helper.exact_file(path,pin[1],256*1024**2):pass
+                    self.assertEqual(len(calls),1)
+
+    def test_exact_reader_real_inert_exe_leaf_never_executes(self):
+        helper=fixture.load_reviewed_link_verifier()
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp).resolve()/"node.exe"
+            raw=b"inert owned fixture, not a program";path.write_bytes(raw)
+            with helper.exact_file(path,fixture.sha(raw),128) as observed:
+                self.assertEqual(observed[:],raw)
+            os.link(path,path.with_name("alias.exe"))
+            with self.assertRaises(helper.Blocked):
+                with helper.exact_file(path,fixture.sha(raw),128):pass
+
     def test_header_boundaries_and_exact_manifest(self):
         self.assertEqual(fixture.relative_header("node-v24.24.0/include/node/node_version.h"),"node_version.h")
         for bad in ("../private.h","x/../private.h","unknown.png","/outside.h","x//a.h"):
@@ -161,6 +262,7 @@ class ToolPlanTests(unittest.TestCase):
         self.assertIn("github.event.pull_request.head.repo.full_name == github.repository",text)
         self.assertIn("github.event.pull_request.base.ref == 'main'",text)
         self.assertEqual(text.count("      - 'tools/native-node-abi-fixture/**'"),2)
+        self.assertEqual(text.count("      - 'scripts/tori_hosted_windows_file.py'"),2)
         self.assertIn("github.ref == 'refs/heads/main'",text)
         self.assertIn("runner: macos-15",text);self.assertIn("runner: windows-2022",text)
         self.assertIn("permissions:\n  contents: read",text)

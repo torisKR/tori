@@ -50,40 +50,34 @@ REVIEWED_HELPER_SHA256="ced287dfb91f9463e56f3bbae96d14f91db5f8726c752505057cc65e
 HELPER_MODULE_NAME="_tori_exact_reviewed_vec_source_v1"
 
 
-def load_reviewed_helper(path: Path):
-    before=path.lstat()
-    if (not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or path.is_symlink()
-            or getattr(before,"st_file_attributes",0)&getattr(stat,"FILE_ATTRIBUTE_REPARSE_POINT",0)
-            or before.st_size!=REVIEWED_HELPER_SIZE):
-        raise Refused("exact reviewed source helper unavailable")
-    def identity(s):
-        return (s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
-    fd=os.open(path,os.O_RDONLY|getattr(os,"O_BINARY",0)|getattr(os,"O_NOFOLLOW",0)|getattr(os,"O_NONBLOCK",0))
-    with os.fdopen(fd,"rb") as f:
-        if identity(os.fstat(f.fileno()))!=identity(before):
-            raise Refused("source helper changed on open")
-        raw=f.read(REVIEWED_HELPER_SIZE+1)
-        if identity(os.fstat(f.fileno()))!=identity(before):
-            raise Refused("source helper changed during read")
-    if (identity(path.lstat())!=identity(before) or len(raw)!=REVIEWED_HELPER_SIZE
-            or hashlib.sha256(raw).hexdigest()!=REVIEWED_HELPER_SHA256 or b"\0" in raw):
-        raise Refused("source helper exact SHA mismatch before evaluation")
+WINDOWS_HELPER_SIZE=9727
+WINDOWS_HELPER_SHA256="09c5a5b031ebf6e6e091277ef408c0cbd5b495b995e208766d55b2694488affe"
+WINDOWS_HELPER_MODULE_NAME="_tori_exact_hosted_windows_file_v1"
+
+
+def load_bound_module(path:Path,size:int,digest:str,module_name:str,reader):
+    if not path.is_absolute() or path.resolve(strict=True)!=path:
+        raise Refused("noncanonical exact helper path")
+    raw=reader(path,size)
+    if (len(raw)!=size or hashlib.sha256(raw).hexdigest()!=digest or b"\0" in raw):
+        raise Refused("exact helper SHA mismatch before evaluation")
     raw.decode("utf-8",errors="strict")
-    if HELPER_MODULE_NAME in sys.modules:
+    if module_name in sys.modules:
         raise Refused("unexpected preloaded source helper")
-    # dataclasses resolves the defining module while evaluating the reviewed
-    # bytes. Never import by name or evaluate a second path after verification.
-    module=ModuleType(HELPER_MODULE_NAME)
+    # Evaluate only the exact verified same bytes. No ambient import/cache.
+    module=ModuleType(module_name)
     module.__file__=str(path)
-    sys.modules[HELPER_MODULE_NAME]=module
+    sys.modules[module_name]=module
     try:
         exec(compile(raw,str(path),"exec",dont_inherit=True),module.__dict__)
     finally:
-        sys.modules.pop(HELPER_MODULE_NAME,None)
+        sys.modules.pop(module_name,None)
     return module
 
 
-reviewed=load_reviewed_helper(Path(__file__).resolve().with_name("tori_stage_sqlite_vec_source.py"))
+def load_reviewed_helper(path:Path):
+    return load_bound_module(path,REVIEWED_HELPER_SIZE,REVIEWED_HELPER_SHA256,
+                             HELPER_MODULE_NAME,read_bounded_file)
 
 
 @dataclass(frozen=True)
@@ -181,7 +175,7 @@ def stable_stat(a: os.stat_result, b: os.stat_result) -> bool:
     return (a.st_dev,a.st_ino,a.st_mode,a.st_nlink,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(b.st_dev,b.st_ino,b.st_mode,b.st_nlink,b.st_size,b.st_mtime_ns,b.st_ctime_ns)
 
 
-def read_bounded_file(path: Path, size: int) -> bytes:
+def read_plain_bounded_file(path: Path, size: int) -> bytes:
     before = real_regular(path,size=size)
     flags=os.O_RDONLY|getattr(os,"O_BINARY",0)|getattr(os,"O_NOFOLLOW",0)|getattr(os,"O_NONBLOCK",0)
     fd=os.open(path,flags)
@@ -194,6 +188,31 @@ def read_bounded_file(path: Path, size: int) -> bytes:
     if len(raw)!=size or not stable_stat(before,real_regular(path,size=size)):
         raise Refused("local input bytes/identity changed")
     return raw
+
+
+# Bootstrap only this exact small non-executable helper with the existing
+# strict portable text reader; it never classifies generated .exe/.dll
+# filenames. Actual Windows fixture data and binary reads use the separately
+# reviewed native handle identity. A bootstrap mismatch is refusal, not a
+# fallback to unrestricted reads.
+windows_file=load_bound_module(Path(__file__).resolve().with_name("tori_hosted_windows_file.py"),
+                               WINDOWS_HELPER_SIZE,WINDOWS_HELPER_SHA256,
+                               WINDOWS_HELPER_MODULE_NAME,read_plain_bounded_file)
+
+
+def read_bounded_file(path:Path,size:int)->bytes:
+    leaf=path.name if re.fullmatch(r"[A-Za-z0-9._-]{1,100}",path.name) else "fixture leaf"
+    try:
+        if sys.platform=="win32":
+            return windows_file.read_file(path,size)
+        return read_plain_bounded_file(path,size)
+    except (Refused,windows_file.Refused) as e:
+        raise Refused(f"{leaf}: {e}") from e
+    except OSError as e:
+        raise Refused(f"{leaf}: fixture file observation failed ({e.errno})") from e
+
+
+reviewed=load_reviewed_helper(Path(__file__).resolve().with_name("tori_stage_sqlite_vec_source.py"))
 
 
 def read_exact_local(path: Path, size: int, digest: str, blob: str | None = None) -> bytes:

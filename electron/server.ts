@@ -81,15 +81,12 @@ import { ORIGIN_REFUSED, checkRequest, originGuard } from './origin-guard';
 import { forwardToUpdateNativeHost, hasUpdateNativeHost, isLoopbackAddress, registerUpdateNativeHost } from './update-native-host';
 import { captureViaNativeHost, registerCaptureNativeHost } from './window-capture-native-host';
 import { resolveUvPath, resolvePythonPath, hasSystemPython, ensurePython, ensureVenv, hasVenvDeps } from './tts-python';
-import mammoth from 'mammoth';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { createOpenaiCompatible as createCopilotSDK, type OpenaiCompatibleProvider as CopilotSDKProvider } from './copilot-sdk';
-import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { generateImageAsynchronously } from './async-image-generation';
-import { createAzure } from '@ai-sdk/azure';
 import type { createACPProvider } from '@mcpc-tech/acp-ai-provider';
 import { loadAcpSdk } from './acp-sdk';
 import { acpOwnTools } from './acp-turn-tools';
@@ -13963,6 +13960,10 @@ Write it in the same language as the user's message (or the agent's reply if the
         }
     ): Promise<LanguageModel> {
         let model: any;
+        // These two lazy SDK branches previously crossed no asynchronous
+        // boundary before the shared model wrappers. Keep the request's
+        // provider identity and tool choice tied to that original call.
+        let lazyModelContext: { providerId: string; providerType: 'azure' | 'openrouter'; withTools: boolean | undefined } | undefined;
         // A per-model key (alma-releases#894) stands in for the provider's own.
         provider = providerForModel(provider, modelId);
 
@@ -14042,13 +14043,18 @@ Write it in the same language as the user's message (or the agent's reply if the
                 break;
             }
             case 'openrouter': {
-                const openrouter = createOpenRouter({
+                const parallelToolCalls = options?.parallelToolCalls;
+                // Snapshot the existing scalar configuration before loading the SDK.
+                const openRouterConfig = {
                     apiKey: provider.apiKey,
                     baseURL: provider.baseURL || undefined,
                     fetch: openaiNetworkFetch,
-                });
+                };
+                lazyModelContext = { providerId: provider.id, providerType: 'openrouter', withTools: options?.withTools };
+                const { createOpenRouter } = await import('@openrouter/ai-sdk-provider');
+                const openrouter = createOpenRouter(openRouterConfig);
                 model = openrouter(modelId, {
-                    parallelToolCalls: options?.parallelToolCalls,
+                    parallelToolCalls,
                 });
                 break;
             }
@@ -14189,16 +14195,21 @@ Write it in the same language as the user's message (or the agent's reply if the
                 if (!provider.baseURL) {
                     throw new Error('Base URL (Azure resource endpoint) is required for Azure provider');
                 }
-                const azure = createAzure({
+                const isResponseAPI = provider.isResponseAPI;
+                // Snapshot the existing scalar configuration before loading the SDK.
+                const azureConfig = {
                     resourceName: provider.baseURL.replace(/^https?:\/\//, '').replace(/\.openai\.azure\.com.*$/, ''),
                     apiKey: provider.apiKey,
                     // Responses API uses the /openai/v1 data plane and should NOT send api-version.
-                    apiVersion: provider.isResponseAPI ? undefined : provider.apiVersion || '2024-08-01-preview',
+                    apiVersion: isResponseAPI ? undefined : provider.apiVersion || '2024-08-01-preview',
                     // Use deployment-based URLs: {baseURL}/openai/deployments/{modelId}{path}?api-version={apiVersion}
-                    useDeploymentBasedUrls: !provider.isResponseAPI,
+                    useDeploymentBasedUrls: !isResponseAPI,
                     fetch: withResponsesMessageType(azureTestFetch(openaiNetworkFetch)),
-                });
-                model = provider.isResponseAPI ? azure.responses(modelId) : azure.chat(modelId);
+                };
+                lazyModelContext = { providerId: provider.id, providerType: 'azure', withTools: options?.withTools };
+                const { createAzure } = await import('@ai-sdk/azure');
+                const azure = createAzure(azureConfig);
+                model = isResponseAPI ? azure.responses(modelId) : azure.chat(modelId);
                 break;
             }
             case 'zai-coding-plan': {
@@ -14495,11 +14506,11 @@ Write it in the same language as the user's message (or the agent's reply if the
         // If tools are being used but model doesn't support function calling natively,
         // wrap it with tool call middleware to enable tool support
         let usedHermes = false;
-        if (options?.withTools) {
+        if (lazyModelContext ? lazyModelContext.withTools : options?.withTools) {
             // Honor the per-model capabilityOverrides (the user's explicit
             // "this model can call tools") instead of only the auto-detected
             // catalog value, which is empty when models.dev is unreachable.
-            const resolvedCapabilities = await resolveModelCapabilities(provider.id, modelId);
+            const resolvedCapabilities = await resolveModelCapabilities(lazyModelContext?.providerId ?? provider.id, modelId);
             const hasFunctionCalling = resolvedCapabilities.functionCalling === true;
             if (!hasFunctionCalling) {
                 console.log(`[Server] Model ${modelId} doesn't support function calling natively, wrapping with tool middleware`);
@@ -14522,7 +14533,7 @@ Write it in the same language as the user's message (or the agent's reply if the
         // tools and let the markup through as text (Discord: WuSix). When hermes is
         // active, leave JSON <tool_call> blocks to hermes itself so its contract stays
         // intact while DSML and Qwen3-Coder XML are still recovered.
-        if (provider.type !== 'acp') {
+        if ((lazyModelContext?.providerType ?? provider.type) !== 'acp') {
             // A reasoning summary a gateway wraps in <think>/<thinking> in the
             // text becomes reasoning, under the DSML layer so that never
             // reads it as markup (think-tags.ts, Discord: xiaoyumuxi).
@@ -14539,7 +14550,7 @@ Write it in the same language as the user's message (or the agent's reply if the
         // See hostedProviderTools.ts. Must accept v4: every model is v4 here.
         // ACP is left out: the agent runs its own tool loop and reports every
         // call through acp-ai-provider's dynamic tool already.
-        if (provider.type !== 'acp') {
+        if ((lazyModelContext?.providerType ?? provider.type) !== 'acp') {
             model = withHostedProviderTools(model, this.getHostedProviderToolMiddleware());
         }
 
@@ -14741,8 +14752,12 @@ Write it in the same language as the user's message (or the agent's reply if the
                 if (isDocx(filePart.mediaType) && dataStr?.startsWith('data:')) {
                     const decoded = decodeDataUrl(dataStr);
                     if (decoded) {
+                        const input = { buffer: decoded.data };
+                        // Loading the optional parser is not a parse failure: a missing
+                        // runtime dependency must surface instead of hiding the problem.
+                        const { default: mammoth } = await import('mammoth');
                         try {
-                            const result = await mammoth.extractRawText({ buffer: decoded.data });
+                            const result = await mammoth.extractRawText(input);
                             const prefix = filename ? `[File: ${filename}]\n` : '';
                             newContent.push({ type: 'text', text: prefix + result.value } as TextPart);
                             continue;

@@ -15,6 +15,7 @@ import re
 import stat
 import struct
 import sys
+import types
 
 NODE_VERSION = "24.24.0"
 NODE_MODULE_ABI = 137
@@ -32,6 +33,10 @@ REVIEWED_EXPORT_COUNT=9656
 REVIEWED_EXPORT_INVENTORY_SHA256="ee318d0b7a9b795a3357dcce5442116eb3cd807a4e6f7d098cf2914b178f28bc"
 REVIEWED_NODE_LIB_SIZE=2988566
 REVIEWED_COFF_MEMBER_COUNT=9661
+HOSTED_WINDOWS_READER_PATH=Path(__file__).resolve().parent.parent/"scripts"/"tori_hosted_windows_file.py"
+HOSTED_WINDOWS_READER_SIZE=9727
+HOSTED_WINDOWS_READER_SHA256="09c5a5b031ebf6e6e091277ef408c0cbd5b495b995e208766d55b2694488affe"
+HOSTED_WINDOWS_READER_MODULE="_tori_reviewed_link_windows_file_v1"
 
 
 class Blocked(ValueError):
@@ -47,12 +52,68 @@ def snapshot(s):
     return (s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
 
 
+def load_reviewed_hosted_windows_reader():
+    # Bootstrap only this exact small non-executable .py source. Bind the
+    # actual immutable bytes before evaluation and never use a named import,
+    # sys.path or cached bytecode. Actual Windows binary reads below use its
+    # no-write/delete-share Win32 handle and FileIdInfo 128-bit identity.
+    path=HOSTED_WINDOWS_READER_PATH
+    before=path.lstat()
+    need(path.is_absolute() and path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and
+         before.st_nlink==1 and before.st_size==HOSTED_WINDOWS_READER_SIZE and
+         not getattr(before,"st_file_attributes",0)&getattr(stat,"FILE_ATTRIBUTE_REPARSE_POINT",0x400),
+         "unreviewed or linked shared Windows reader source")
+    flags=os.O_RDONLY|getattr(os,"O_NOFOLLOW",0)|getattr(os,"O_BINARY",0)|getattr(os,"O_NONBLOCK",0)
+    with os.fdopen(os.open(path,flags),"rb") as stream:
+        need(snapshot(before)==snapshot(os.fstat(stream.fileno())),"shared Windows reader source changed before open")
+        raw=stream.read(HOSTED_WINDOWS_READER_SIZE+1)
+        need(len(raw)==HOSTED_WINDOWS_READER_SIZE and
+             snapshot(before)==snapshot(os.fstat(stream.fileno()))==snapshot(path.lstat()) and
+             hashlib.sha256(raw).hexdigest()==HOSTED_WINDOWS_READER_SHA256 and b"\0" not in raw,
+             "shared Windows reader source changed before evaluation")
+    raw.decode("utf-8",errors="strict")
+    name=HOSTED_WINDOWS_READER_MODULE
+    need(name not in sys.modules,"unexpected preloaded shared Windows reader")
+    module=types.ModuleType(name);module.__file__=str(path)
+    sys.modules[name]=module
+    try:
+        exec(compile(raw,str(path),"exec",dont_inherit=True),module.__dict__)
+    finally:
+        sys.modules.pop(name,None)
+    need(callable(getattr(module,"read_file",None)) and callable(getattr(module,"read_node_link_member",None)),
+         "reviewed shared Windows reader entrypoint absent")
+    return module
+
+
 @contextmanager
 def exact_file(path, expected, maximum):
     before=path.lstat()
     need(path.is_absolute() and path.resolve(strict=True)==path and stat.S_ISREG(before.st_mode) and before.st_nlink==1 and
          not getattr(before,"st_file_attributes",0)&getattr(stat,"FILE_ATTRIBUTE_REPARSE_POINT",0x400) and 0<before.st_size<=maximum,
          "unreviewed, linked or oversized link input")
+    if sys.platform=="win32":
+        # No comparison of Windows CRT path-vs-descriptor mode bits (which
+        # CPython 3.11.9 synthesizes from .exe suffixes), nor reliance on
+        # a truncated ReFS inode. The exact shared reader checks both held
+        # native file identities, including full FileIdInfo, and refuses
+        # write/delete sharing while reading. Parse the same immutable
+        # bytes verified here; no second file/mmap read or fallback.
+        reader=load_reviewed_hosted_windows_reader()
+        signed_sizes={SIGNED_MEMBERS["win-x64/node.exe"]:REVIEWED_NODE_EXE_SIZE,
+                      SIGNED_MEMBERS["win-x64/node.lib"]:REVIEWED_NODE_LIB_SIZE}
+        want_size=signed_sizes.get(expected)
+        try:
+            if want_size is not None:
+                need(before.st_size==want_size,"signed Node link member size differs")
+                raw=reader.read_node_link_member(path,want_size,expected)
+            else:
+                raw=reader.read_file(path,before.st_size)
+        except reader.Refused as exc:
+            raise Blocked("shared Windows linker input rejected: "+str(exc)) from exc
+        need(type(raw) is bytes and len(raw)==before.st_size and hashlib.sha256(raw).hexdigest()==expected,
+             "shared Windows linker input digest or size differs")
+        yield raw
+        return
     flags=os.O_RDONLY|getattr(os,"O_NOFOLLOW",0)|getattr(os,"O_BINARY",0)|getattr(os,"O_NONBLOCK",0)
     with os.fdopen(os.open(path,flags),"rb") as f:
         need(snapshot(before)==snapshot(os.fstat(f.fileno())), "link input changed before open")

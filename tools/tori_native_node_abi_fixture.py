@@ -18,6 +18,7 @@ import sys
 import tarfile
 import tempfile
 import types
+import urllib.error
 import urllib.request
 
 # These exact official release checksums were independently verified against
@@ -38,7 +39,7 @@ SOURCE_HASHES = {
 }
 FIXTURES = Path(__file__).resolve().with_name("native-node-abi-fixture")
 LINK_VERIFIER_PATH = Path(__file__).resolve().with_name("tori_windows_node_link_input.py")
-LINK_VERIFIER_SHA256 = "f36ec650def5decd5f0f8c28ea51426784e70dc27c03c03fa5f3738da04c6c88"
+LINK_VERIFIER_SHA256 = "629622a829b438b22f7abb41a21ae3ec6c704aad9355b5a0681eca5cd5d02d20"
 TARGETS = ("macos-arm64", "windows-x64")
 
 
@@ -362,51 +363,82 @@ def compile_fixture(target, kind, src, headers, out, root, env, records, tools, 
     return addon,{"sha256":file_row(addon)["sha256"],"size":addon.stat().st_size,"registration_symbols":list(symbols)}
 
 
-def run_fixture(target):
+def verify_windows_inputs(link_input, manifest, node, node_lib):
+    try:
+        return link_input.verify(manifest,node,node_lib)
+    except link_input.Blocked as exc:
+        # Exact reviewed helper emits only bounded static refusal messages.
+        raise Blocked("reviewed Windows Node link input refused: "+str(exc)) from exc
+
+
+def run_fixture(target, state):
+    state["phase"]="verify-host-context"
     commit=trusted_context(target)
     need((platform.system(),platform.machine().lower()) in
          ({("Darwin","arm64")} if target=="macos-arm64" else {("Windows","amd64"),("Windows","x86_64")}),
          "actual native runner machine mismatch")
     # Reject helper provenance drift before allocating scratch or acquiring
     # any inputs on Windows. The Mac branch does not evaluate this helper.
+    state["phase"]="review-link-verifier" if target=="windows-x64" else "prepare-runner-temp"
     link_input=load_reviewed_link_verifier() if target=="windows-x64" else None
+    state["phase"]="prepare-runner-temp"
     parent=Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
     records=[]
     with tempfile.TemporaryDirectory(prefix="tori-node-abi-fixture-",dir=parent) as tmp:
         root=Path(tmp); inputs=root/"inputs";inputs.mkdir();out=root/"out";out.mkdir();sources=root/"source";sources.mkdir()
         env=isolated_env(root,target)
         runtime_env=dict(env)  # no compiler PATH/INCLUDE/LIB in Node smoke
+        state["phase"]="verify-owned-fixture-sources"
         for name,digest in SOURCE_HASHES.items():
             raw=(FIXTURES/name).read_bytes();need(sha(raw)==digest,"reviewed owned fixture source changed")
             (sources/name).write_bytes(raw)
+        state["phase"]="fetch-signed-manifest"
         manifest=download(inputs,"SHASUMS256.txt",MANIFEST)
+        state["phase"]="verify-signed-manifest"
         manifest_identity(manifest.read_bytes())
-        headers=root/"headers";headers_proof=extract_headers(download(inputs,"node-v24.24.0-headers.tar.xz",HEADERS),headers)
+        state["phase"]="fetch-signed-headers"
+        headers_archive=download(inputs,"node-v24.24.0-headers.tar.xz",HEADERS)
+        state["phase"]="extract-exact-headers"
+        headers=root/"headers";headers_proof=extract_headers(headers_archive,headers)
         sdk=None;node_lib=None
         if target=="windows-x64":
-            node=download(inputs,"win-x64/node.exe",WINDOWS_EXE);node_lib=download(inputs,"win-x64/node.lib",WINDOWS_LIB)
-            linked_inputs=link_input.verify(manifest,node,node_lib)
+            state["phase"]="fetch-signed-node-exe"
+            node=download(inputs,"win-x64/node.exe",WINDOWS_EXE)
+            state["phase"]="fetch-signed-node-lib"
+            node_lib=download(inputs,"win-x64/node.lib",WINDOWS_LIB)
+            state["phase"]="verify-windows-node-link-inputs"
+            linked_inputs=verify_windows_inputs(link_input,manifest,node,node_lib)
             need(linked_inputs.get("all_short_import_targets_equal_pe_exports") is True and linked_inputs.get("release_ready") is False,
                  "exact Windows Node link input review unavailable")
             linked_inputs["reviewed_verifier_source_sha256"]=LINK_VERIFIER_SHA256
+            state["phase"]="observe-windows-toolchain"
             tools,toolchain=windows_tools(env)
         else:
-            node=extract_mac(download(inputs,"node-v24.24.0-darwin-arm64.tar.gz",MAC_ARCHIVE),inputs)
+            state["phase"]="fetch-signed-macos-runtime"
+            archive=download(inputs,"node-v24.24.0-darwin-arm64.tar.gz",MAC_ARCHIVE)
+            state["phase"]="extract-exact-macos-runtime"
+            node=extract_mac(archive,inputs)
             linked_inputs={"node_sha256":MAC_NODE[1],"license_sha256":MAC_LICENSE[1],"release_ready":False}
+            state["phase"]="observe-macos-toolchain"
             tools,sdk,toolchain=mac_tools(env,root,records)
         addons={};paths=[]
         for kind in ("napi","v8"):
+            state["phase"]="compile-link-inspect-"+kind
             path,evidence=compile_fixture(target,kind,sources/(kind+".cc"),headers,out,root,env,records,tools,sdk,node_lib)
             addons[kind]=evidence;paths.append(path)
         # Exact owned synthetic fixture + exact official Node runtime only.
+        state["phase"]="verify-before-synthetic-load"
         exact(node,WINDOWS_EXE if target=="windows-x64" else MAC_NODE)
         need(sha((sources/"smoke.cjs").read_bytes())==SOURCE_HASHES["smoke.cjs"],"smoke source changed")
+        state["phase"]="load-owned-synthetic-addons"
         smoke=json.loads(run("load-owned-synthetic-addons",[node,sources/"smoke.cjs",target,*paths],runtime_env,root,records))
         need(smoke=={"target":target,"nodeVersion":"v24.24.0","moduleABI":137,"napiVersion":10,
                      "syntheticNapiRoundTrip":42,"syntheticV8RoundTrip":42,"actualAppRuntimeVerified":False,"releaseReady":False},
              "unexpected synthetic runtime ABI proof")
+        state["phase"]="verify-after-synthetic-load"
         for kind,path in zip(("napi","v8"),paths):
             need(file_row(path)["sha256"]==addons[kind]["sha256"],"synthetic output changed during load")
+        state["phase"]="close-disposable-scratch"
         return {"schema_version":1,"status":"verified-native-owned-fixtures-only","target":target,"source_commit":commit,
                 "runner_image_os":os.environ.get("ImageOS","unreported"),"runner_image_version":os.environ.get("ImageVersion","unreported"),
                 "node_inputs":linked_inputs,"headers":headers_proof,"fixture_sources":SOURCE_HASHES,
@@ -415,15 +447,32 @@ def run_fixture(target):
                 "actual_app_runtime_verified":False,"installer_verified":False,"release_ready":False}
 
 
+def blocked_diagnostic(target,phase,exc):
+    # Only fixed phase labels/types and numeric OS/network diagnostics.
+    # Never print arbitrary paths, URLs, response bodies or exception repr.
+    result={"status":"blocked","target":target,"release_ready":False,
+            "phase":phase,"error_type":type(exc).__name__,
+            "reason":str(exc) if isinstance(exc,Blocked) else "unavailable or invalid native fixture input"}
+    if isinstance(exc,urllib.error.HTTPError) and type(exc.code) is int:
+        result["http_status"]=exc.code
+    cause=exc.reason if isinstance(exc,urllib.error.URLError) and isinstance(exc.reason,BaseException) else exc
+    if cause is not exc:
+        result["cause_type"]=type(cause).__name__
+    for key in ("errno","winerror"):
+        value=getattr(cause,key,None)
+        if type(value) is int:result[key]=value
+    return result
+
+
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--target",choices=TARGETS,required=True);args=p.parse_args(argv)
+    state={"phase":"verify-host-context"}
     try:
-        print(json.dumps(run_fixture(args.target),sort_keys=True))
+        print(json.dumps(run_fixture(args.target,state),sort_keys=True))
         return 0
     except (Blocked,OSError,ValueError,struct.error,subprocess.SubprocessError) as exc:
-        print(json.dumps({"status":"blocked","target":args.target,"release_ready":False,
-                          "reason":str(exc) if isinstance(exc,Blocked) else "unavailable or invalid native fixture input"}))
+        print(json.dumps(blocked_diagnostic(args.target,state["phase"],exc),sort_keys=True))
         return 2
 
 

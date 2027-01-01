@@ -109,3 +109,39 @@ python3 -B -m unittest -v test_tori_native_vec_fixture
 ```
 
 The real hosted fixture is not claimed successful by these unit tests.
+
+### Windows file identity observation
+
+The first exact hosted run (PR #55, run 53168795513, commit
+`8f52c656a6fe99733e20d49261baae329678012f`) passed on macOS ARM64,
+but Windows refused during local file observation (`local input changed on
+open`). Both runners passed the original pure fixture tests. The old reader
+compared all POSIX-style path/CRT-descriptor stat fields, which do not constitute
+a portable Windows handle identity; the log did not identify the exact leaf.
+The correction does not waive or mask the failed check.
+
+The fixed Windows reader is bound by exact source SHA before evaluation. It
+opens only a canonical runner-owned file via `CreateFileW` with
+`FILE_FLAG_OPEN_REPARSE_POINT`, `OPEN_EXISTING`, `GENERIC_READ` and
+`FILE_SHARE_READ` (no write/delete share). The actual disk handle must be regular,
+non-reparse, single-linked and identified by nonzero full 64-bit volume serial / 128-bit file ID via
+`GetFileInformationByHandleEx(FileIdInfo)`. The legacy `GetFileInformationByHandle`
+64-bit file index is not guaranteed unique on ReFS and is never used as a
+fallback; its attributes, link count, size and timestamps remain checked.
+Bounded `ReadFile` bytes and handle metadata must be unchanged. A second
+no-follow path handle must identify the same file while the first remains open;
+canonical path and ancestor checks are repeated. All content pins and exact
+binary checks still apply, and POSIX observation is unchanged. The small
+non-executable bootstrap itself is still read using the original strict reader
+with exact source hash before evaluation; refusal has no fallback.
+
+The inert executable-suffix tests do not execute any program. Actual hosted
+Windows success requires another exact run; the correction is not an installer,
+Node/addon, interop or runtime proof.
+
+The generic reader remains bounded to 64 MiB. An independent, explicitly
+called Node link-member method admits only the exact previously reviewed
+Node 24.24.0 Windows `node.exe` and `node.lib` name/size/SHA256 tuples under
+a 128 MiB cap. No generic caller-selected larger read is available; Node's
+signed manifest must still be verified independently. This fixture does not
+call that method. No actual Node link member was read by these tests.

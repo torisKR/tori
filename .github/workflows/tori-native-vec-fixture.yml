@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/tori-native-vec-fixture.yml'
       - 'scripts/tori_native_vec_fixture.py'
+      - 'scripts/tori_hosted_windows_file.py'
       - 'scripts/test_tori_native_vec_fixture.py'
       - 'scripts/native-vec-fixture/**'
       - 'scripts/tori_stage_sqlite_vec_source.py'
@@ -21,6 +22,7 @@ on:
     paths:
       - '.github/workflows/tori-native-vec-fixture.yml'
       - 'scripts/tori_native_vec_fixture.py'
+      - 'scripts/tori_hosted_windows_file.py'
       - 'scripts/test_tori_native_vec_fixture.py'
       - 'scripts/native-vec-fixture/**'
       - 'scripts/tori_stage_sqlite_vec_source.py'

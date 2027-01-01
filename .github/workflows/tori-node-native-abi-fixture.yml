@@ -11,6 +11,8 @@ on:
       - 'tools/tori_native_node_abi_fixture.py'
       - 'tools/test_tori_native_node_abi_fixture.py'
       - 'tools/tori_windows_node_link_input.py'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'scripts/test_tori_hosted_windows_file.py'
       - 'tools/test_tori_windows_node_link_input.py'
       - 'tools/tori_native_addon_source_pins.json'
   push:
@@ -21,6 +23,8 @@ on:
       - 'tools/tori_native_node_abi_fixture.py'
       - 'tools/test_tori_native_node_abi_fixture.py'
       - 'tools/tori_windows_node_link_input.py'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'scripts/test_tori_hosted_windows_file.py'
       - 'tools/test_tori_windows_node_link_input.py'
       - 'tools/tori_native_addon_source_pins.json'
   workflow_dispatch:

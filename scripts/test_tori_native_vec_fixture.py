@@ -72,6 +72,168 @@ class NativeFixtureTests(unittest.TestCase):
         with patch.dict(sys.modules,{m.HELPER_MODULE_NAME:module}),self.assertRaises(m.Refused):
             m.load_reviewed_helper(good)
 
+    def test_shared_windows_helper_exact_pin_before_eval(self):
+        original=(self.repo/"scripts/tori_hosted_windows_file.py").read_bytes()
+        self.assertEqual(len(original),m.WINDOWS_HELPER_SIZE)
+        self.assertEqual(hashlib.sha256(original).hexdigest(),m.WINDOWS_HELPER_SHA256)
+        marker=self.root/"marker";p=self.root/"tampered.py"
+        code=("from pathlib import Path\nPath("+repr(str(marker))+").write_text('unexpected')\n").encode()
+        p.write_bytes(code+b" "*(len(original)-len(code)))
+        with self.assertRaises(m.Refused):
+            m.load_bound_module(p,m.WINDOWS_HELPER_SIZE,m.WINDOWS_HELPER_SHA256,
+                                m.WINDOWS_HELPER_MODULE_NAME,m.read_plain_bounded_file)
+        self.assertFalse(marker.exists())
+        self.assertNotIn(m.WINDOWS_HELPER_MODULE_NAME,sys.modules)
+
+    def test_windows_native_read_only_open_flags_and_disk_type(self):
+        import ctypes
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        api=m.windows_file.WindowsFileAPI.__new__(m.windows_file.WindowsFileAPI)
+        api.c=SimpleNamespace(c_void_p=ctypes.c_void_p,get_last_error=lambda:5)
+        api.open_w=Mock(return_value=123);api.type=Mock(return_value=1);api.close=Mock(return_value=True)
+        p=self.root/"inert.exe"
+        with api.open_read(p) as handle: self.assertEqual(handle,123)
+        api.open_w.assert_called_once_with(str(p),0x80000000,1,None,3,0x08200000,None)
+        api.type.assert_called_once_with(123);api.close.assert_called_once_with(123)
+        api.type.return_value=3 # FILE_TYPE_PIPE
+        with self.assertRaises(m.windows_file.Refused):
+            with api.open_read(p): self.fail("nondisk handle entered")
+        self.assertEqual(api.close.call_count,2)
+        api.open_w.return_value=ctypes.c_void_p(-1).value
+        with self.assertRaises(m.windows_file.Refused):
+            with api.open_read(p): self.fail("invalid handle entered")
+        self.assertEqual(api.close.call_count,2)
+
+    def test_windows_file_handle_identity_not_crt_filename_mode(self):
+        # Fixed read-only native API fixture: a filename-derived executable
+        # st_mode and CRT descriptor st_mode are deliberately not compared.
+        # This is not proof of the actual Windows runner's Win32 calls.
+        from contextlib import contextmanager
+        p=self.root/"inert.exe"; raw=b"fixture bytes"; p.write_bytes(raw)
+        api=m.windows_file
+        ident=api.FileIdentity(0x20,4,8,1,len(raw),11,12)
+        class FakeAPI:
+            def __init__(self): self.active=[]; self.calls=[]
+            @contextmanager
+            def open_read(self,path):
+                handle=len(self.calls)+1; self.calls.append(("open",path)); self.active.append(handle)
+                try: yield handle
+                finally: self.active.remove(handle)
+            def identity(self,handle):
+                if handle not in self.active: raise RuntimeError("closed handle")
+                return ident
+            def read(self,handle,count):
+                self.calls.append(("read",count)); return raw
+        fake=FakeAPI()
+        with patch.object(m.os,"fstat",side_effect=AssertionError("CRT fstat must not classify Windows filename mode")):
+            self.assertEqual(api.read_file(p,len(raw),api=fake),raw)
+        self.assertEqual([c[0] for c in fake.calls],["open","read","open"])
+        self.assertEqual(fake.active,[])
+        with patch.object(m.sys,"platform","win32"),patch.object(m.windows_file,"read_file",return_value=raw) as read,patch.object(m.os,"fstat",side_effect=AssertionError("CRT fstat forbidden")):
+            self.assertEqual(m.read_bounded_file(p,len(raw)),raw);read.assert_called_once_with(p,len(raw))
+        # Reproduce old stat/fstat comparison's refusal with a synthetic
+        # filename-vs-descriptor mode difference (not an actual Win trace).
+        from types import SimpleNamespace
+        info=p.lstat(); fields={n:getattr(info,n) for n in ("st_dev","st_ino","st_mode","st_nlink","st_size","st_mtime_ns","st_ctime_ns")}
+        fields["st_mode"] ^= 0o111
+        with patch.object(m.os,"fstat",return_value=SimpleNamespace(**fields)),self.assertRaisesRegex(m.Refused,"changed on open"):
+            m.read_plain_bounded_file(p,len(raw))
+
+    def test_windows_file_rejects_changed_handle_or_path_and_unsafe_types(self):
+        from contextlib import contextmanager
+        p=self.root/"inert.exe"; raw=b"abc"; p.write_bytes(raw)
+        api=m.windows_file; ident=api.FileIdentity(0x20,4,8,1,len(raw),11,12)
+        class FakeAPI:
+            def __init__(self,ids): self.ids=iter(ids); self.active=[]; self.reads=0
+            @contextmanager
+            def open_read(self,path):
+                h=len(self.active)+1; self.active.append(h)
+                try: yield h
+                finally: self.active.remove(h)
+            def identity(self,handle): return next(self.ids)
+            def read(self,handle,count): self.reads+=1; return raw
+        for field,value in (("attributes",0x400),("attributes",0x10),("attributes",0x40),
+                            ("links",2),("size",99),("file_index",0),("volume_serial",0)):
+            f=FakeAPI([ident._replace(**{field:value})])
+            with self.subTest(field=field,value=value),self.assertRaises(api.Refused):
+                api.read_file(p,len(raw),api=f)
+            self.assertEqual(f.reads,0);self.assertEqual(f.active,[])
+        for ids in ([ident,ident._replace(write_time=13)],
+                    [ident,ident,ident._replace(file_index=9)],
+                    [ident,ident,ident,ident._replace(links=2)]):
+            f=FakeAPI(ids)
+            with self.subTest(ids=ids),self.assertRaises(api.Refused): api.read_file(p,len(raw),api=f)
+            self.assertEqual(f.active,[])
+
+    def test_windows_win32_identity_requires_file_id_info_and_keeps_other_fields(self):
+        import ctypes as c
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        api=m.windows_file.WindowsFileAPI.__new__(m.windows_file.WindowsFileAPI)
+        d=c.c_uint32
+        class Time(c.Structure): _fields_=[("dwLowDateTime",d),("dwHighDateTime",d)]
+        class Legacy(c.Structure):
+            _fields_=[("attributes",d),("creation",Time),("access",Time),("write",Time),
+                      ("volume",d),("size_high",d),("size_low",d),("links",d),("index_high",d),("index_low",d)]
+        class Full(c.Structure): _fields_=[("volume",c.c_uint64),("identifier",c.c_ubyte*16)]
+        api.c=SimpleNamespace(byref=c.byref,sizeof=c.sizeof,get_last_error=lambda:50)
+        api.record=Legacy;api.file_id_record=Full
+        def legacy(handle,ref):
+            r=ref._obj;r.attributes=0x20;r.links=1;r.size_low=3;r.creation.dwLowDateTime=11;r.write.dwLowDateTime=12
+            r.volume=7;r.index_low=8;return True
+        def full(handle,info_class,ref,size):
+            self.assertEqual((handle,info_class,size),(123,18,24))
+            r=ref._obj;r.volume=(1<<48)|4;r.identifier[:]=((1<<112)|8).to_bytes(16,"little");return True
+        api.info=Mock(side_effect=legacy);api.file_id=Mock(side_effect=full)
+        want=m.windows_file.FileIdentity(0x20,(1<<48)|4,(1<<112)|8,1,3,11,12)
+        self.assertEqual(api.identity(123),want)
+        api.info.assert_called_once();api.file_id.assert_called_once()
+        api.file_id.side_effect=None;api.file_id.return_value=False
+        with self.assertRaisesRegex(m.windows_file.Refused,"full file identity"):
+            api.identity(123)
+        self.assertEqual(api.file_id.call_count,2)
+
+    def test_windows_refS_full_file_id_not_legacy_64_bit(self):
+        from contextlib import contextmanager
+        api=m.windows_file; p=self.root/"inert.exe";raw=b"abc";p.write_bytes(raw)
+        full=api.FileIdentity(0x20,(1<<48)|4,(1<<112)|8,1,len(raw),11,12)
+        api.check_identity(full,len(raw))
+        class FakeAPI:
+            @contextmanager
+            def open_read(self,path): yield path
+            def __init__(self): self.ids=iter((full,full,full._replace(file_index=(2<<112)|8)))
+            def identity(self,handle): return next(self.ids)
+            def read(self,handle,count): return raw
+        with self.assertRaisesRegex(api.Refused,"path/handle identity changed"):
+            api.read_file(p,len(raw),api=FakeAPI())
+
+    def test_node_large_read_exception_only_exact_previously_reviewed_members(self):
+        api=m.windows_file
+        want={"node.exe":(91081032,"48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e"),
+              "node.lib":(2988566,"a0a84aa03917b578d286010b7521837e9ff1136ffb2e4a406c14316c33fd06f7")}
+        self.assertEqual(api.NODE_LINK_PINS,want)
+        self.assertEqual((api.DEFAULT_MAX_BYTES,api.NODE_LINK_MAX_BYTES),(64<<20,128<<20))
+        p=self.root/"node.exe";size,digest=want[p.name];p.write_bytes(b"inert")
+        with patch.object(api,"_read_file",return_value=b"inert") as read:
+            for bad in ((self.root/"other.exe",size,digest),(p,size-1,digest),(p,size,"0"*64)):
+                with self.assertRaises(api.Refused): api.read_node_link_member(*bad)
+            read.assert_not_called()
+            with self.assertRaisesRegex(api.Refused,"SHA mismatch"): api.read_node_link_member(p,size,digest)
+            read.assert_called_once_with(p,size,128<<20,None)
+        with patch.object(api,"WindowsFileAPI") as opened,self.assertRaises(api.Refused):
+            api.read_file(p,size)
+        opened.assert_not_called()
+
+    def test_inert_file_suffix_read_actual_host(self):
+        # On hosted Windows this exercises actual CreateFileW/handle metadata
+        # and ReadFile for both text and executable suffixes. Never execute.
+        raw=b"inert fixture, not an executable"
+        for suffix in (".py",".exe",".dll"):
+            p=self.root/("inert"+suffix);p.write_bytes(raw)
+            self.assertEqual(m.read_bounded_file(p,len(raw)),raw)
+        with self.assertRaises(m.Refused): m.read_exact_local(p,len(raw),"0"*64)
+
     def test_exact_source_inventory(self):
         specs = m.reviewed_sources()
         self.assertEqual(len(specs), 10)
@@ -263,6 +425,7 @@ class NativeFixtureTests(unittest.TestCase):
                          "github.event.pull_request.head.repo.full_name == github.repository","workflow_dispatch:",
                          "github.ref == 'refs/heads/main'","github.repository_id == '1518362903'","GIT_CONFIG_KEY_0: core.autocrlf","GIT_CONFIG_VALUE_0: 'false'","GIT_CONFIG_KEY_1: core.eol","GIT_CONFIG_VALUE_1: lf"):
             self.assertIn(expected,workflow)
+        self.assertEqual(workflow.count("scripts/tori_hosted_windows_file.py"),2)
         for prohibited in ("contents: write","pull_request_target:","upload-artifact","secrets.","macos-15-xlarge"):
             self.assertNotIn(prohibited,workflow)
 

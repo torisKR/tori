@@ -134,7 +134,7 @@ jobs:
           cache: false
       - name: Bind exact Go version and real native host, use fresh caches
         run: |
-          $go = (Get-Command go -CommandType Application -ErrorAction Stop).Source
+          $go = (Get-Command go -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
           $nativeJson = (& $go env -json GOVERSION GOOS GOARCH GOHOSTOS GOHOSTARCH GOROOT) -join "`n"
           if ($LASTEXITCODE -ne 0) { throw 'Go identity unavailable' }
           $native = ConvertFrom-Json -InputObject $nativeJson
