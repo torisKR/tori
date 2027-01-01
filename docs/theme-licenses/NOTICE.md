@@ -79,3 +79,54 @@ or incorporate other media or assets. Keep affected theme data out of any
 distribution release until a separate theme provenance and rights review
 establishes the applicable terms, or replace it with original palettes.
 This historical notice records the initial attribution correction. The current migration and remaining HOLD are described above.
+
+## Retained POI special schemes: attribution, not full clearance
+
+The native POI-specific rendering source credits pseudoyu's
+[poi-theme](https://github.com/pseudoyu/poi-theme), and the native table
+still retains three POI special schemes. For those retained paths we now
+also preserve the full upstream [MIT LICENSE](POI-LICENSE) and
+[NOTICE](POI-NOTICE), copied byte-for-byte from the independently pinned
+POI commit [435a8a81f9876b86b21a840d186dc2286f552cc5](https://github.com/pseudoyu/poi-theme/tree/435a8a81f9876b86b21a840d186dc2286f552cc5).
+The corresponding upstream Git blob IDs are:
+
+- LICENSE: `eeba174130137ccfb2a1c43e32c77282f96da4ba`.
+- NOTICE: `2deabf2e50f2e62b9b2bfd967f7fe24190055a87`.
+
+The scope of the source correspondence check at Tori
+`88e39ea170238c9dc92a6e5a049a47ce6aac0cb8` is deliberately limited.
+Comparing keyed RGB values without regard to hexadecimal letter case:
+
+- The official [Machine Alma port table](https://github.com/pseudoyu/poi-theme/blob/435a8a81f9876b86b21a840d186dc2286f552cc5/themes/alma/machine/poi-machine.json)
+  (blob `332c8196e3068c0690eb13a72679082d0af92169`) and
+  [Samaritan Alma port table](https://github.com/pseudoyu/poi-theme/blob/435a8a81f9876b86b21a840d186dc2286f552cc5/themes/alma/samaritan/poi-samaritan.json)
+  (blob `523e8e0695e5cb22dfe730306e6cab475815cbec`) each correspond
+  to 27 of 30 Base30 roles and all 16 Base16 roles of the same named
+  retained native scheme. The three differing Base30 keys in each table
+  are `one_bg`, `red`, and `blue`. This compares data values, not
+  complete file identities.
+- Of the 26 keyed roles in the retained native
+  `poiColors["poi-light"]` map in
+  `desktop-native/internal/app/poi_theme.go`, 23 correspond exactly
+  to keyed roles in the official [POI Light Alma plugin manifest](https://github.com/pseudoyu/poi-theme/blob/435a8a81f9876b86b21a840d186dc2286f552cc5/themes/alma/machine/plugins/poi-light/manifest.json)
+  (blob `1de823bc1fb7653325d332fde6de9d1a2a900b02`).
+  The `card` and `secondaryForeground` values differ and the native
+  `codeBlockBg` key has no corresponding key in that upstream map.
+  This is not a comparison of the separate native POI Light Base30/Base16
+  record or of the POI chrome.
+- The retained native table and POI rendering source in this review
+  are blobs `6b5c245718a11c88a92456ef092d200d119f8700` and
+  `653350dbd246b31aeab12aba8821571ec7f802f0`, respectively.
+
+The pinned official POI license and these comparisons establish an
+attribution link for the matching portions, not proof of the exact
+historical source commit used by Alma or of the rights to all altered
+values or separate chrome. The full upstream NOTICE describes scoped
+third-party exceptions (including the Telegram and KDE ports, icons,
+and fonts); preserving it here does not assert that those materials
+are included in Tori or that their rights are cleared.
+No affiliation or endorsement is implied. The earlier native special
+scheme and default syntax/terminal color **distribution HOLD** remains
+in force. This correction adds notices only; it changes no theme data,
+rendering, or runtime behavior and does not authorize packaging,
+installation, or binary release.
