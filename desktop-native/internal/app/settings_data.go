@@ -3,13 +3,9 @@ package app
 import (
 	"archive/zip"
 	"bytes"
-	"cmp"
 	"encoding/json"
-	"errors"
 	"io"
-	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -31,14 +27,6 @@ func init() { settingsPages["data"] = (*App).settingsData }
 var dataSExportKeys = []string{"settings", "providers", "threads", "promptApps", "prompts", "workspaces", "mcpServers", "customThemes", "memories"}
 
 type dataSState struct {
-	// Cloud Sync
-	cloudLoaded, cloudLoading bool
-	cloudKnown                bool // cloudSyncEnabled !== null
-	cloudEnabled              bool
-	cloudDir                  string
-	cloudPick                 string // the folder picked while sync is off, sent with Enable
-	cloudBusy                 bool
-
 	// Export / import
 	exportOpen bool
 	exportPres presence
@@ -72,32 +60,6 @@ func (a *App) dataSDataState() *dataSState {
 	return st
 }
 
-func (a *App) dataSLoadCloud(st *dataSState) {
-	if a.client == nil {
-		return
-	}
-	st.cloudLoading = true
-	client := a.client
-	go func() {
-		s, err := client.CloudSyncState(a.ctx)
-		a.update(func() {
-			st.cloudLoading, st.cloudLoaded, st.cloudKnown = false, true, true
-			if err != nil {
-				st.cloudEnabled = false
-				return
-			}
-			st.cloudEnabled = s.Enabled
-			if s.Enabled {
-				st.cloudPick = "" // the server's own now
-			}
-			st.cloudDir = ""
-			if s.SyncDir != nil {
-				st.cloudDir = *s.SyncDir
-			}
-		})
-	}()
-}
-
 // dataSAlertBox is the renderer's alert(): a native message box over the
 // Settings window.
 func (a *App) dataSAlertBox(typ mygo.MessageType, msg string) {
@@ -108,71 +70,11 @@ func (a *App) dataSAlertBox(typ mygo.MessageType, msg string) {
 	}()
 }
 
-// dataSCloudAction runs the Cloud Sync buttons' steps in order, then
-// re-reads the state; a failure is alerted.
-func (a *App) dataSCloudAction(st *dataSState, steps ...string) {
-	if a.client == nil {
-		return
-	}
-	st.cloudBusy = true
-	client, dir := a.client, st.cloudPick
-	go func() {
-		var err error
-		for _, s := range steps {
-			if s == "enable" {
-				err = client.CloudSyncEnable(a.ctx, dir)
-			} else {
-				err = client.CloudSync(a.ctx, s)
-			}
-			if err != nil {
-				break
-			}
-		}
-		a.update(func() {
-			st.cloudBusy = false
-			if err != nil {
-				a.dataSAlertBox(mygo.MessageError, d6ErrText(err))
-			}
-			a.dataSLoadCloud(st)
-		})
-	}()
-}
-
-// dataSCloudPicked puts the snapshot in dir: at once when sync is on, else
-// with the next Enable.
-func (a *App) dataSCloudPicked(st *dataSState, dir string) {
-	st.cloudPick = dataSCloudFolder(dir)
-	if st.cloudEnabled {
-		a.dataSCloudAction(st, "enable", "push-snapshot")
-	}
-}
-
-// dataSCloudFolder is dir, or AlmaSync in it when dir has a snapshot.json
-// that isn't Alma's: the first snapshot would replace it.
-func dataSCloudFolder(dir string) string {
-	b, err := os.ReadFile(filepath.Join(dir, "snapshot.json"))
-	if errors.Is(err, fs.ErrNotExist) {
-		return dir
-	}
-	var snap struct {
-		Version   float64        `json:"version"`
-		CreatedAt string         `json:"createdAt"`
-		Settings  map[string]any `json:"settings"`
-	}
-	if err != nil || json.Unmarshal(b, &snap) != nil || snap.Version == 0 || snap.CreatedAt == "" || snap.Settings == nil {
-		return filepath.Join(dir, "AlmaSync")
-	}
-	return dir
-}
-
 func (a *App) settingsData(c *ui.Context, p *theme.Palette) {
 	st := a.dataSDataState()
-	if !st.cloudLoaded && !st.cloudLoading {
-		a.dataSLoadCloud(st)
-	}
 	sgStack(c, func() {
 		a.dataSBackupGroup(c, p, st)
-		a.dataSCloudGroup(c, p, st)
+		a.dataSCloudGroup(c, p)
 		a.dataSShared(c, p)
 		a.dataSBriefs(c, p, st)
 		a.dataSCrystal(c, p, st)
@@ -410,41 +312,18 @@ func (a *App) dataSImport(st *dataSState) {
 				return
 			}
 			a.dataSAlertBox(mygo.MessageInfo, strings.TrimSpace(i18n.T("settings.data.importSuccess", "Data imported successfully")+"\n\n"+dataSImportSummary(res)))
-			st.rvLoaded, st.cloudLoaded = false, false
+			st.rvLoaded = false
 		})
 	}()
 }
 
-// dataSCloudGroup is Cloud Sync: the switch, and the folder the settings
-// go through.
-func (a *App) dataSCloudGroup(c *ui.Context, p *theme.Palette, st *dataSState) {
-	T := i18n.T
-	sGroupNote(c.Key("cloud"), p, T("settings.data.cloudSync", "Cloud sync"), T("settings.data.experimentalFeature", "Experimental"), func() {
-		if sSwitchRow(c.Key("cloud-on"), p, T("settings.data.enableCloudSync", "Sync settings between computers"),
-			T("settings.data.enableCloudSyncDesc", "Through a folder that your cloud drive syncs."), st.cloudEnabled, st.cloudBusy || !st.cloudKnown) {
-			if st.cloudEnabled {
-				a.dataSCloudAction(st, "disable")
-			} else {
-				a.dataSCloudAction(st, "enable", "push-snapshot")
-			}
-		}
-		dir := cmp.Or(st.cloudPick, st.cloudDir)
-		if dir == "" {
-			return
-		}
-		sRow(c.Key("cloud-dir"), p, T("settings.data.cloudFolder", "Folder"), dir, func() {
-			if st.cloudEnabled {
-				if mgBtn(c.Key("sync-now"), p, btnOpt{V: btnOutline, Icon: siDataLoader2If(st.cloudBusy), Spin: st.cloudBusy, Disabled: st.cloudBusy,
-					Label: T("settings.data.syncNow", "Sync now")}).Clicked() {
-					a.dataSCloudAction(st, "push-snapshot")
-				}
-			}
-			if a.rcRemote() { // another computer's folder isn't one of this one's
-				return
-			}
-			if sButton(c.Key("dataS-cloud-dir"), p, btnOutline, T("workspace.worktreesDirChoose", "Choose folder…"), st.cloudBusy || !st.cloudKnown).Clicked() {
-				a.pickFolder(func(dir string) { a.dataSCloudPicked(st, dir) })
-			}
+// The inherited cloud-sync feature remains unavailable in independent Tori.
+// No polling, settings change, folder chooser or snapshot access.
+func (a *App) dataSCloudGroup(c *ui.Context, p *theme.Palette) {
+	sGroup(c.Key("cloud"), p, i18n.T("settings.data.cloudSync", "Cloud sync"), func() {
+		sRowOf(c.Key("cloud-unavailable"), p, sRowSpec{
+			title: i18n.T("settings.data.cloudSyncUnavailable", "Cloud sync is unavailable in this independent Tori build."),
+			desc:  i18n.T("settings.data.cloudSyncUnavailableDescription", "Existing settings and files remain untouched."),
 		})
 	})
 }

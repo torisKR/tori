@@ -2214,6 +2214,8 @@
         "data": {
             "title": "데이터",
             "cloudSync": "클라우드 동기화",
+            "cloudSyncUnavailable": "독립 Tori 빌드에서는 클라우드 동기화를 사용할 수 없습니다.",
+            "cloudSyncUnavailableDescription": "기존 설정과 파일은 변경하지 않습니다.",
             "experimentalFeature": "실험적",
             "enableCloudSync": "컴퓨터 간 설정 동기화",
             "enableCloudSyncDesc": "클라우드 드라이브가 동기화하는 폴더를 사용합니다.",

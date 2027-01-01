@@ -2214,6 +2214,8 @@
         "data": {
             "title": "Data",
             "cloudSync": "Cloud sync",
+            "cloudSyncUnavailable": "Cloud sync is unavailable in this independent Tori build.",
+            "cloudSyncUnavailableDescription": "Existing settings and files remain untouched.",
             "experimentalFeature": "Experimental",
             "enableCloudSync": "Sync settings between computers",
             "enableCloudSyncDesc": "Through a folder that your cloud drive syncs.",

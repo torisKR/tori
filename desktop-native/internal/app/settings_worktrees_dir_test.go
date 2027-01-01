@@ -1,16 +1,16 @@
 package app
 
 import (
-	"encoding/json"
 	"image/png"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/yetone/alma/desktop-native/internal/i18n"
+	"github.com/yetone/alma/desktop-native/internal/theme"
 )
 
 // Settings → Projects → Advanced → Worktree folder: the search finds it and
@@ -97,86 +97,25 @@ func TestSettingsChatsDir(t *testing.T) {
 	}
 }
 
-// Settings → Data → Cloud Sync: a folder picked while sync is off goes with
-// Enable; picked while it is on, it moves the snapshot there at once
-// (Discord: aLezy).
-func TestSettingsCloudSyncFolder(t *testing.T) {
-	var mu sync.Mutex
-	var calls []string
-	enabled, dir := false, "/default/AlmaSync"
-	sh := newSettingsHarnessWith(t, "data", 1200, func(w http.ResponseWriter, r *http.Request) bool {
-		if !strings.HasPrefix(r.URL.Path, "/api/cloud-sync/") {
-			return false
-		}
-		mu.Lock()
-		defer mu.Unlock()
-		switch action := strings.TrimPrefix(r.URL.Path, "/api/cloud-sync/"); action {
-		case "state":
-			_ = json.NewEncoder(w).Encode(map[string]any{"enabled": enabled, "syncDir": dir, "lastSnapshotAt": nil})
-			return true
-		case "enable":
-			var body struct{ SyncDir string }
-			_ = json.NewDecoder(r.Body).Decode(&body)
-			if enabled = true; body.SyncDir != "" {
-				dir = body.SyncDir
-			}
-			calls = append(calls, "enable "+body.SyncDir)
-		default:
-			calls = append(calls, action)
-		}
-		w.Write([]byte(`{"success":true}`))
-		return true
-	})
-	said := func() string {
-		mu.Lock()
-		defer mu.Unlock()
-		return strings.Join(calls, ", ")
+// The modern Data page has a static unavailable row, with no control to
+// invoke a legacy snapshot or open a cloud folder picker.
+func TestSettingsCloudSyncUnavailable(t *testing.T) {
+	prev := i18n.Language()
+	i18n.SetLanguage("en")
+	defer i18n.SetLanguage(prev)
+	a := &App{}
+	p := theme.For(false)
+	tt := ui.NewTester(func(c *ui.Context) {
+		c.SetTheme(p.UI())
+		a.dataSCloudGroup(c, p)
+	}, 900, 360)
+	tt.Advance(100 * time.Millisecond)
+	if !tt.HasText("Cloud sync is unavailable in this independent Tori build.") {
+		t.Fatalf("unavailable notice absent: %q", tt.Texts())
 	}
-	sh.until(t, "the folder it has", func() bool { return sh.tt.HasText("/default/AlmaSync") })
-	first, second := t.TempDir(), t.TempDir()
-	picked := first
-	d1HdsPickHook = func() string { return picked }
-	t.Cleanup(func() { d1HdsPickHook = nil })
-	sh.click(t, "Choose folder…")
-	sh.until(t, "the folder picked", func() bool { return sh.tt.HasText(first) })
-	if got := said(); got != "" {
-		t.Fatalf("picking while sync is off asked for %s", got)
-	}
-	sh.clickSwitch(t, "Sync settings between computers")
-	want := "enable " + first + ", push-snapshot"
-	sh.until(t, "sync on", func() bool { return said() == want && sh.tt.HasText("Sync now") })
-	wtdShot(t, sh.tt, "settings-cloud-folder")
-
-	// On: the snapshot moves at once; someone else's snapshot.json is left be.
-	if err := os.WriteFile(filepath.Join(second, "snapshot.json"), []byte(`{"name":"mine"}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	picked = second
-	sh.click(t, "Choose folder…")
-	moved := filepath.Join(second, "AlmaSync")
-	want += ", enable " + moved + ", push-snapshot"
-	sh.until(t, "the snapshot moved", func() bool { return said() == want && sh.tt.HasText(moved) })
-}
-
-func TestDataSCloudFolder(t *testing.T) {
-	for in, own := range map[string]bool{
-		"": true,
-		`{"version":1,"createdAt":"2026-12-25T00:00:00.000Z","settings":{}}`: true,
-		`{"version":1}`: false,
-		`not json`:      false,
-	} {
-		dir := t.TempDir()
-		if in != "" {
-			if err := os.WriteFile(filepath.Join(dir, "snapshot.json"), []byte(in), 0o644); err != nil {
-				t.Fatal(err)
-			}
-		}
-		want := dir
-		if !own {
-			want = filepath.Join(dir, "AlmaSync")
-		}
-		if got := dataSCloudFolder(dir); got != want {
-			t.Errorf("%q: %s, want %s", in, got, want)
+	for _, label := range []string{"Sync settings between computers", "Choose folder…", "Sync now"} {
+		if tt.HasText(label) {
+			t.Fatalf("legacy cloud control reachable: %q", label)
 		}
 	}
 }

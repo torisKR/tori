@@ -2195,6 +2195,8 @@
         "data": {
             "title": "資料",
             "cloudSync": "雲端同步",
+            "cloudSyncUnavailable": "此獨立版 Tori 不支援雲端同步。",
+            "cloudSyncUnavailableDescription": "現有設定和檔案不會被修改。",
             "experimentalFeature": "實驗性",
             "enableCloudSync": "在多台電腦間同步設定",
             "enableCloudSyncDesc": "透過你的雲端硬碟會同步的資料夾。",

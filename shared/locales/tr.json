@@ -2201,6 +2201,8 @@
     "data": {
       "title": "Veri",
       "cloudSync": "Bulut Eşitleme",
+      "cloudSyncUnavailable": "Bu bağımsız Tori derlemesinde bulut eşitleme kullanılamıyor.",
+      "cloudSyncUnavailableDescription": "Mevcut ayarlar ve dosyalar değişmeden kalır.",
       "experimentalFeature": "Deneysel",
       "enableCloudSync": "Ayarları bilgisayarlar arasında eşitle",
       "enableCloudSyncDesc": "Bulut sürücünüzün eşitlediği bir klasör üzerinden.",
