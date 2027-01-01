@@ -1,0 +1,1583 @@
+{
+  "inventories": {
+    "boot_store_calls": {
+      "count": 115,
+      "paths": 37,
+      "references": [
+        {
+          "line": 5,
+          "path": "server-go/cmd/alma-schema/main.go",
+          "source": "//\talma-schema migrate <db>     create/migrate (internal/schema.Migrate)"
+        },
+        {
+          "line": 34,
+          "path": "server-go/cmd/alma-schema/main.go",
+          "source": "res, err := schema.Migrate(ctx, path)"
+        },
+        {
+          "line": 42,
+          "path": "server-go/cmd/alma-schema/main.go",
+          "source": "db, err := store.Open(path)"
+        },
+        {
+          "line": 379,
+          "path": "server-go/cmd/alma-server/main.go",
+          "source": "if err := schema.CheckPreviewDatabase(context.Background(), filepath.Join(dataDir, store.DBFile)); err != nil {"
+        },
+        {
+          "line": 440,
+          "path": "server-go/internal/bots/orchestrator.go",
+          "source": "// pool (store.Open: 4) and waited forever for one more, and the whole"
+        },
+        {
+          "line": 142,
+          "path": "server-go/internal/cards/store.go",
+          "source": "db, err := store.Open(filepath.Join(cs.root, \"cards.db\"))"
+        },
+        {
+          "line": 61,
+          "path": "server-go/internal/herdr/pastagy.go",
+          "source": "db, err := store.OpenReadOnly(file)"
+        },
+        {
+          "line": 327,
+          "path": "server-go/internal/herdr/pastsessions.go",
+          "source": "db, err := store.OpenReadOnly(file)"
+        },
+        {
+          "line": 351,
+          "path": "server-go/internal/herdrtranscript/agyhistory.go",
+          "source": "sdb, err := store.OpenReadOnly(db)"
+        },
+        {
+          "line": 1125,
+          "path": "server-go/internal/herdrtranscript/agysession.go",
+          "source": "db, err := store.OpenReadOnly(file)"
+        },
+        {
+          "line": 1387,
+          "path": "server-go/internal/herdrtranscript/agysession.go",
+          "source": "db, err := store.OpenReadOnly(file)"
+        },
+        {
+          "line": 1564,
+          "path": "server-go/internal/herdrtranscript/agysession.go",
+          "source": "if db, err := store.OpenReadOnly(file); err == nil {"
+        },
+        {
+          "line": 214,
+          "path": "server-go/internal/herdrtranscript/codexsession.go",
+          "source": "db, err := store.OpenReadOnly(filepath.Join(dir, file))"
+        },
+        {
+          "line": 939,
+          "path": "server-go/internal/herdrtranscript/keepgoing.go",
+          "source": "db, err := store.OpenReadOnly(file)"
+        },
+        {
+          "line": 72,
+          "path": "server-go/internal/herdrtranscript/opencodehistory.go",
+          "source": "db, err := store.OpenReadOnly(path)"
+        },
+        {
+          "line": 342,
+          "path": "server-go/internal/iabstate/profiles.go",
+          "source": "db, err := store.OpenReadOnly(tmp)"
+        },
+        {
+          "line": 160,
+          "path": "server-go/internal/remotehosts/hosts.go",
+          "source": "tx, err := db.BeginTx(r.Context(), nil) // BEGIN IMMEDIATE (store.Open)"
+        },
+        {
+          "line": 105,
+          "path": "server-go/internal/rtkstats/rtkstats.go",
+          "source": "db, err := store.OpenReadOnly(p)"
+        },
+        {
+          "line": 54,
+          "path": "server-go/internal/schema/schema.go",
+          "source": "if err := CheckPreviewDatabase(ctx, path); err != nil {"
+        },
+        {
+          "line": 64,
+          "path": "server-go/internal/schema/schema.go",
+          "source": "if err := store.CreateIncremental(path); err != nil {"
+        },
+        {
+          "line": 68,
+          "path": "server-go/internal/schema/schema.go",
+          "source": "db, err := store.Open(path)"
+        },
+        {
+          "line": 81,
+          "path": "server-go/internal/schema/schema.go",
+          "source": "// (store.CreateIncremental), the rest are the DSN's or below."
+        },
+        {
+          "line": 34,
+          "path": "server-go/internal/schema/tori_preview_schema.go",
+          "source": "// CheckPreviewDatabase is a scoped credential-table gate before creating or"
+        },
+        {
+          "line": 39,
+          "path": "server-go/internal/schema/tori_preview_schema.go",
+          "source": "func CheckPreviewDatabase(ctx context.Context, path string) error {"
+        },
+        {
+          "line": 68,
+          "path": "server-go/internal/schema/tori_preview_schema.go",
+          "source": "db, err := store.OpenReadOnly(path)"
+        },
+        {
+          "line": 43,
+          "path": "server-go/internal/server/analyses_shadow.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 111,
+          "path": "server-go/internal/server/botnewchat.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 254,
+          "path": "server-go/internal/server/bots.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 322,
+          "path": "server-go/internal/server/bots.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 382,
+          "path": "server-go/internal/server/bots.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 477,
+          "path": "server-go/internal/server/bots.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 965,
+          "path": "server-go/internal/server/bots.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 984,
+          "path": "server-go/internal/server/bots.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 999,
+          "path": "server-go/internal/server/bots.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 1093,
+          "path": "server-go/internal/server/bots.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 1157,
+          "path": "server-go/internal/server/bots.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 1196,
+          "path": "server-go/internal/server/bots.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 1261,
+          "path": "server-go/internal/server/bots.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 1396,
+          "path": "server-go/internal/server/bots.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 1429,
+          "path": "server-go/internal/server/bots.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 1440,
+          "path": "server-go/internal/server/bots.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 255,
+          "path": "server-go/internal/server/g159_leadgo.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 192,
+          "path": "server-go/internal/server/g23_pluginhost.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 478,
+          "path": "server-go/internal/server/g28_bgresume.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 87,
+          "path": "server-go/internal/server/g38b_macnotify.go",
+          "source": "Reader:   macnotify.SQLiteReader(store.Open),"
+        },
+        {
+          "line": 39,
+          "path": "server-go/internal/server/g51_keep.go",
+          "source": "keepGenerating(filepath.Join(s.cfg.DataDir, store.DBFile), cutOff, time.Now())"
+        },
+        {
+          "line": 47,
+          "path": "server-go/internal/server/g51_keep.go",
+          "source": "func keepGenerating(path string, ids []string, now time.Time) {"
+        },
+        {
+          "line": 54,
+          "path": "server-go/internal/server/g51_keep.go",
+          "source": "db, err := store.Open(path)"
+        },
+        {
+          "line": 206,
+          "path": "server-go/internal/server/idledrive.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 26,
+          "path": "server-go/internal/server/idleretry.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 61,
+          "path": "server-go/internal/server/modelfallback.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 568,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 916,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 936,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 2551,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 2557,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 2561,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 2572,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 2610,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 2729,
+          "path": "server-go/internal/server/server.go",
+          "source": "db, err := store.Open(filepath.Join(s.cfg.DataDir, store.DBFile))"
+        },
+        {
+          "line": 2786,
+          "path": "server-go/internal/server/server.go",
+          "source": "func (s *Server) migrateSchema(ctx context.Context) error {"
+        },
+        {
+          "line": 2794,
+          "path": "server-go/internal/server/server.go",
+          "source": "if err := schema.CheckPreviewDatabase(ctx, filepath.Join(s.cfg.DataDir, store.DBFile)); err != nil {"
+        },
+        {
+          "line": 2809,
+          "path": "server-go/internal/server/server.go",
+          "source": "res, err := schema.Migrate(ctx, filepath.Join(s.cfg.DataDir, store.DBFile))"
+        },
+        {
+          "line": 2832,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 2931,
+          "path": "server-go/internal/server/server.go",
+          "source": "if err := s.migrateSchema(ctx); err != nil {"
+        },
+        {
+          "line": 3314,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3319,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3324,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB() // Node's startRunners() can beat the ready signal too"
+        },
+        {
+          "line": 3337,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB() // the network settings"
+        },
+        {
+          "line": 3346,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB() // the summary call's usage row"
+        },
+        {
+          "line": 3351,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3376,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3381,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3390,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3395,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3400,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3405,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3414,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3419,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3424,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3429,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3478,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3487,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3492,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3501,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3506,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3523,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3528,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB() // the relay dial reads the network settings"
+        },
+        {
+          "line": 3533,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB() // the relay dial reads the network settings"
+        },
+        {
+          "line": 3538,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3543,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB() // the requests read the network settings"
+        },
+        {
+          "line": 3554,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3563,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3572,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3581,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3598,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3603,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3608,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3613,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 3618,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB() // the requests read the network settings"
+        },
+        {
+          "line": 3633,
+          "path": "server-go/internal/server/server.go",
+          "source": "s.openDB() // the token is in the settings row"
+        },
+        {
+          "line": 3935,
+          "path": "server-go/internal/server/server.go",
+          "source": "h.s.openDB()"
+        },
+        {
+          "line": 237,
+          "path": "server-go/internal/server/turnbody.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 24,
+          "path": "server-go/internal/server/turnend.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 45,
+          "path": "server-go/internal/server/turnprompt_frame.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 55,
+          "path": "server-go/internal/server/turnprompt_frame.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 69,
+          "path": "server-go/internal/server/turnprompt_frame.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 74,
+          "path": "server-go/internal/server/turnprompt_frame.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 279,
+          "path": "server-go/internal/server/turnprompt_frame.go",
+          "source": "s.openDB()"
+        },
+        {
+          "line": 35,
+          "path": "server-go/internal/settings/mutate.go",
+          "source": "tx, err := db.BeginTx(ctx, nil) // BEGIN IMMEDIATE (store.Open)"
+        },
+        {
+          "line": 50,
+          "path": "server-go/internal/settings/remote_launch.go",
+          "source": "tx, err := db.BeginTx(ctx, nil) // BEGIN IMMEDIATE (store.Open)"
+        },
+        {
+          "line": 202,
+          "path": "server-go/internal/settings/service.go",
+          "source": "tx, err := db.BeginTx(ctx, nil) // BEGIN IMMEDIATE (store.Open)"
+        },
+        {
+          "line": 92,
+          "path": "server-go/internal/snapshots/gitignore.go",
+          "source": "db, err := store.OpenReadOnly(dbPath)"
+        },
+        {
+          "line": 33,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// Runs outside schema.Migrate and startup.Run so schema golden snapshots and"
+        },
+        {
+          "line": 69,
+          "path": "server-go/internal/teamhost/writes.go",
+          "source": "tx, err := db.BeginTx(ctx, nil) // BEGIN IMMEDIATE (store.Open)"
+        }
+      ]
+    },
+    "message_fts_direct_paths": {
+      "count": 185,
+      "paths": 26,
+      "references": [
+        {
+          "line": 228,
+          "path": "server-go/internal/activity/activity.go",
+          "source": "if err := db.QueryRow(`SELECT value FROM fts_metadata WHERE key = 'activity_snapshots_total_bytes'`).Scan(&raw); err == nil {"
+        },
+        {
+          "line": 541,
+          "path": "server-go/internal/activity/activity.go",
+          "source": "if db.QueryRow(`SELECT value FROM fts_metadata WHERE key = 'ocr_fts_trigram'`).Scan(&ready) == nil && (ready == \"2\" || ready == \"1\") {"
+        },
+        {
+          "line": 430,
+          "path": "server-go/internal/activity/control.go",
+          "source": "if conn.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'ocr_fts_trigram'`).Scan(&ready) == nil && ready == \"1\" {"
+        },
+        {
+          "line": 405,
+          "path": "server-go/internal/activity/recorder/rotator.go",
+          "source": "if err := db.QueryRow(`SELECT value FROM fts_metadata WHERE key = 'activity_snapshots_total_bytes'`).Scan(&raw); err == nil {"
+        },
+        {
+          "line": 522,
+          "path": "server-go/internal/activity/recorder/rotator.go",
+          "source": "if err := conn.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = ?`, rotatorLastVacuumMetaKey).Scan(&raw); err != nil {"
+        },
+        {
+          "line": 533,
+          "path": "server-go/internal/activity/recorder/rotator.go",
+          "source": "_, _ = conn.ExecContext(ctx, `INSERT OR REPLACE INTO fts_metadata (key, value) VALUES (?, ?)`,"
+        },
+        {
+          "line": 884,
+          "path": "server-go/internal/activity/recorder/rotator.go",
+          "source": "if err := db.QueryRow(`SELECT value FROM fts_metadata WHERE key = 'ocr_fts_trigram'`).Scan(&ready); err != nil || ready != \"1\" {"
+        },
+        {
+          "line": 375,
+          "path": "server-go/internal/activity/recorder/store.go",
+          "source": "if tx.QueryRow(`SELECT value FROM fts_metadata WHERE key = 'ocr_fts_trigram'`).Scan(&ready) == nil && ready == \"1\" {"
+        },
+        {
+          "line": 424,
+          "path": "server-go/internal/discordbridge/owned.go",
+          "source": "if err := msgindex.Reindex(ctx, db, id, time.Now()); err != nil {"
+        },
+        {
+          "line": 102,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "// Tokenize is tokenizeForIndex (internal/tokenizer.ForIndex)."
+        },
+        {
+          "line": 103,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "func Tokenize(text string) (string, bool) { return tokenizer.ForIndex(text) }"
+        },
+        {
+          "line": 109,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "// ftsRowids caches (db, messageID) -> messages_fts.rowid so repeated updates"
+        },
+        {
+          "line": 111,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "// entire UNINDEXED messages_fts virtual table. Every cached hit is verified"
+        },
+        {
+          "line": 112,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "// against `SELECT message_id FROM messages_fts WHERE rowid = ?` before delete."
+        },
+        {
+          "line": 154,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "return db.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'fts_map_v1'`).Scan(&v) == nil && v == \"1\""
+        },
+        {
+          "line": 159,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "return db.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'messages_fts_contentless'`).Scan(&v) == nil && v == \"1\""
+        },
+        {
+          "line": 162,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "// DeleteFTS removes messageID from messages_fts (and messages_fts_map when"
+        },
+        {
+          "line": 176,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "err := db.QueryRowContext(ctx, `SELECT fts_rowid FROM messages_fts_map WHERE message_id = ?`, messageID).Scan(&mapped)"
+        },
+        {
+          "line": 178,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "if _, err := db.ExecContext(ctx, `DELETE FROM messages_fts WHERE rowid = ?`, mapped); err != nil {"
+        },
+        {
+          "line": 181,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "_, _ = db.ExecContext(ctx, `DELETE FROM messages_fts_map WHERE message_id = ?`, messageID)"
+        },
+        {
+          "line": 190,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "if err := db.QueryRowContext(ctx, `SELECT message_id FROM messages_fts WHERE rowid = ?`, rowid).Scan(&got); err == nil && got == messageID {"
+        },
+        {
+          "line": 191,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "if _, err := db.ExecContext(ctx, `DELETE FROM messages_fts WHERE rowid = ?`, rowid); err != nil {"
+        },
+        {
+          "line": 195,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "_, _ = db.ExecContext(ctx, `DELETE FROM messages_fts_map WHERE message_id = ?`, messageID)"
+        },
+        {
+          "line": 202,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "err := db.QueryRowContext(ctx, `SELECT fts_rowid FROM messages_fts_map WHERE message_id = ?`, messageID).Scan(&mapped)"
+        },
+        {
+          "line": 205,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "if err2 := db.QueryRowContext(ctx, `SELECT message_id FROM messages_fts WHERE rowid = ?`, mapped).Scan(&got); err2 == nil && got == messageID {"
+        },
+        {
+          "line": 206,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "if _, err := db.ExecContext(ctx, `DELETE FROM messages_fts WHERE rowid = ?`, mapped); err != nil {"
+        },
+        {
+          "line": 209,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "_, _ = db.ExecContext(ctx, `DELETE FROM messages_fts_map WHERE message_id = ?`, messageID)"
+        },
+        {
+          "line": 212,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "_, _ = db.ExecContext(ctx, `DELETE FROM messages_fts_map WHERE message_id = ?`, messageID)"
+        },
+        {
+          "line": 219,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "if _, err := db.ExecContext(ctx, `DELETE FROM messages_fts WHERE message_id = ?`, messageID); err != nil {"
+        },
+        {
+          "line": 229,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "// `messages_fts_map` table (when backfilled) to avoid O(N) UNINDEXED FTS5 scans"
+        },
+        {
+          "line": 243,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "res, err := db.ExecContext(ctx, `INSERT INTO messages_fts(message_id, thread_id, content) VALUES (?, ?, ?)`, messageID, threadID, tok)"
+        },
+        {
+          "line": 250,
+          "path": "server-go/internal/msgindex/msgindex.go",
+          "source": "_, _ = db.ExecContext(ctx, `INSERT OR REPLACE INTO messages_fts_map (message_id, thread_id, fts_rowid) VALUES (?, ?, ?)`, messageID, threadID, rowid)"
+        },
+        {
+          "line": 13,
+          "path": "server-go/internal/schema/dump.go",
+          "source": "// and the markers a migration run leaves (migrations names, fts_metadata,"
+        },
+        {
+          "line": 66,
+          "path": "server-go/internal/schema/dump.go",
+          "source": "marker(\"fts_metadata\", `SELECT key || '=' || value FROM fts_metadata ORDER BY key`)"
+        },
+        {
+          "line": 29,
+          "path": "server-go/internal/schema/fixture.go",
+          "source": "`DELETE FROM fts_metadata WHERE key = 'version'`,"
+        },
+        {
+          "line": 138,
+          "path": "server-go/internal/schema/g444_nooutput.go",
+          "source": "if err := msgindex.DeleteFTS(m.ctx, m.conn, n.id); err != nil {"
+        },
+        {
+          "line": 25,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "tableExists := len(m.strings(`SELECT name FROM sqlite_master WHERE type='table' AND name='messages_fts'`)) > 0"
+        },
+        {
+          "line": 29,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "CREATE TABLE IF NOT EXISTS fts_metadata ("
+        },
+        {
+          "line": 36,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "m.must(`DROP TABLE IF EXISTS messages_fts`)"
+        },
+        {
+          "line": 37,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "_, _ = m.conn.ExecContext(m.ctx, `DELETE FROM fts_metadata WHERE key IN ('fts_map_v1', 'messages_fts_contentless')`)"
+        },
+        {
+          "line": 38,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "_, _ = m.conn.ExecContext(m.ctx, `DELETE FROM messages_fts_map`)"
+        },
+        {
+          "line": 44,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5("
+        },
+        {
+          "line": 51,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "CREATE TABLE IF NOT EXISTS fts_metadata ("
+        },
+        {
+          "line": 63,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "m.must(`INSERT OR REPLACE INTO fts_metadata (key, value) VALUES ('version', ?)`, \"6\")"
+        },
+        {
+          "line": 65,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "// Once: startup-recovery injections indexed before msgindex.Text"
+        },
+        {
+          "line": 67,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "if len(m.strings(`SELECT 1 FROM fts_metadata WHERE key = 'recovery_purged'`)) == 0 {"
+        },
+        {
+          "line": 71,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "m.must(`INSERT OR REPLACE INTO fts_metadata (key, value) VALUES ('recovery_purged', '1')`)"
+        },
+        {
+          "line": 100,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "if msgindex.IsRecoveryInjected(mv, md) {"
+        },
+        {
+          "line": 106,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "if err := msgindex.DeleteFTS(m.ctx, m.conn, id); err != nil {"
+        },
+        {
+          "line": 147,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "if m.conn.QueryRowContext(m.ctx, `SELECT value FROM fts_metadata WHERE key = 'messages_fts_contentless'`).Scan(&clFlag) == nil && clFlag == \"1\" {"
+        },
+        {
+          "line": 148,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "m.must(`DROP TABLE IF EXISTS messages_fts`)"
+        },
+        {
+          "line": 149,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "m.must(`CREATE VIRTUAL TABLE messages_fts USING fts5(message_id UNINDEXED, thread_id UNINDEXED, content)`)"
+        },
+        {
+          "line": 150,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "_, _ = m.conn.ExecContext(m.ctx, `DELETE FROM fts_metadata WHERE key = 'messages_fts_contentless'`)"
+        },
+        {
+          "line": 152,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "m.must(`DELETE FROM messages_fts`)"
+        },
+        {
+          "line": 154,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "_, _ = m.conn.ExecContext(m.ctx, `DELETE FROM fts_metadata WHERE key = 'fts_map_v1'`)"
+        },
+        {
+          "line": 155,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "_, _ = m.conn.ExecContext(m.ctx, `DELETE FROM messages_fts_map`)"
+        },
+        {
+          "line": 164,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "text, ok := msgindex.TextFromJSON(msg.String)"
+        },
+        {
+          "line": 172,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "tok, ok := msgindex.Tokenize(text)"
+        },
+        {
+          "line": 177,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "m.must(`INSERT INTO messages_fts(message_id, thread_id, content) VALUES (?, ?, ?)`, r.id, r.thread, tok)"
+        },
+        {
+          "line": 191,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "// ftsVersion is parseInt(fts_metadata.version, 10), 0 when missing."
+        },
+        {
+          "line": 193,
+          "path": "server-go/internal/schema/migrations.go",
+          "source": "v := m.strings(`SELECT value FROM fts_metadata WHERE key = 'version'`)"
+        },
+        {
+          "line": 760,
+          "path": "server-go/internal/server/server.go",
+          "source": "err := msgindex.Reindex(ctx, db, id, time.Now())"
+        },
+        {
+          "line": 761,
+          "path": "server-go/internal/server/server.go",
+          "source": "return !errors.Is(err, msgindex.ErrNode), err"
+        },
+        {
+          "line": 1053,
+          "path": "server-go/internal/server/server.go",
+          "source": "ths.TrashIndex = &threadshttp.TrashIndex{Text: msgindex.Text, Tokenize: msgindex.Tokenize,"
+        },
+        {
+          "line": 1055,
+          "path": "server-go/internal/server/server.go",
+          "source": "return msgindex.WriteFTS(ctx, db, id, tid, text)"
+        },
+        {
+          "line": 1058,
+          "path": "server-go/internal/server/server.go",
+          "source": "return msgindex.ReferenceLinks(ctx, db, id, tid, role, text, now)"
+        },
+        {
+          "line": 1167,
+          "path": "server-go/internal/server/server.go",
+          "source": "err := msgindex.Reindex(ctx, db, id, time.Now())"
+        },
+        {
+          "line": 1168,
+          "path": "server-go/internal/server/server.go",
+          "source": "return !errors.Is(err, msgindex.ErrNode), err"
+        },
+        {
+          "line": 2990,
+          "path": "server-go/internal/server/server.go",
+          "source": "startup.RunDeferredFTSIndexes(ctx, s.DB())"
+        },
+        {
+          "line": 41,
+          "path": "server-go/internal/startup/fixture.go",
+          "source": "{`DELETE FROM fts_metadata WHERE key = 'version'`},"
+        },
+        {
+          "line": 110,
+          "path": "server-go/internal/startup/fixture.go",
+          "source": "`SELECT message_id, thread_id, content FROM messages_fts ORDER BY message_id`,"
+        },
+        {
+          "line": 115,
+          "path": "server-go/internal/startup/fixture.go",
+          "source": "`SELECT key, value FROM fts_metadata ORDER BY key`,"
+        },
+        {
+          "line": 23,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// RunDeferredFTSIndexes ensures post-first-paint performance indexes exist in"
+        },
+        {
+          "line": 28,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "//   - messages_fts_map + dead FTS5 orphan reaping (N10, ~3,000x-10,000x deletes)"
+        },
+        {
+          "line": 32,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// queries fall back cleanly until the corresponding fts_metadata flag is '1'."
+        },
+        {
+          "line": 35,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "func RunDeferredFTSIndexes(ctx context.Context, db *sql.DB) {"
+        },
+        {
+          "line": 95,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "log.Printf(\"[alma-server] messages_fts_map setup failed: %v\", err)"
+        },
+        {
+          "line": 98,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "log.Printf(\"[alma-server] messages_fts_map ready (%d mapped, %d dead FTS orphans reaped)\", res.Mapped, res.OrphansReaped)"
+        },
+        {
+          "line": 106,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "log.Printf(\"[alma-server] messages_fts contentless upgrade failed: %v\", err)"
+        },
+        {
+          "line": 109,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "log.Printf(\"[alma-server] messages_fts contentless ready (%d rows migrated)\", migrated)"
+        },
+        {
+          "line": 235,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if q.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = ?`, key).Scan(&v) == nil {"
+        },
+        {
+          "line": 257,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// EnsureMessagesFtsMap creates and backfills messages_fts_map (keyed by"
+        },
+        {
+          "line": 258,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// fts_metadata.key = 'fts_map_v1') while reaping dead orphan and duplicate"
+        },
+        {
+          "line": 259,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// messages_fts rows. Large orphan backlogs are deleted in bounded 500-row"
+        },
+        {
+          "line": 264,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if !tableExists(ctx, db, \"messages_fts\") || !tableExists(ctx, db, \"chat_messages\") || !tableExists(ctx, db, \"fts_metadata\") {"
+        },
+        {
+          "line": 267,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if ftsMetaReady(ctx, db, \"fts_map_v1\") || ftsMetaReady(ctx, db, \"messages_fts_contentless\") {"
+        },
+        {
+          "line": 271,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "CREATE TABLE IF NOT EXISTS messages_fts_map ("
+        },
+        {
+          "line": 276,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "CREATE INDEX IF NOT EXISTS idx_messages_fts_map_thread ON messages_fts_map(thread_id);"
+        },
+        {
+          "line": 277,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_fts_map_rowid ON messages_fts_map(fts_rowid);"
+        },
+        {
+          "line": 289,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "rows, err := db.QueryContext(ctx, `SELECT rowid, message_id FROM messages_fts`)"
+        },
+        {
+          "line": 342,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// orphans or duplicate rowids, populate messages_fts_map, and flip fts_map_v1."
+        },
+        {
+          "line": 364,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "frows, err := conn.QueryContext(ctx, `SELECT rowid, message_id, thread_id FROM messages_fts`)"
+        },
+        {
+          "line": 398,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "delStmt, err := conn.PrepareContext(ctx, `DELETE FROM messages_fts WHERE rowid = ?`)"
+        },
+        {
+          "line": 412,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `DELETE FROM messages_fts_map`); err != nil {"
+        },
+        {
+          "line": 415,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "putStmt, err := conn.PrepareContext(ctx, `INSERT OR REPLACE INTO messages_fts_map (message_id, thread_id, fts_rowid) VALUES (?, ?, ?)`)"
+        },
+        {
+          "line": 427,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `INSERT OR REPLACE INTO fts_metadata (key, value) VALUES ('fts_map_v1', '1')`); err != nil {"
+        },
+        {
+          "line": 470,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "`DELETE FROM messages_fts WHERE rowid = ? AND message_id = ? AND NOT EXISTS (SELECT 1 FROM chat_messages WHERE id = ?)`,"
+        },
+        {
+          "line": 493,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// EnsureMessagesFtsContentless upgrades messages_fts from storing a full"
+        },
+        {
+          "line": 494,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// duplicate tokenized copy in messages_fts_content (~53 MiB on real DBs) to"
+        },
+        {
+          "line": 497,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// against messages_fts_map via UNIQUE INDEX idx_messages_fts_map_rowid."
+        },
+        {
+          "line": 503,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if !tableExists(ctx, db, \"messages_fts\") || !tableExists(ctx, db, \"messages_fts_map\") || !tableExists(ctx, db, \"fts_metadata\") {"
+        },
+        {
+          "line": 509,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := db.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_fts_map_rowid ON messages_fts_map(fts_rowid)`); err != nil {"
+        },
+        {
+          "line": 512,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if ftsMetaReady(ctx, db, \"messages_fts_contentless\") {"
+        },
+        {
+          "line": 531,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if !ftsMetaReady(ctx, conn, \"fts_map_v1\") || ftsMetaReady(ctx, conn, \"messages_fts_contentless\") {"
+        },
+        {
+          "line": 535,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if err := conn.QueryRowContext(ctx, `SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'messages_fts'`).Scan(&createSQL); err != nil {"
+        },
+        {
+          "line": 539,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `INSERT OR REPLACE INTO fts_metadata (key, value) VALUES ('messages_fts_contentless', '1')`); err != nil {"
+        },
+        {
+          "line": 548,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `DROP TABLE IF EXISTS messages_fts_new`); err != nil {"
+        },
+        {
+          "line": 551,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `CREATE VIRTUAL TABLE messages_fts_new USING fts5(message_id UNINDEXED, thread_id UNINDEXED, content, content='', contentless_delete=1)`); err != nil {"
+        },
+        {
+          "line": 555,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "INSERT INTO messages_fts_new(rowid, message_id, thread_id, content)"
+        },
+        {
+          "line": 557,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "FROM messages_fts f"
+        },
+        {
+          "line": 558,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "JOIN messages_fts_map m ON m.fts_rowid = f.rowid"
+        },
+        {
+          "line": 563,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `DROP TABLE messages_fts`); err != nil {"
+        },
+        {
+          "line": 566,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `ALTER TABLE messages_fts_new RENAME TO messages_fts`); err != nil {"
+        },
+        {
+          "line": 569,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `INSERT OR REPLACE INTO fts_metadata (key, value) VALUES ('messages_fts_contentless', '1')`); err != nil {"
+        },
+        {
+          "line": 587,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if !tableExists(ctx, db, \"activity_ocr_frames\") || !tableExists(ctx, db, \"fts_metadata\") {"
+        },
+        {
+          "line": 640,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `INSERT OR REPLACE INTO fts_metadata (key, value) VALUES ('ocr_fts_trigram', '1')`); err != nil {"
+        },
+        {
+          "line": 691,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `INSERT OR REPLACE INTO fts_metadata (key, value) VALUES ('ocr_fts_trigram', '2')`); err != nil {"
+        },
+        {
+          "line": 703,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// fts_metadata['activity_snapshots_total_bytes'] so total snapshot size reads"
+        },
+        {
+          "line": 707,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if !tableExists(ctx, db, \"activity_snapshots\") || !tableExists(ctx, db, \"fts_metadata\") {"
+        },
+        {
+          "line": 714,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if q.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'activity_snapshots_total_bytes'`).Scan(&v) != nil {"
+        },
+        {
+          "line": 745,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "UPDATE fts_metadata"
+        },
+        {
+          "line": 752,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "UPDATE fts_metadata"
+        },
+        {
+          "line": 760,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "UPDATE fts_metadata"
+        },
+        {
+          "line": 764,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "`INSERT OR REPLACE INTO fts_metadata (key, value)"
+        },
+        {
+          "line": 781,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "// fts_metadata['threads_title_fts_trigram'] != '1'."
+        },
+        {
+          "line": 783,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if !tableExists(ctx, db, \"chat_threads\") || !tableExists(ctx, db, \"fts_metadata\") {"
+        },
+        {
+          "line": 843,
+          "path": "server-go/internal/startup/fts_indexes.go",
+          "source": "if _, err := conn.ExecContext(ctx, `INSERT OR REPLACE INTO fts_metadata (key, value) VALUES ('threads_title_fts_trigram', '1')`); err != nil {"
+        },
+        {
+          "line": 56,
+          "path": "server-go/internal/startup/g468_leavewhy.go",
+          "source": "return msgindex.Reindex(ctx, db, id, now)"
+        },
+        {
+          "line": 354,
+          "path": "server-go/internal/startup/startup.go",
+          "source": "if _, ok := msgindex.Tokenize(msgindex.Text(msg)); !ok {"
+        },
+        {
+          "line": 375,
+          "path": "server-go/internal/startup/startup.go",
+          "source": "if err := msgindex.Reindex(ctx, db, id, now); err != nil {"
+        },
+        {
+          "line": 22,
+          "path": "server-go/internal/store/driver.go",
+          "source": "// writes and the messages_fts index (search, message deletes). The Wasm"
+        },
+        {
+          "line": 23,
+          "path": "server-go/internal/store/driver.go",
+          "source": "// build carries FTS5 as a separate module: without it every messages_fts"
+        },
+        {
+          "line": 325,
+          "path": "server-go/internal/telegrambridge/brainops.go",
+          "source": "if err := msgindex.Reindex(ctx, db, id, time.Now()); err != nil {"
+        },
+        {
+          "line": 123,
+          "path": "server-go/internal/telegrambridge/freshthread.go",
+          "source": "if err := msgindex.Reindex(ctx, db, id, time.Now()); err != nil {"
+        },
+        {
+          "line": 10,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "//     every connection: databaseService.deleteThread (chat_messages, messages_fts,"
+        },
+        {
+          "line": 229,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "// Use persistent messages_fts_map (when backfilled) for O(log N) rowid"
+        },
+        {
+          "line": 230,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "// deletion (~0.05 ms vs ~90 ms full UNINDEXED messages_fts scan)."
+        },
+        {
+          "line": 233,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "if err := tx.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'fts_map_v1'`).Scan(&ftsMapReady); err == nil && ftsMapReady == \"1\" {"
+        },
+        {
+          "line": 235,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "contentless := tx.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'messages_fts_contentless'`).Scan(&clFlag) == nil && clFlag == \"1\""
+        },
+        {
+          "line": 238,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "_, derr = tx.ExecContext(ctx, `DELETE FROM messages_fts WHERE rowid IN (SELECT fts_rowid FROM messages_fts_map WHERE thread_id = ?)`, id)"
+        },
+        {
+          "line": 240,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "_, derr = tx.ExecContext(ctx, `DELETE FROM messages_fts WHERE rowid IN (SELECT fts_rowid FROM messages_fts_map WHERE thread_id = ?) AND thread_id = ?`, id, id)"
+        },
+        {
+          "line": 243,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "_, _ = tx.ExecContext(ctx, `DELETE FROM messages_fts_map WHERE thread_id = ?`, id)"
+        },
+        {
+          "line": 248,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "tx.ExecContext(ctx, `DELETE FROM messages_fts WHERE thread_id = ?`, id) //nolint:errcheck // Node logs and goes on"
+        },
+        {
+          "line": 425,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "// deleteMessageFTS mirrors msgindex.DeleteFTS without importing msgindex"
+        },
+        {
+          "line": 426,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "// (which imports refs -> threadshttp): uses persistent messages_fts_map when"
+        },
+        {
+          "line": 432,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "if err := tx.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'fts_map_v1'`).Scan(&ftsMapReady); err == nil && ftsMapReady == \"1\" {"
+        },
+        {
+          "line": 434,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "contentless := tx.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'messages_fts_contentless'`).Scan(&clFlag) == nil && clFlag == \"1\""
+        },
+        {
+          "line": 436,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "err := tx.QueryRowContext(ctx, `SELECT fts_rowid FROM messages_fts_map WHERE message_id = ?`, id).Scan(&mapped)"
+        },
+        {
+          "line": 439,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "_, _ = tx.ExecContext(ctx, `DELETE FROM messages_fts WHERE rowid = ?`, mapped)"
+        },
+        {
+          "line": 440,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "_, _ = tx.ExecContext(ctx, `DELETE FROM messages_fts_map WHERE message_id = ?`, id)"
+        },
+        {
+          "line": 443,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "res, derr := tx.ExecContext(ctx, `DELETE FROM messages_fts WHERE rowid = ? AND message_id = ?`, mapped, id)"
+        },
+        {
+          "line": 444,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "_, _ = tx.ExecContext(ctx, `DELETE FROM messages_fts_map WHERE message_id = ?`, id)"
+        },
+        {
+          "line": 457,
+          "path": "server-go/internal/threadshttp/b31.go",
+          "source": "tx.ExecContext(ctx, `DELETE FROM messages_fts WHERE message_id = ?`, id) //nolint:errcheck"
+        },
+        {
+          "line": 505,
+          "path": "server-go/internal/threadshttp/dedupe_replies.go",
+          "source": "// deleteMessagesFTSBatch removes FTS rows for ids in bulk, using messages_fts_map when ready."
+        },
+        {
+          "line": 508,
+          "path": "server-go/internal/threadshttp/dedupe_replies.go",
+          "source": "mapReady := tx.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'fts_map_v1'`).Scan(&ftsMapReady) == nil && ftsMapReady == \"1\""
+        },
+        {
+          "line": 512,
+          "path": "server-go/internal/threadshttp/dedupe_replies.go",
+          "source": "contentless = tx.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'messages_fts_contentless'`).Scan(&clFlag) == nil && clFlag == \"1\""
+        },
+        {
+          "line": 526,
+          "path": "server-go/internal/threadshttp/dedupe_replies.go",
+          "source": "rows, err := tx.QueryContext(ctx, `SELECT message_id, fts_rowid FROM messages_fts_map WHERE message_id IN `+in, args...)"
+        },
+        {
+          "line": 542,
+          "path": "server-go/internal/threadshttp/dedupe_replies.go",
+          "source": "_, _ = tx.ExecContext(ctx, `DELETE FROM messages_fts WHERE rowid = ?`, p.rowid)"
+        },
+        {
+          "line": 544,
+          "path": "server-go/internal/threadshttp/dedupe_replies.go",
+          "source": "_, _ = tx.ExecContext(ctx, `DELETE FROM messages_fts WHERE rowid = ? AND message_id = ?`, p.rowid, p.id)"
+        },
+        {
+          "line": 548,
+          "path": "server-go/internal/threadshttp/dedupe_replies.go",
+          "source": "_, _ = tx.ExecContext(ctx, `DELETE FROM messages_fts_map WHERE message_id IN `+in, args...)"
+        },
+        {
+          "line": 561,
+          "path": "server-go/internal/threadshttp/dedupe_replies.go",
+          "source": "_, _ = tx.ExecContext(ctx, `DELETE FROM messages_fts WHERE message_id IN `+in, args...)"
+        },
+        {
+          "line": 10,
+          "path": "server-go/internal/threadshttp/messagesearch.go",
+          "source": "// It reads the same messages_fts index as /api/search/threads, so a query"
+        },
+        {
+          "line": 190,
+          "path": "server-go/internal/threadshttp/messagesearch.go",
+          "source": "if t, ok := tokenizer.ForIndex(keyword); ok {"
+        },
+        {
+          "line": 277,
+          "path": "server-go/internal/threadshttp/messagesearch.go",
+          "source": "contentless := db.QueryRowContext(ctx, `SELECT value FROM fts_metadata WHERE key = 'messages_fts_contentless'`).Scan(&flag) == nil && flag == \"1\""
+        },
+        {
+          "line": 278,
+          "path": "server-go/internal/threadshttp/messagesearch.go",
+          "source": "from := `messages_fts JOIN chat_messages c ON c.id = messages_fts.message_id`"
+        },
+        {
+          "line": 280,
+          "path": "server-go/internal/threadshttp/messagesearch.go",
+          "source": "from = `messages_fts JOIN messages_fts_map mp ON mp.fts_rowid = messages_fts.rowid JOIN chat_messages c ON c.id = mp.message_id`"
+        },
+        {
+          "line": 282,
+          "path": "server-go/internal/threadshttp/messagesearch.go",
+          "source": "order := `messages_fts.rank, c.timestamp DESC`"
+        },
+        {
+          "line": 284,
+          "path": "server-go/internal/threadshttp/messagesearch.go",
+          "source": "order = `c.timestamp DESC, messages_fts.rank`"
+        },
+        {
+          "line": 289,
+          "path": "server-go/internal/threadshttp/messagesearch.go",
+          "source": "where := append([]string{`messages_fts MATCH ?`, `COALESCE(t.is_incognito, 0) = 0`, botlane.NotLane(\"t.\")}, scopeSQL...)"
+        },
+        {
+          "line": 296,
+          "path": "server-go/internal/threadshttp/messagesearch.go",
+          "source": "q := `SELECT c.id, c.thread_id, c.message, c.metadata, c.timestamp, messages_fts.rank,"
+        },
+        {
+          "line": 265,
+          "path": "server-go/internal/threadshttp/search.go",
+          "source": "return q.QueryRow(`SELECT value FROM fts_metadata WHERE key = 'threads_title_fts_trigram'`).Scan(&ready) == nil && ready == \"1\""
+        },
+        {
+          "line": 294,
+          "path": "server-go/internal/threadshttp/search.go",
+          "source": "if tokenized, ok = tokenizer.ForIndex(keyword); !ok {"
+        },
+        {
+          "line": 328,
+          "path": "server-go/internal/threadshttp/search.go",
+          "source": "contentless := tx.QueryRow(`SELECT value FROM fts_metadata WHERE key = 'messages_fts_contentless'`).Scan(&contentlessFlag) == nil && contentlessFlag == \"1\""
+        },
+        {
+          "line": 335,
+          "path": "server-go/internal/threadshttp/search.go",
+          "source": "FROM messages_fts"
+        },
+        {
+          "line": 336,
+          "path": "server-go/internal/threadshttp/search.go",
+          "source": "JOIN messages_fts_map m ON m.fts_rowid = messages_fts.rowid"
+        },
+        {
+          "line": 337,
+          "path": "server-go/internal/threadshttp/search.go",
+          "source": "WHERE messages_fts MATCH ? AND m.thread_id NOT IN (` + botlane.IDs + `)`"
+        },
+        {
+          "line": 343,
+          "path": "server-go/internal/threadshttp/search.go",
+          "source": "ORDER BY messages_fts.rank"
+        },
+        {
+          "line": 349,
+          "path": "server-go/internal/threadshttp/search.go",
+          "source": "FROM messages_fts"
+        },
+        {
+          "line": 350,
+          "path": "server-go/internal/threadshttp/search.go",
+          "source": "WHERE messages_fts MATCH ? AND thread_id NOT IN (` + botlane.IDs + `)`"
+        },
+        {
+          "line": 17,
+          "path": "server-go/internal/threadshttp/stripitemids.go",
+          "source": "// FTS entries and reference links the caller rebuilds (msgindex.Reindex)."
+        },
+        {
+          "line": 171,
+          "path": "server-go/internal/threadshttp/threadshttp.go",
+          "source": "// turns.PersistUIMessageImages and msgindex.Reindex): nil = a Go turn's"
+        },
+        {
+          "line": 16,
+          "path": "server-go/internal/turns/reindex.go",
+          "source": "// reference links itself (Runner.RowReindex, msgindex.Reindex) and asks Node"
+        },
+        {
+          "line": 18,
+          "path": "server-go/internal/turns/reindex.go",
+          "source": "// msgindex.ErrNode."
+        },
+        {
+          "line": 85,
+          "path": "server-go/internal/turns/runner.go",
+          "source": "// RowReindex (go-bridge(row-reindex)) is msgindex.Reindex, which turns"
+        },
+        {
+          "line": 88,
+          "path": "server-go/internal/turns/runner.go",
+          "source": "// Node (msgindex.ErrNode). Unset, Node reindexes."
+        }
+      ]
+    }
+  },
+  "openDB_callsite_count": 75,
+  "openDB_callsite_files": 13,
+  "scope": "literal source inventory only; not control-flow coverage proof",
+  "source_commit": "79c78cf9ebc9b839e2bb006917ff534456e0f2d4",
+  "source_file_sha256": {
+    "server-go/cmd/alma-schema/main.go": "50b69509ea630aed7faab1c3fc0597f791d839983af0dc370f928db3fa82d395",
+    "server-go/cmd/alma-server/main.go": "4596fcda729a060e37e907dddb1b95f747ee54fdf1ced172cc56c6d16b90c7db",
+    "server-go/internal/activity/activity.go": "a04a4f81a05dbcd4f57ab90a1206064fd75ad4d679bf199ac7366b3d5e5e06d7",
+    "server-go/internal/activity/control.go": "fcf4e1af7ecc0a1da7ff40c05ac0c6ae2ee623d257d66843bf740b9d51c220e1",
+    "server-go/internal/activity/recorder/rotator.go": "1294351cddab429c2744987605b509d3f417792df22ed557cba573432176e1d1",
+    "server-go/internal/activity/recorder/store.go": "363d0130e12e53bc83cbc46d3a41144c5c53ebdd1de5f8aa33967e966c4ac9a2",
+    "server-go/internal/bots/orchestrator.go": "af30c8d55ce4f56dc13c5a8e01149356038d086492a367ad0eb93cc158949d29",
+    "server-go/internal/cards/store.go": "28c7eceee3bc4afba4070df2aa750890cc8d1cce2dfd8f2b3463eae146007cf7",
+    "server-go/internal/discordbridge/owned.go": "7976410156c68064ab0e2e77bc8a14e0700ed6feaa2fa394f8367a32fa389ed3",
+    "server-go/internal/herdr/pastagy.go": "b9881b3332464e913230cfc5a2b77070224cda0b5b67bea5a325a8f694c2d91c",
+    "server-go/internal/herdr/pastsessions.go": "d0689091367d3eab59fc02b05fdb3b09295a8a6433021e0ab2ee55ea9cec1d39",
+    "server-go/internal/herdrtranscript/agyhistory.go": "4f3cfd548c6ff91e97fb6d5559eb771ef5bc431024c3dda1aec008980d11d186",
+    "server-go/internal/herdrtranscript/agysession.go": "04a9b53f81c51fb3cc5928061d83ff39f8fc5eb763b14b654c933b62ba50fe63",
+    "server-go/internal/herdrtranscript/codexsession.go": "96cc532caa1cba64f8c9de7e5aabd206321c939d181ef8fb4a7087f2540ae2f1",
+    "server-go/internal/herdrtranscript/keepgoing.go": "7ffc3294b8ea9c941d43f643936b5c6fca38af5bc84fb993759bd7a55f5947a5",
+    "server-go/internal/herdrtranscript/opencodehistory.go": "1382a20cb1d1cc3a2cdc7229518e47ed9e87fb55f55e025e0ec637d907767d23",
+    "server-go/internal/iabstate/profiles.go": "6078bbf67f8e3ef18aedda8d905eed77be9f52d5697bd95db46c30d1ec4bec03",
+    "server-go/internal/msgindex/msgindex.go": "d657439834e838917c092dd34bf676bedf4fddb4d01cf49b60432dd3b704d425",
+    "server-go/internal/remotehosts/hosts.go": "554b09960856cda1b304c424f64ce05286de446ceeabfe8ef6db69e6d96d113d",
+    "server-go/internal/rtkstats/rtkstats.go": "9cc5c886d4318092a6f11a925edd86d03a05a39959b47d380691ba5e14c1bbd9",
+    "server-go/internal/schema/dump.go": "f598e32a3a5e31fd07f0f9a715b4c64f883ee9a8babd431f09644367ff5a3fd2",
+    "server-go/internal/schema/fixture.go": "bbc8f10dc5aabd15169805fab327dac64d999a33f70d55d694fa36d7b3effa55",
+    "server-go/internal/schema/g444_nooutput.go": "9760d47be2bb157d72df5ea14a494eeb133525931356cd270b1d54c6dff8cf73",
+    "server-go/internal/schema/migrations.go": "6f3b422ea46aeb73d94e951d90ed10f998d325ca15af6d57ca0876e472a70888",
+    "server-go/internal/schema/schema.go": "cfd3eba9eda0b0827493e8a7b3e25b08306534aa200b2624f06cab9f2b8ac375",
+    "server-go/internal/schema/tori_preview_schema.go": "774df853ddc7be92ea649d400e7a7acc1bdefbe43e0dfcbec59b14fac38bf015",
+    "server-go/internal/server/analyses_shadow.go": "9852bac368eefad8684bdd0cdc2b46fc2a659d78d95b3e45fdfbfb242101865d",
+    "server-go/internal/server/botnewchat.go": "aaba150e1ca91b0ff4f2bd59a6d46693b8dd6b66491272d3b96fa4e0263500ca",
+    "server-go/internal/server/bots.go": "09e099f3c4fc9c31fa7bf98f7abc9dc8f6f708a9f13d2d3d44cdd751b0e4dc3c",
+    "server-go/internal/server/g159_leadgo.go": "aa35a6d8a685ea1ba9a51805b734002b5f67458b700592e7885b17b5558fac17",
+    "server-go/internal/server/g23_pluginhost.go": "880f936ff687211057929ad38842aed3199923e99ddaf3939e0da621c0f27e03",
+    "server-go/internal/server/g28_bgresume.go": "a662865d0c7a6ae271d89a9b6e13736e99696adedba46c2f94d76c61bd847cb7",
+    "server-go/internal/server/g38b_macnotify.go": "7446c10e13ec9ccaaffb57614cd0a6a24aca7b244382bbb704641db9dc2a822d",
+    "server-go/internal/server/g51_keep.go": "35cc2b86af0b1f9ec8d139705c6d2496b61f713813e1868aac752aecb9470f67",
+    "server-go/internal/server/idledrive.go": "4e2622e24573f10e73aba5bbe597ad6270858b762add42f25ffb86ca438a28d8",
+    "server-go/internal/server/idleretry.go": "f18e8b4d1a4c6cd979065d8a27af2f6ae723d171e717e9e0b7f1f22839897b10",
+    "server-go/internal/server/modelfallback.go": "b8c75876df3e58d3242a01dba244e7ef96726c96a4031dbf60f16323d9258df4",
+    "server-go/internal/server/server.go": "8e1faaee1c4a2625ccb74c2c8e702ee1c940c1dbc2dd0a5a64d7842597d75652",
+    "server-go/internal/server/turnbody.go": "0047e979aca7185138cebd0cccb7a197024eaac4e4459c7df0e024ca41faa07a",
+    "server-go/internal/server/turnend.go": "14f26cd1a71e57767b0c1a775330c45787face1f70332100a476747a59210486",
+    "server-go/internal/server/turnprompt_frame.go": "02727f8269d4c3454caa0bfee631641a71313253fdf3ee2bfe7c75c1b919ce4a",
+    "server-go/internal/settings/mutate.go": "4cf2bf2b9ce7022ec25ab8c482f780d4ed9381d852056355682594e66bf69fcb",
+    "server-go/internal/settings/remote_launch.go": "797d0e7d3e623ec2b649e35089ceb0178c3794a67ccc69e07e36237d544aca88",
+    "server-go/internal/settings/service.go": "e7e65228f22696cd2d9b36d312040ea8e89a5da5c75791a06e4d2f58d5243606",
+    "server-go/internal/snapshots/gitignore.go": "498aa41b7a2b4603c3ce83dc89d049bd6a981c8e6631ff9ef52f8af29916d6f3",
+    "server-go/internal/startup/fixture.go": "7e2c94ca83cfcda723618313073c80f17dbd51add9daf3fa2b1656f6bc4c5845",
+    "server-go/internal/startup/fts_indexes.go": "304b99fd05a1bcface03b963fd366e87907e5875374202ef90c7e8f031755f7e",
+    "server-go/internal/startup/g468_leavewhy.go": "943c72712dff799808848ca9a3140a89c417a5d596bae2408e0f38af1bc78536",
+    "server-go/internal/startup/startup.go": "ff0f4913a6f1bc656cf9fa2a76d023051f3bb5526b747736422224b5e34c6ba2",
+    "server-go/internal/store/driver.go": "bb26a3ae19a789aa2a0b05fefacf2f39ef60571448f76e26e884ece37a0626a2",
+    "server-go/internal/teamhost/writes.go": "23c8b377dcc5fb5925a01ea4fb9a07c48d228cab39faa741e97d04ffa91dde9c",
+    "server-go/internal/telegrambridge/brainops.go": "824382c6eb3af73d4d50a1c5dd5b68f0afc3cb72ff2958d7238bda3328d72e4e",
+    "server-go/internal/telegrambridge/freshthread.go": "88ba3e56738bf33925bbee10a963584715d9c8989fe56c580ba6a06c4116b4ae",
+    "server-go/internal/threadshttp/b31.go": "6985352c4e86962eaf50100d518209b9c54a443dbb2b75133ebffb7dba767baa",
+    "server-go/internal/threadshttp/dedupe_replies.go": "6ca35f02881555cf0794ae1b0acf37da1fb74dc8db6c024ce0daedd8f82adb41",
+    "server-go/internal/threadshttp/messagesearch.go": "3601853c044c712d92bdc5c143bbdc4fd0713214c31ee87af335ea38dc0dfa09",
+    "server-go/internal/threadshttp/search.go": "19d06566e1b291815b5a81f419c5c1558093fe5eb686df48e2af12b216270fcc",
+    "server-go/internal/threadshttp/stripitemids.go": "7db5e518016bbe9f29a99c0b63b90ca72a6f299a14bbb8f622bafa50c12e1d22",
+    "server-go/internal/threadshttp/threadshttp.go": "188a7a030c783ba158c8128a7981130772fee1e412fc0fffa605c5fee9ce1ddd",
+    "server-go/internal/turns/reindex.go": "d04148261ef80a2c76add6f0bb3e0eb9ecca840556fe63a428d4c062e1f42284",
+    "server-go/internal/turns/runner.go": "7ba16740b666b6ebcd91170f64035b2c0c73c9f7e90a4f3f1cbb953f8a1722c7"
+  }
+}

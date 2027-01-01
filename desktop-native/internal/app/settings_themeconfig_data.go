@@ -412,13 +412,20 @@ func tcGenerate(c tcSimple, typ string) (b30, b16 map[string]string) {
 	purple := tcShiftHue(ac, -90)
 	oneBg, oneBg2, grey, greyFg := ld(bg, 5), ld(bg, 10), tcMix(bg, fg, 70), tcMix(bg, fg, 55)
 	orange := tcShiftHue(ac, 30)
+	// The former hard-coded Nord accent is held. Mix with the original
+	// Tori role for this mode instead, without changing saved maps.
+	seedName := "tori-daybreak"
+	if dark {
+		seedName = "tori-harbor"
+	}
+	nordAnchor := tcThemes[seedName].Base30["nord_blue"]
 	b30 = map[string]string{
 		"white": fg, "darker_black": dl(bg, 3), "black": bg, "black2": ld(bg, 3),
 		"one_bg": oneBg, "one_bg2": oneBg2, "one_bg3": ld(bg, 12),
 		"grey": grey, "grey_fg": greyFg, "grey_fg2": tcMix(bg, fg, 45), "light_grey": tcMix(bg, fg, 40),
 		"red": red, "baby_pink": tcLighten(pink, 15), "pink": pink, "line": ld(bg, 7),
 		"green": sec, "vibrant_green": tcSaturate(tcLighten(sec, 10), 20),
-		"nord_blue": tcMix(ac, "#81A1C1", 50), "blue": ac,
+		"nord_blue": tcMix(ac, nordAnchor, 50), "blue": ac,
 		"yellow": yellow, "sun": tcLighten(yellow, 10),
 		"purple": purple, "dark_purple": tcDarken(purple, 10),
 		"teal": tcMix(cyan, sec, 50), "orange": orange, "cyan": cyan,
@@ -439,15 +446,22 @@ type tcPreset struct {
 	dark, light tcSimple
 }
 
-var tcPresets = []tcPreset{
-	{"ocean", "Ocean", tcSimple{"#1a1b26", "#c0caf5", "#7aa2f7", "#9ece6a"}, tcSimple{"#f5f5f5", "#343b58", "#2e7de9", "#587539"}},
-	{"forest", "Forest", tcSimple{"#1e2326", "#d3c6aa", "#a7c080", "#83c092"}, tcSimple{"#fdf6e3", "#5c6a72", "#8da101", "#35a77c"}},
-	{"sunset", "Sunset", tcSimple{"#1f1d2e", "#e0def4", "#eb6f92", "#f6c177"}, tcSimple{"#faf4ed", "#575279", "#b4637a", "#ea9d34"}},
-	{"nord", "Nord", tcSimple{"#2e3440", "#eceff4", "#88c0d0", "#a3be8c"}, tcSimple{"#eceff4", "#2e3440", "#5e81ac", "#a3be8c"}},
-	{"monokai", "Monokai", tcSimple{"#272822", "#f8f8f2", "#66d9ef", "#a6e22e"}, tcSimple{"#fafafa", "#272822", "#0095d8", "#7eb105"}},
+// tcPresetSeed selects only roles from the reviewed original native palette
+// table. The five Simple chips remain distinct in each appearance mode.
+func tcPresetSeed(name, accent, secondary string) tcSimple {
+	b := tcThemes[name].Base30
+	return tcSimple{b["black"], b["white"], b[accent], b[secondary]}
 }
 
-var tcDefaultSimple = tcSimple{"#1e222a", "#abb2bf", "#61afef", "#98c379"}
+var tcPresets = []tcPreset{
+	{"harbor", "Harbor", tcPresetSeed("tori-harbor", "blue", "green"), tcPresetSeed("tori-glacier", "blue", "green")},
+	{"studio", "Studio", tcPresetSeed("tori-studio-dark", "blue", "green"), tcPresetSeed("tori-studio-light", "blue", "green")},
+	{"orbit", "Orbit", tcPresetSeed("tori-orbit", "blue", "green"), tcPresetSeed("tori-daybreak", "blue", "green")},
+	{"grid", "Grid", tcPresetSeed("tori-grid-dark", "blue", "green"), tcPresetSeed("tori-glacier", "purple", "green")},
+	{"warm", "Warm", tcPresetSeed("tori-harbor", "orange", "yellow"), tcPresetSeed("tori-studio-light", "orange", "yellow")},
+}
+
+var tcDefaultSimple = tcPresetSeed("tori-harbor", "blue", "green")
 
 // tcSimpleOf reads a saved theme's four simple colours back from the keys
 // tcGenerate writes them to (base_30 black, white, blue, green; base_16
@@ -478,26 +492,14 @@ func tcGeneratesTheme(s tcSimple, typ string, b30, b16 map[string]string) bool {
 	return same(g30, b30) && same(g16, b16)
 }
 
+// A fresh editor gets a private copy of the complete original Harbor
+// records. Editing these maps cannot mutate the shared native catalog.
 func tcDefaultBase30() map[string]string {
-	return map[string]string{
-		"white": "#abb2bf", "darker_black": "#1b1f27", "black": "#1e222a", "black2": "#252931",
-		"one_bg": "#282c34", "one_bg2": "#353b45", "one_bg3": "#373b43", "grey": "#42464e",
-		"grey_fg": "#565c64", "grey_fg2": "#6f737b", "light_grey": "#6f737b", "red": "#e06c75",
-		"baby_pink": "#DE8C92", "pink": "#ff75a0", "line": "#31353d", "green": "#98c379",
-		"vibrant_green": "#7eca9c", "nord_blue": "#81A1C1", "blue": "#61afef", "yellow": "#e7c787",
-		"sun": "#EBCB8B", "purple": "#de98fd", "dark_purple": "#c882e7", "teal": "#519ABA",
-		"orange": "#fca2aa", "cyan": "#a3b8ef", "statusline_bg": "#22262e", "lightbg": "#2d3139",
-		"pmenu_bg": "#61afef", "folder_bg": "#61afef",
-	}
+	return tcCopyMap(tcThemes["tori-harbor"].Base30)
 }
 
 func tcDefaultBase16() map[string]string {
-	return map[string]string{
-		"base00": "#1e222a", "base01": "#353b45", "base02": "#3e4451", "base03": "#545862",
-		"base04": "#565c64", "base05": "#abb2bf", "base06": "#b6bdca", "base07": "#c8ccd4",
-		"base08": "#e06c75", "base09": "#d19a66", "base0A": "#e5c07b", "base0B": "#98c379",
-		"base0C": "#56b6c2", "base0D": "#61afef", "base0E": "#c678dd", "base0F": "#be5046",
-	}
+	return tcCopyMap(tcThemes["tori-harbor"].Base16)
 }
 
 // ---- color-groups-config.ts ----
