@@ -229,10 +229,17 @@ copy. Subsequent PR #45 replaced the named native custom-theme editor
 seed tables, the dedicated share-window background, and Android light
 and dark launcher background resources with original roles. This is
 limited to the reviewed named source paths, not all auxiliary windows,
-launcher or widget resources. Remaining unreviewed application-wide
-colors and assets, other dependency resource and notice obligations,
-the optional plugin's inherited VS Code-style default colors, and
-vendored terminal library assets remain separate HOLD items. Native
+launcher or widget resources. The optional terminal package's stock ANSI tables now also use the original
+Tori Harbor and Tori Daybreak generated records directly (dark/light),
+instead of the inherited named VS Code-style 16-color tables. Host UI
+background and foreground, optional cursor/selection/search defaults,
+mode selection, and partial user theme/file precedence remain unchanged.
+No stock default reads a user theme file. Selected ANSI role contrast on
+the current host defaults is checked; dark ANSI black intentionally sits
+near the background, not a claim of full-terminal accessibility.
+Remaining unreviewed application-wide colors and assets, other dependency
+resource and notice obligations, and vendored terminal library assets
+remain separate HOLD items. Native
 dependency/linking and distribution rights still require separate
 review. Source parity or compile-only
 tests do not authorize actual runtime launch, packaging, signing,

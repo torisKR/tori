@@ -29,33 +29,33 @@ type Theme struct {
 	Palette [16]ui.Color
 }
 
-// DarkTheme returns the colors of terminals in dark windows: the window's
-// background and text, with Visual Studio Code's palette.
+// The local generator fixes this array's order as Tori Harbor, Tori Orbit,
+// Tori Daybreak, Tori Glacier. The catalog test asserts these stock indices
+// against the named generated records. Read the bundled data directly:
+// GhosttyTheme would also check user directories, which is not appropriate
+// for a stock default or a partial theme's missing colors.
+const (
+	toriStockDarkIndex  = 0 // Tori Harbor
+	toriStockLightIndex = 2 // Tori Daybreak
+)
+
+// DarkTheme returns a fresh dark-window theme: the host window's background
+// and text, with the original Tori Harbor bundled ANSI palette.
 func DarkTheme() *Theme {
 	ut := ui.DarkTheme()
 	return &Theme{
 		Foreground: ut.Text, Background: ut.Background,
-		Palette: [16]ui.Color{
-			ui.Hex("#000000"), ui.Hex("#cd3131"), ui.Hex("#0dbc79"), ui.Hex("#e5e510"),
-			ui.Hex("#2472c8"), ui.Hex("#bc3fbc"), ui.Hex("#11a8cd"), ui.Hex("#e5e5e5"),
-			ui.Hex("#666666"), ui.Hex("#f14c4c"), ui.Hex("#23d18b"), ui.Hex("#f5f543"),
-			ui.Hex("#3b8eea"), ui.Hex("#d670d6"), ui.Hex("#29b8db"), ui.Hex("#ffffff"),
-		},
+		Palette: ghosttyThemes[toriStockDarkIndex].theme().Palette,
 	}
 }
 
-// LightTheme returns the colors of terminals in light windows: the
-// window's background and text, with Visual Studio Code's palette.
+// LightTheme returns a fresh light-window theme: the host window's background
+// and text, with the original Tori Daybreak bundled ANSI palette.
 func LightTheme() *Theme {
 	ut := ui.LightTheme()
 	return &Theme{
 		Foreground: ut.Text, Background: ut.Background,
-		Palette: [16]ui.Color{
-			ui.Hex("#000000"), ui.Hex("#cd3131"), ui.Hex("#00bc00"), ui.Hex("#949800"),
-			ui.Hex("#0451a5"), ui.Hex("#bc05bc"), ui.Hex("#0598bc"), ui.Hex("#555555"),
-			ui.Hex("#666666"), ui.Hex("#cd3131"), ui.Hex("#14ce14"), ui.Hex("#b5ba00"),
-			ui.Hex("#0451a5"), ui.Hex("#bc05bc"), ui.Hex("#0598bc"), ui.Hex("#a5a5a5"),
-		},
+		Palette: ghosttyThemes[toriStockLightIndex].theme().Palette,
 	}
 }
 
