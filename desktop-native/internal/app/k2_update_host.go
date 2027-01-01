@@ -68,6 +68,10 @@ func (a *App) k2Upd() *k2UpdHost {
 // k2UpdateHostStart serves the endpoint (once) and keeps it registered
 // with client's server. Called on every backend connect.
 func (a *App) k2UpdateHostStart(client *api.Client) {
+	// A manual local metadata check needs no inherited listener or registration loop.
+	if !aboutUpdatesEnabled() {
+		return
+	}
 	h := a.k2Upd()
 	h.once.Do(func() { h.err = a.k2UpdServe(h) })
 	if h.err != nil {

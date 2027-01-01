@@ -102,9 +102,11 @@ func (a *App) settingsAbout(c *ui.Context, p *theme.Palette) {
 		// (upd_schedule.go).
 		sGroup(c.Key("about"), p, "", func() {
 			aboutVersionRow(c, p, aboutVersion(), func() { a.ux24CopyVersion(c, p, st) }) // ux24_version.go
-			a.aboutUpdateRow(c, p, st, u, supported)
 			if supported {
+				a.aboutUpdateRow(c, p, st, u, supported)
 				a.aboutScheduleRows(c, p)
+			} else {
+				a.toriReleaseUpdateRow(c, p)
 			}
 		})
 		if supported {
@@ -118,7 +120,9 @@ func (a *App) settingsAbout(c *ui.Context, p *theme.Palette) {
 		})
 	})
 	a.supportDialog(c, p, &st.supportOpen, &st.sup)
-	a.aboutRestartDialog(c, p, st, u)
+	if supported {
+		a.aboutRestartDialog(c, p, st, u)
+	}
 }
 
 // aboutDesc is a line of small grey text.

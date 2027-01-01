@@ -122,7 +122,9 @@ jobs:
           python3 -B -m unittest discover -s scripts -p test_tori_lock_snapshot_materializer.py -v
           python3 -B -m unittest discover -s scripts -p test_tori_release_gate.py -v
       - name: Test offline blocked distribution drafts
-        run: python -B -m unittest discover -s tools -p test_prepare_tori_distribution.py -v
+        run: |
+          python -B -m unittest discover -s tools -p test_prepare_tori_distribution.py -v
+          python3 -B -m unittest discover -s scripts -p test_tori_native_cd.py -v
       - name: Test the exclusive source-preview packager guard without executing it
         working-directory: desktop-native/cmd/almapack
         env:
@@ -385,7 +387,7 @@ jobs:
         working-directory: desktop-native
         env:
           GOPROXY: off
-        run: go test -mod=readonly -count=1 -v ./packaging/tori ./packaging/tori/stageidentity
+        run: go test -mod=readonly -count=1 -v ./packaging/tori ./packaging/tori/stageidentity ./packaging/tori/payloadverify ./packaging/tori/nativepack ./internal/toriupdate
       - name: Test legacy host and log migration refusal without loading the app
         working-directory: desktop-native/internal/app
         env:
@@ -430,7 +432,7 @@ jobs:
           files_text=$(go list -mod=readonly -f '{{join .GoFiles "\n"}}' .)
           test -n "$files_text"
           mapfile -t files <<< "$files_text"
-          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go tori_kiro_quota_test.go menus_recorder_poll_test.go menus_tray_test.go quota_glance_test.go hdt_sidebar_layout_test.go tori_quota_freshness_test.go tori_quota_cockpit_test.go tori_room_sidebar_state_test.go tori_room_sidebar_presentation_test.go tori_room_sidebar_integration_test.go tori_palette_migration_test.go tori_default_palette_test.go tori_seed_palette_test.go settings_themeconfig_edit_test.go artifacts_term_vt_test.go poi_theme_test.go sidebar_personal_test.go gl_composer_glow_test.go tori_bots_refresh_cancel_test.go app_test.go composer_perm_test.go settings_search_test.go settings_bots_slow_test.go bots_picture_test.go sidebar_personal_picture_test.go tori_bot_picture_admission_test.go tori_bot_picture_fairness_test.go tori_bot_picture_lifecycle_test.go settings_daemon_test.go settings_daemon_preview_test.go settings_worktrees_dir_test.go -run '^(TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)|TestToriBotsRefresh.*|TestToriBotPicture.*|TestBotPicture|TestSidebarPersonalPicture|TestTori(KiroTerminalObservation|PairedQuotaStatusOnly|QuotaFailureAndLateHostResponse|QuotaCockpitPresentation|RoomSidebar(Projection|EventAndInvalidation|Presentation|LabelsAndContrast|Integration(Offscreen|Epoch|ReadRecovery)))|TestToriPreviewDaemon(EntryPoints|MarkerExact)|TestToriPaletteMigration(Fallback|HeldExclusion)|TestToriDefaultPaletteParity|TestToriSeed(DefaultMaps|PresetRoles|GenerateUsesOriginalModeAccent)|TestThemeEditor(OpensWithSavedSimpleColors|OpensTunedThemeInAdvanced|NewThemeStartsSimpleWithDefaults)|TestVTColorQueries|TestToriStudio(Themes|ComposerSquare|ButtonIsFlat)|TestSidebarPersonal(StaysUnderStudio|Grows)|TestGlComposerEdge(PaintsOnly)?|TestSettingsCloudSyncUnavailable|TestMenusRecorder.*|TestMenusTray.*|TestQuota(Left|Chosen|Fit|WindowsChosen|Glance|NoRoom|ResetTime|OldServer))$' -count=1 -v
+          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go tori_kiro_quota_test.go menus_recorder_poll_test.go menus_tray_test.go quota_glance_test.go hdt_sidebar_layout_test.go tori_quota_freshness_test.go tori_quota_cockpit_test.go tori_room_sidebar_state_test.go tori_room_sidebar_presentation_test.go tori_room_sidebar_integration_test.go tori_palette_migration_test.go tori_default_palette_test.go tori_seed_palette_test.go settings_themeconfig_edit_test.go artifacts_term_vt_test.go poi_theme_test.go sidebar_personal_test.go gl_composer_glow_test.go tori_bots_refresh_cancel_test.go app_test.go composer_perm_test.go settings_search_test.go settings_bots_slow_test.go bots_picture_test.go sidebar_personal_picture_test.go tori_bot_picture_admission_test.go tori_bot_picture_fairness_test.go tori_bot_picture_lifecycle_test.go settings_daemon_test.go settings_daemon_preview_test.go settings_worktrees_dir_test.go tori_release_update_test.go -run '^(TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)|TestToriBotsRefresh.*|TestToriBotPicture.*|TestBotPicture|TestSidebarPersonalPicture|TestTori(KiroTerminalObservation|PairedQuotaStatusOnly|QuotaFailureAndLateHostResponse|QuotaCockpitPresentation|RoomSidebar(Projection|EventAndInvalidation|Presentation|LabelsAndContrast|Integration(Offscreen|Epoch|ReadRecovery)))|TestToriPreviewDaemon(EntryPoints|MarkerExact)|TestToriPaletteMigration(Fallback|HeldExclusion)|TestToriDefaultPaletteParity|TestToriSeed(DefaultMaps|PresetRoles|GenerateUsesOriginalModeAccent)|TestThemeEditor(OpensWithSavedSimpleColors|OpensTunedThemeInAdvanced|NewThemeStartsSimpleWithDefaults)|TestVTColorQueries|TestToriStudio(Themes|ComposerSquare|ButtonIsFlat)|TestSidebarPersonal(StaysUnderStudio|Grows)|TestGlComposerEdge(PaintsOnly)?|TestSettingsCloudSyncUnavailable|TestToriRelease.*|TestMenusRecorder.*|TestMenusTray.*|TestQuota(Left|Chosen|Fit|WindowsChosen|Glance|NoRoom|ResetTime|OldServer))$' -count=1 -v
       - name: Test metadata and pure desktop account guards without GUI
         working-directory: desktop-native
         env:

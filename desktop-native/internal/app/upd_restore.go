@@ -32,7 +32,7 @@ const (
 var (
 	updRestoreNow         = time.Now
 	updRestoreWaitTimeout = 30 * time.Second
-	updRestoreAuto        = func() bool { return !testing.Testing() }
+	updRestoreAuto        = func() bool { return !testing.Testing() && pkgUpdatesEnabled() }
 	updManualRelaunch     = pkgRelaunch
 )
 
@@ -217,6 +217,9 @@ func (a *App) updMainWindowHandle() uintptr {
 // supported, the OS workspace/virtual desktop) right before an update relaunch
 // so the next launch lands back where the user was.
 func (a *App) updSaveRestore() {
+	if !testing.Testing() && !pkgUpdatesEnabled() {
+		return
+	}
 	r := a.rcRoot()
 	snap := r.updCaptureRestore()
 	if ws := updCaptureOSWorkspace(r.updMainWindowHandle()); ws != nil {
@@ -234,6 +237,9 @@ func (a *App) updSaveRestore() {
 // Settings → About: save the current view right before quitting, and
 // relaunch.
 func (a *App) updRestartUser() {
+	if !testing.Testing() && !pkgUpdatesEnabled() {
+		return
+	}
 	r := a.rcRoot()
 	r.updRestartNow(func() { // upd_latest.go: into the staged one, at once
 		r.updSaveRestore()

@@ -160,6 +160,9 @@ func (a *App) Gd1Start(shown bool) {
 // proxy, general.autoDownloadUpdates) come from the settings row, as
 // auto-updater.ts reads them from the database.
 func (a *App) gd1ClientOnlyUpdater() {
+	if !aboutUpdatesEnabled() {
+		return
+	}
 	var data struct {
 		Network json.RawMessage `json:"network"`
 	}

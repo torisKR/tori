@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13263,
+  "unchanged_original_paths": 13260,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -130,7 +130,7 @@
     {
       "path": "desktop-native/internal/app/app.go",
       "original_blob": "ce3333ddf06983dac5d945ebe7f7f2992ff41908",
-      "candidate_blob": "05461e94d1f1a3e6a81aed7517f5613504b8d384"
+      "candidate_blob": "a4f1d3aa9268e2adb45743cb0e091efd9b9905e5"
     },
     {
       "path": "desktop-native/internal/app/app_icon_sync.go",
@@ -330,7 +330,7 @@
     {
       "path": "desktop-native/internal/app/gd1_launch.go",
       "original_blob": "bb31459a810563df23896b2560f2f717f75fad4f",
-      "candidate_blob": "c3715882a357526add46d590e07beccf4f3819c8"
+      "candidate_blob": "6d54bdec3b681b252c85e39a16f3f1295ddc2ef9"
     },
     {
       "path": "desktop-native/internal/app/gd1_store.go",
@@ -406,6 +406,11 @@
       "path": "desktop-native/internal/app/hds_worktree.go",
       "original_blob": "b13fab53ef31cae4cf78bc732a19f1f409dfbec1",
       "candidate_blob": "23a19e193ff3a7e1e2271e8f6aa38caaeee63c63"
+    },
+    {
+      "path": "desktop-native/internal/app/k2_update_host.go",
+      "original_blob": "b98a6b04b8e90c6de50e8722abfac9410a9d1cef",
+      "candidate_blob": "2f9912667ead77fadffee4fdf5f90153ad80e016"
     },
     {
       "path": "desktop-native/internal/app/ks_keyfile.go",
@@ -540,7 +545,7 @@
     {
       "path": "desktop-native/internal/app/pkgupd_updater.go",
       "original_blob": "e97790f1affcfb0a0dac71c8473599c064aa9800",
-      "candidate_blob": "74f74c0bd9047c34cdf6df0ddd988f0a35a95992"
+      "candidate_blob": "f950aeceee67638fdd71e8d1d84e0f016494c4bf"
     },
     {
       "path": "desktop-native/internal/app/poi_theme.go",
@@ -590,7 +595,7 @@
     {
       "path": "desktop-native/internal/app/settings_about.go",
       "original_blob": "37e867003b7698ca4f31ff5bfb5faf587294d127",
-      "candidate_blob": "b69520814ca8493b9fa9dca95bfef51ef94bc63f"
+      "candidate_blob": "afb7b0be98e07a477aacc00bb06221b60f49bcbc"
     },
     {
       "path": "desktop-native/internal/app/settings_about_align_test.go",
@@ -721,6 +726,11 @@
       "path": "desktop-native/internal/app/term_theme_shots_test.go",
       "original_blob": "eea19e2392022310addf752143f39730f888801c",
       "candidate_blob": "300b8d5ff1368f859a804115671097ef8ea4c132"
+    },
+    {
+      "path": "desktop-native/internal/app/upd_restore.go",
+      "original_blob": "20f1e31540b4a1bdf9a3fe980ebadf56db230536",
+      "candidate_blob": "2bffcd2449874819d94a6ed20a9a78327cd5b992"
     },
     {
       "path": "desktop-native/internal/app/ux21_launchtheme_test.go",
@@ -971,6 +981,11 @@
       "path": "desktop-native/scripts/z1-electron-takeover-win.ps1",
       "original_blob": "8c8a90e03f55d12cf47c75b7d1494c4d457be829",
       "candidate_blob": "0d2d251b32f8b041ec19a79e043e35f606c26ea3"
+    },
+    {
+      "path": "desktop-native/selftest.go",
+      "original_blob": "1d8512b6fe17747bdf18036d54ebfb3707530d6d",
+      "candidate_blob": "a8a9c6353af3892a426ad054873ece14f2f59271"
     },
     {
       "path": "desktop-native/third_party/mygo/cmd/mygo/slug.go",
