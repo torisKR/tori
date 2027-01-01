@@ -11733,6 +11733,10 @@ Write it in the same language as the user's message (or the agent's reply if the
     }
 
     private async getModels(_req: express.Request, res: express.Response) {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') {
+            // No stored provider credentials or plugin model registry in preview.
+            return res.json({ data: [] });
+        }
         try {
             const providersWithModels = databaseService.getAllProviders().filter(provider => provider.enabled);
 
@@ -11816,6 +11820,7 @@ Write it in the same language as the user's message (or the agent's reply if the
     // go-bridge(providers): moved out of getModels unchanged, so GET /api/models and
     // the Go server's /__alma_go/plugin-models list the same plugin models.
     private async getPluginModelsForAPI() {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return [];
         const pluginProviderModels: Array<{
             providerId: string;
             providerName: string;
@@ -37043,10 +37048,12 @@ ${memoryList}`;
 
         // Email channel runners need the database, so they start here rather than
         // at route-setup time (which runs in the constructor).
-        try {
-            emailChannelManager.startRunners();
-        } catch (err) {
-            console.error('[Email] Failed to start email account runners:', err);
+        if (process.env.TORI_SOURCE_PREVIEW !== '1') {
+            try {
+                emailChannelManager.startRunners();
+            } catch (err) {
+                console.error('[Email] Failed to start email account runners:', err);
+            }
         }
 
         // Note: resetStuckGenerations is called AFTER cleanupStaleToolStates (in server listen callback)
@@ -37054,33 +37061,38 @@ ${memoryList}`;
         logServer('Startup recovery will run after server is ready');
 
         // Initialize model capabilities cache and MCP client in background (don't block app startup)
-        logServer('Starting background initializations...');
-        initializeCapabilitiesCache().catch(error => {
-            console.error('[Capabilities] Background initialization failed:', error);
-        });
-        // A gateway's model windows can change after a model was added.
-        if (!GO_GATEWAY_LIMITS) startGatewayLimitsRefresh();
-        if (databaseService.getAllProviders().some(provider => provider.enabled && provider.type === 'aihubmix')) {
-            getAihubmixModelCatalog().catch(error => {
-                console.error('[AIHubMix] Background model catalog initialization failed:', error);
+        // These automatic initializers can read persisted provider, email or MCP
+        // credentials, invoke tools, or connect to external services. They remain
+        // disabled in the source preview, even with an ordinary native-bundle flag.
+        if (process.env.TORI_SOURCE_PREVIEW !== '1') {
+            logServer('Starting background initializations...');
+            initializeCapabilitiesCache().catch(error => {
+                console.error('[Capabilities] Background initialization failed:', error);
+            });
+            // A gateway's model windows can change after a model was added.
+            if (!GO_GATEWAY_LIMITS) startGatewayLimitsRefresh();
+            if (databaseService.getAllProviders().some(provider => provider.enabled && provider.type === 'aihubmix')) {
+                getAihubmixModelCatalog().catch(error => {
+                    console.error('[AIHubMix] Background model catalog initialization failed:', error);
+                });
+            }
+            // Ensure the bundled computer-use MCP server is registered before the
+            // client starts — this way the first init picks it up. See
+            // electron/mcp-servers/computer-use-register.ts for the rationale.
+            // The headless server has no screen to drive, so it never adds it;
+            // the native desktop app's server (ALMA_NATIVE_BUNDLE) does.
+            try {
+                if (process.env.ALMA_HEADLESS !== '1' || process.env.ALMA_NATIVE_BUNDLE === '1') {
+                    const { registerComputerUseMCPServer } = await import('./mcp-servers/computer-use-register');
+                    registerComputerUseMCPServer();
+                }
+            } catch (e) {
+                console.error('[MCP] computer-use auto-register failed:', e);
+            }
+            mcpClientManager.initialize().catch(error => {
+                console.error('[MCP] Background initialization failed:', error);
             });
         }
-        // Ensure the bundled computer-use MCP server is registered before the
-        // client starts — this way the first init picks it up. See
-        // electron/mcp-servers/computer-use-register.ts for the rationale.
-        // The headless server has no screen to drive, so it never adds it;
-        // the native desktop app's server (ALMA_NATIVE_BUNDLE) does.
-        try {
-            if (process.env.ALMA_HEADLESS !== '1' || process.env.ALMA_NATIVE_BUNDLE === '1') {
-                const { registerComputerUseMCPServer } = await import('./mcp-servers/computer-use-register');
-                registerComputerUseMCPServer();
-            }
-        } catch (e) {
-            console.error('[MCP] computer-use auto-register failed:', e);
-        }
-        mcpClientManager.initialize().catch(error => {
-            console.error('[MCP] Background initialization failed:', error);
-        });
 
         // Initialize skills manager with database callbacks
         skillsManager.setDBCallbacks(

@@ -10,7 +10,6 @@ import (
 	"log"
 	"os"
 	"runtime"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -120,15 +119,13 @@ func main() {
 		}
 		a.BackendDeadline() // bk_wait.go: no endless spinner
 		go func() {
-			env := sync.OnceValue(app.SafeStorageEnv) // ss_server_key.go: the secrets table's keychain key
-			go env()                                  // asked now, waited for only when the server starts
+			// Source Preview does not open or initialize any credential store.
+			// The backend preview policy independently denies credential storage.
 			s, err := sidecar.StartWith(context.Background(), sidecar.Options{
-				Attach:          true,
-				Output:          app.Fa6LogOutput(),
-				EnvLater:        env,
-				AppVersion:      mygo.App.Version(),
-				KeychainService: sidecar.DetectKeychainService(),
-				OnSpawn:         func(s *sidecar.Server) { server.Store(s) },
+				Attach:     true,
+				Output:     app.Fa6LogOutput(),
+				AppVersion: mygo.App.Version(),
+				OnSpawn:    func(s *sidecar.Server) { server.Store(s) },
 			})
 			if err != nil {
 				log.Printf("backend: %v", err)

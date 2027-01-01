@@ -6,6 +6,9 @@ import "encoding/base64"
 // ("enc:", checked to open to the same value), else "plain:" + base64 (no
 // key, or the seal failed).
 func SealKey(key []byte, value string) string {
+	if CredentialsDisabled() {
+		return "" // never emit a plaintext fallback in preview
+	}
 	if s, err := sealValue(key, value); err == nil {
 		return s
 	}

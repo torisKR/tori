@@ -26,6 +26,10 @@ jobs:
         with:
           go-version: '1.26.0'
           cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.11'
@@ -61,6 +65,10 @@ jobs:
         run: node --test tools/test_tori_node_startup.mjs
       - name: Verify actual Node credential HTTP preview middleware offline
         run: node --test tools/test_tori_node_http_preview.mjs
+      - name: Verify selected credential-bearing Node startup denial offline
+        run: node --test tools/test_tori_node_credential_boot.mjs
+      - name: Test selected Node credential stores with synthetic fixtures
+        run: node --test tools/test_tori_node_storage_preview.mjs
       - name: Test offline blocked distribution drafts
         run: python -B -m unittest discover -s tools -p test_prepare_tori_distribution.py -v
       - name: Test the exclusive source-preview packager guard without executing it
@@ -105,12 +113,21 @@ jobs:
         run: |
           go test -buildvcs=false -mod=readonly -p 2 ./internal/bots -run '^Test(RoomSemCanceledBeforeAcquire|RoomProfiles|InvalidRoomProfilesReject|SharedRoomAdmissionBoundsEveryWorker|RoomAdmissionCanceledWaiterDoesNotStealSlot|RoomAdmissionPoolsIndependentAndReleaseIdempotent|RoomWakesEveryMemberAtOnce|RoomStopStopsEveryLane|RoomStopTakesAFiredWakeAway|RoomProfileConstructorPreservesDefaultAndRejectsInvalid|RoomEcoProfileSharesThinkingCapAcrossActualRoomWakes|RoomFocusStopCancelsQueuedRoomWhileAnotherHoldsSlot|RoomAdmissionQueueVisibleAndLanesDeferred|RoomAdmissionQueueStopWithoutCreatingLanes|RoomAdmissionQueueNotificationDoesNotBlockAdmission|RoomAdmissionQueueNotificationNoTransportDeadline|RoomAdmissionQueueNotificationAfterRoomDeleted|ToriListRoomsResolvesRepeatedDisplayProfilesOnce|ToriListRoomsDisjointAndMalformedProfiles|ToriListRoomsCancelledContextCannotUseCachedMember)$' -count=1
           go test -buildvcs=false -mod=readonly -p 2 ./internal/toripreview ./internal/turnprompt ./internal/xmas -run '^Test(LocalOnlyDisabledRoutes|LocalPreviewHealthAndAllowed|CredentialRoutesDeniedInPreview|ToriSeasonalMarkerDisabledForEverySurface|StripLegacyMarker)$' -count=1
-      - name: Test refused SSH askpass entrypoint without launching the server
+      - name: Test refused SSH askpass and secure-store environment entrypoint without launching the server
         working-directory: server-go/cmd/alma-server
         env:
           GOPROXY: off
           GO111MODULE: 'off'
-        run: go test -count=1 -v tori_preview_askpass.go tori_preview_askpass_test.go tori_preview_askpass_entry_test.go
+        run: go test -count=1 -v tori_preview_askpass.go tori_preview_askpass_test.go tori_preview_askpass_entry_test.go tori_preview_secure_env.go tori_preview_secure_env_test.go tori_preview_secure_entry_test.go
+      - name: Test selected backend credential stores with synthetic fixtures
+        working-directory: server-go
+        env:
+          GOPROXY: off
+        run: |
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-secure-store.XXXXXX")
+          mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 1 ./internal/secrets ./internal/providers ./internal/mcpoauth ./internal/claudesub -run '^TestToriPreview' -count=1 -v -timeout=120s
       - name: Test backend legacy startup guards with synthetic home
         working-directory: server-go
         env:
@@ -214,7 +231,7 @@ jobs:
           go_bin="$(command -v go)"
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-preview-launch.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
-          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$gomodcache" GOCACHE="$gocache" GOMAXPROCS=2 "$go_bin" test -buildvcs=false -mod=readonly -p 1 ./internal/sidecar -run '^(TestToriPreview(DirectPathSkipsShell|PrewarmSkipsJob|FixPathDoesNotChangePATHOrConsumeOnce|PrewarmCancelsPendingOrdinaryJob|FixDiscardsCompletedOrdinaryJob|FixRechecksModeAfterTakenJob|StartWithDropsPathBeforeLaunch|LegacyHelperRejected|OverrideRejectedByResolvers|StartRejectsBeforeResolution|LaunchEnvExactMarkerAndEmpty|StartRejectsAndDiscardsPendingPath|NativeLaunchGuardBeforeSetup)|TestTori(LegacyHelperOffAndNonPreviewPreserved|NonPreviewOverrideResolutionPreserved)|TestFa6(ParseShellPath|MergePath)|TestZ1NodeArgs|TestZ1RunAsNodeOff|TestResolveBundle|TestBundleDir|TestCommandStripsBundleIdentifier)$' -count=1 -v
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$gomodcache" GOCACHE="$gocache" GOMAXPROCS=2 "$go_bin" test -buildvcs=false -mod=readonly -p 1 ./internal/sidecar -run '^(TestToriPreview(DirectPathSkipsShell|PrewarmSkipsJob|FixPathDoesNotChangePATHOrConsumeOnce|PrewarmCancelsPendingOrdinaryJob|FixDiscardsCompletedOrdinaryJob|FixRechecksModeAfterTakenJob|StartWithDropsPathBeforeLaunch|LegacyHelperRejected|OverrideRejectedByResolvers|StartRejectsBeforeResolution|LaunchEnvExactMarkerAndEmpty|StartRejectsAndDiscardsPendingPath|NativeLaunchGuardBeforeSetup|CredentialEnvRejectsAllInputs|CredentialEnvNeverCallsLateLookup|CredentialEnvOwnedMarker)|TestTori(LegacyHelperOffAndNonPreviewPreserved|NonPreviewOverrideResolutionPreserved)|TestFa6(ParseShellPath|MergePath)|TestZ1NodeArgs|TestZ1RunAsNodeOff|TestResolveBundle|TestBundleDir|TestCommandStripsBundleIdentifier)$' -count=1 -v
       - name: Test legacy host and log migration refusal without loading the app
         working-directory: desktop-native/internal/app
         env:
@@ -224,7 +241,7 @@ jobs:
           go_bin="$(command -v go)"
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-legacy-isolation.XXXXXX")
           mkdir -p "$test_home/tmp"
-          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOENV=off GOWORK=off GO111MODULE=off GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOCACHE="$gocache" GOMAXPROCS=2 "$go_bin" test tori_handoff_isolation_test.go tori_log_dir.go tori_log_dir_test.go tori_legacy_log_isolation_test.go tori_launch_trace_isolation_test.go -run '^(TestToriLegacyHandoffImportNotReachable|TestToriLegacyLogMigrationNotAutomatic|TestToriLegacyLogDataPolicyWired|TestToriLogDataDirNoLegacyFallback|TestToriZoomPathRequiresDataDir|TestToriLegacyLaunchTraceHooksRemoved|TestToriLaunchTraceReadOnlyCountersRemain)$' -count=1 -v
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOENV=off GOWORK=off GO111MODULE=off GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOCACHE="$gocache" GOMAXPROCS=2 "$go_bin" test tori_handoff_isolation_test.go tori_log_dir.go tori_log_dir_test.go tori_legacy_log_isolation_test.go tori_launch_trace_isolation_test.go tori_preview_credential_isolation_test.go -run '^(TestToriLegacyHandoffImportNotReachable|TestToriLegacyLogMigrationNotAutomatic|TestToriLegacyLogDataPolicyWired|TestToriLogDataDirNoLegacyFallback|TestToriZoomPathRequiresDataDir|TestToriLegacyLaunchTraceHooksRemoved|TestToriLaunchTraceReadOnlyCountersRemain|TestToriPreviewCredentialBoundaries|TestToriMainDoesNotPrewarmCredentialStore)$' -count=1 -v
       - name: Test read-only desktop preflight without loading the app
         working-directory: desktop-native
         env:

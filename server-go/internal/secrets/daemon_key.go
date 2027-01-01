@@ -67,6 +67,9 @@ func DaemonKeyServices(explicit string) []string {
 // channel credentials as the desktop app without ever storing the raw key
 // in a .plist or .service file.
 func LoadDaemonKey(ctx context.Context, explicitService, dataDir string) (keyBase64, source string, err error) {
+	if CredentialsDisabled() {
+		return "", "", ErrPreviewCredentials
+	}
 	if ctx == nil {
 		ctx = context.Background()
 	}

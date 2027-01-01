@@ -119,24 +119,43 @@ user's home or account. A test of the checker is not a test of GUI execution.
   hooks; normal read-only CPU/memory observations are not the same thing as
   profiling writes. These scoped changes do not attest to other package
   initializers, inherited process environment or all helper paths.
-- The HTTP denial is not a credential-storage redesign. A direct in-process
-  store call, other startup or tool/provider execution, other WebSocket/IPC
-  paths or the Go/Node bridge may still reach credentials or use existing configuration.
-  OS keychain access is still unverified; keyless storage can fall back to
-  reversible/plain encodings, and existing provider key and OAuth persistence
-  must be reviewed separately. Do not enter real credentials or launch against
-  real data. The tests use synthetic handlers and source inspection, not live
-  accounts, network calls, actual SSH prompts or actual profile dumps.
+- The source preview now refuses selected native secure-storage and
+  remembered-host methods instead of reading or creating an OS credential,
+  importing the original Electron key, or falling back to a temporary pairing
+  file. Native startup no longer prewarms these keys or detects the inherited
+  credential service. The desktop child environment and direct Go/Node
+  entrypoints discard the selected original-app secure-store key variables
+  rather than trusting an instance marker. The marker is not authentication.
+- In preview mode the selected Go and Node storage methods deny encryption,
+  decryption and credential mutation (including with an ambient key), with
+  empty or redacted credential reads where required for boot. This avoids
+  keyless reversible/plain credential fallback in those methods, not all
+  direct database or file access. The selected provider, MCP OAuth and
+  subscription credential methods are intentionally unavailable. Configured
+  model listing returns an empty data list without consulting stored providers
+  or the plugin model registry. Non-preview
+  library behavior remains outside the source-preview guarantee.
+- The Node startup path also skips automatic email runners, model capability
+  and gateway refresh, AIHubMix catalog and bundled MCP registration/client
+  initialization. The Go backend and Node post-listen have additional
+  messaging/webhook, provider, tool and scheduler paths that still require
+  examination. For example, Go schema rebuilds can copy stored provider or
+  MCP OAuth columns, and Go webhook startup can open a separate configured
+  listener outside the main HTTP wrapper. No network, OS credential backend, real account, actual
+  user database, full application launch, or installer was tested. No
+  credential-bearing runtime is approved, and no real credentials should be
+  entered. Other WebSocket/IPC, bridge, raw SQL, file, package initialization
+  and environment paths are still unverified.
 
 ## Remaining gates before a runnable preview
 
 | Remaining path or capability | Required evidence before executing the real app |
 | --- | --- |
 | Desktop startup, package initialization and filesystem identity | A dedicated fresh, canonical owner-controlled directory and synthetic HOME/XDG paths; no user mounts, legacy database or settings; no unsafe aliases, symlinks or inherited paths; test actual import initialization inside a constrained process. |
-| OS credentials | `SafeStorageEnv` can still call the system credential store. First deny access or replace it with synthetic keys and prove that no system keychain, Secret Service, or existing credential store can be read or modified. A missing key must not trigger plaintext secret storage. The existing native remembered-host sealer and server credential/provider storage still need validation. Never enter real credentials. |
+| OS credentials | Selected preview keychain, remembered-host and direct credential storage operations now deny instead of falling back to plaintext. Verify actual OS secure-store isolation in constrained macOS/Windows/Linux processes; review residual raw SQL, file/settings, provider, plugin, OAuth and other in-process routes. Establish an independent Tori-owned durable secure store before restoring any credential feature. Never enter real credentials. |
 | Shell / helpers / executable selection | Login-shell prewarm and the arbitrary `TORI_SERVER_CMD` / legacy Electron helper override are now denied in source preview. Other Node selection, inherited PATH/environment and helper entrypoints still need early validation and an allowlist of known, hashed executables. No real shell/profile, agent socket, or arbitrary command override. |
-| Old config, hooks, tasks, plugins and MCP | Other Go config helpers still refer to `~/.config/alma`; boot may initialize mail, MCP and skills or watch Herdr. Node module imports and plugin activation initiated outside the guarded boot chain can still execute other callbacks; explicit hooks and other plugin entrypoints are not comprehensively disabled. Each side effect needs a scoped synthetic substitute or a deny-by-default guard. |
-| Egress and IPC | Backend run can prewarm model catalogs and other providers; local route deny lists do not provide a network firewall or authorization boundary. Use a private process identity/mount namespace and verified no-egress or specifically isolated loopback networking, private IPC/display, no host credential sockets, and no live service/provider connections. |
+| Old config, hooks, tasks, plugins and MCP | Other Go config helpers still refer to `~/.config/alma`; remaining boot paths may start messaging, webhook and skill integrations or watch Herdr. Node module imports and plugin activation initiated outside the guarded boot chain can still execute other callbacks; explicit hooks and other plugin entrypoints are not comprehensively disabled. Each side effect needs a scoped synthetic substitute or a deny-by-default guard. |
+| Egress and IPC | The Go backend and other unreviewed startup or explicit paths can still prewarm catalogs or use providers; local route deny lists do not provide a network firewall or authorization boundary. Use a private process identity/mount namespace and verified no-egress or specifically isolated loopback networking, private IPC/display, no host credential sockets, and no live service/provider connections. |
 | Functional verification and resource claims | Only after the isolation gates pass, launch the actual app against empty synthetic state, check clean process ownership, bounded shutdown and a real first window. Measure idle and active CPU/RSS on equivalent workloads. Linux checks cannot validate macOS, Windows, mobile, or production packaging. |
 
 A private synthetic preview is not transferable to a normal user's machine by

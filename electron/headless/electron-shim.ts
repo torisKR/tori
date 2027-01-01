@@ -13,6 +13,7 @@ import path from 'node:path';
 import { listNativeCaptureSources, setNativeKeepAwake } from '../window-capture-native-host';
 import { nativeImage } from './native-image';
 import { createSafeStorage } from './safe-storage';
+import { requireCredentialStorage } from './preview-credentials';
 import { hardExit } from './hard-exit';
 
 // ---------------------------------------------------------------------------
@@ -242,10 +243,12 @@ export const safeStorage = {
         return false;
     },
     encryptString(plainText: string): Buffer {
-        // Fallback: base64 encode (NOT secure — used only when safeStorage unavailable)
+        requireCredentialStorage();
+        // Legacy fallback outside Source Preview: raw UTF-8 bytes, NOT secure.
         return Buffer.from(plainText, 'utf-8');
     },
     decryptString(encrypted: Buffer): string {
+        requireCredentialStorage();
         return encrypted.toString('utf-8');
     },
 };

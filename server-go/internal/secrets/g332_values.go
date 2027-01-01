@@ -41,6 +41,13 @@ import (
 // ValuesInGo: G332 is on.
 func ValuesInGo() bool { return os.Getenv("ALMA_NODE_SECRET_VALUES") != "1" }
 
+// CredentialsDisabled is the source-preview boundary. Even a well-formed
+// key inherited from a launcher does not establish ownership of that key.
+func CredentialsDisabled() bool { return os.Getenv("TORI_SOURCE_PREVIEW") == "1" }
+
+// ErrPreviewCredentials is deliberately not a "defer to Node" error.
+var ErrPreviewCredentials = errors.New("Credential storage unavailable in Tori local source preview")
+
 const (
 	plainPrefix = "plain:"
 	encPrefix   = "enc:"
@@ -150,6 +157,9 @@ func openSealed(key, enc []byte) (string, error) {
 // (a failed open is logged there and the secret left out), errNodeOnly when
 // only Node reads it as Node does.
 func openValue(key []byte, stored string) (string, error) {
+	if CredentialsDisabled() {
+		return "", ErrPreviewCredentials
+	}
 	switch {
 	case strings.HasPrefix(stored, encPrefix):
 		if key == nil {
@@ -177,6 +187,9 @@ func openValue(key []byte, stored string) (string, error) {
 // form ("enc:" sealed with key, "plain:", or the key itself) opened; ""
 // when it cannot be. errNodeOnly when only Node reads it as Node does.
 func OpenKey(key []byte, stored string) (string, error) {
+	if CredentialsDisabled() {
+		return "", ErrPreviewCredentials
+	}
 	if strings.HasPrefix(stored, encPrefix) || strings.HasPrefix(stored, plainPrefix) {
 		return openValue(key, stored)
 	}
@@ -189,6 +202,9 @@ func IsNodeOnly(err error) bool { return errors.Is(err, errNodeOnly) }
 // sealValue is set()'s stored form: encryptValue (sealed, and checked to
 // open to the same value), else the plain fallback.
 func sealValue(key []byte, value string) (string, error) {
+	if CredentialsDisabled() {
+		return "", ErrPreviewCredentials
+	}
 	if key != nil {
 		block, err := aes.NewCipher(key)
 		if err != nil {
@@ -223,6 +239,9 @@ type Value struct {
 // the table's order. why is set when Go does not read the table as Node
 // does (the caller leaves the secrets to Node).
 func Values(db *sql.DB, key []byte) ([]Value, string) {
+	if CredentialsDisabled() {
+		return nil, "" // no stored values, not a request to fall back to Node
+	}
 	if db == nil {
 		return nil, "no database"
 	}
@@ -265,6 +284,9 @@ func Values(db *sql.DB, key []byte) ([]Value, string) {
 // sealed, so the boot no longer starts Node to do it. n is how many were
 // sealed; an error leaves the rest to Node.
 func SealPlain(ctx context.Context, db *sql.DB, key []byte) (int, error) {
+	if CredentialsDisabled() {
+		return 0, nil // do not scan or migrate legacy plaintext rows at boot
+	}
 	if key == nil {
 		return 0, nil
 	}

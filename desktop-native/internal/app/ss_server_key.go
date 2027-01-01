@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"log"
+	"os"
 	"runtime"
 	"time"
 
@@ -34,6 +35,14 @@ const (
 	ssKeyWait = 8 * time.Second
 )
 
+// Source Preview has no verified Tori-owned OS credential identity yet.
+// Deny rather than probing an inherited credential service, generating a key,
+// reading a legacy mirror, or recovering an upstream key. The backend preview
+// policy separately denies credential access without a key.
+var errToriPreviewCredentials = errors.New("credential storage is unavailable in Tori Source Preview")
+
+func toriPreviewCredentialsBlocked() bool { return os.Getenv("TORI_SOURCE_PREVIEW") == "1" }
+
 // ssSecretStore is mygo.Secrets, as the key needs it.
 type ssSecretStore interface {
 	Get(key string) ([]byte, error)
@@ -44,6 +53,9 @@ type ssSecretStore interface {
 // found" makes a new one: any other failure (a locked or missing store)
 // returns the error, so an existing key is never replaced.
 func ssServerKey(store ssSecretStore) ([]byte, error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
 	b, err := store.Get(ssServerKeySecret)
 	if err == nil {
 		key, derr := base64.StdEncoding.DecodeString(string(b))
@@ -84,6 +96,9 @@ func ssEnv(key, electronKey []byte, cbcKey ...[]byte) []string {
 // server's key, and on Windows Electron Alma's safeStorage key, so secrets
 // Electron sealed still open. Never blocks longer than ssKeyWait.
 func SafeStorageEnv() []string {
+	if toriPreviewCredentialsBlocked() {
+		return nil
+	}
 	type result struct {
 		key []byte
 		err error
@@ -113,6 +128,9 @@ func SafeStorageEnv() []string {
 // with it (Node reseals them with the server's key once it has opened
 // them).
 func ssElectronCBCKey(dir string) []byte {
+	if toriPreviewCredentialsBlocked() {
+		return nil
+	}
 	if runtime.GOOS != "darwin" || dir == "" || !x3ElectronSealedPluginSecrets(dir) && !x3ElectronSealedSecretRows(dir) {
 		return nil
 	}

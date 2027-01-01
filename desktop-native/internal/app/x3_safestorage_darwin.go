@@ -14,6 +14,10 @@ import (
 // keychain's "alma Safe Storage" password (account "alma Key"). The
 // keychain asks the user first, as the item is Electron Alma's.
 func x3SafeStorageUnsealer(string) (func(string) (string, error), error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
+
 	pw := ""
 	for _, args := range [][]string{
 		{"find-generic-password", "-w", "-s", "alma Safe Storage", "-a", "alma Key"},
@@ -42,6 +46,10 @@ func x3SafeStorageGCMKey(string) ([]byte, error) { return nil, errors.ErrUnsuppo
 // team), so the item's access list lets it in without /usr/bin/security's
 // prompt; where macOS still asks, it asks for Alma.
 func x3SafeStorageCBCKey() ([]byte, error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
+
 	pw, err := mygo.Secrets.Service("alma Safe Storage").Get("alma Key")
 	if err != nil {
 		return nil, err

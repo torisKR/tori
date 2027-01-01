@@ -12,6 +12,10 @@ import (
 // password, "v11" with the secret service's (secret-tool, the libsecret
 // entry os_crypt keeps for the app), when one answers.
 func x3SafeStorageUnsealer(string) (func(string) (string, error), error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
+
 	v10 := x3SSKey("peanuts", 1)
 	v11 := z6wKWalletKey() // z6w_kwallet_linux.go: KDE's kwallet backends
 	for _, app := range []string{"alma", "Alma"} {

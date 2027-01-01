@@ -326,17 +326,20 @@ func main() {
 	if toriPreviewAskpassRequested(os.LookupEnv) {
 		log.Fatal("Tori source preview: SSH askpass is disabled")
 	}
+	if !toriPreviewScrubSecureStoreEnv(os.Environ(), os.Unsetenv) {
+		log.Fatal("Tori source preview: inherited secure-store environment could not be cleared")
+	}
 	_ = os.Setenv("TORI_SOURCE_PREVIEW", "1")
 	_ = os.Setenv("ALMA_AUTO_UPDATE", "0")
 	_ = os.Setenv("ALMA_TOOL_APPROVAL", "ask")
 	_ = os.Setenv("ALMA_DAEMON_NO_KEYCHAIN", "1")
-	for _, key := range []string{"ALMA_SERVER_VERSIONS", "ALMA_SERVER_HOME", "ALMA_KEYCHAIN_SERVICE", "ALMA_DAEMON", "ALMA_SAFE_STORAGE_ELECTRON_KEY", "ALMA_SAFE_STORAGE_ELECTRON_CBC_KEY", "SENTRY_DSN", "ALMA_POSTHOG_KEY", "ALMA_POSTHOG_HOST"} {
+	for _, key := range []string{"ALMA_SERVER_VERSIONS", "ALMA_SERVER_HOME", "ALMA_DAEMON", "SENTRY_DSN", "ALMA_POSTHOG_KEY", "ALMA_POSTHOG_HOST"} {
 		_ = os.Unsetenv(key)
 	}
 	_ = os.Unsetenv("ALMA_DATA_DIR")
 	_ = os.Unsetenv("ALMA_DEBUG_ADDR")
 	if os.Getenv("TORI_INSTANCE_ID") == "" {
-		for _, key := range []string{"ALMA_NODE_SERVER", "ALMA_NODE_BIN", "ALMA_SAFE_STORAGE_KEY"} {
+		for _, key := range []string{"ALMA_NODE_SERVER", "ALMA_NODE_BIN"} {
 			_ = os.Unsetenv(key)
 		}
 	}
@@ -372,12 +375,8 @@ func main() {
 		log.Fatalf("[alma-server] listen: %v", err)
 	}
 	env := setEnv(os.Environ(), "ALMA_PORT", strconv.Itoa(port))
-	// The secrets table's keys (desktop-native ss_server_key.go) are for
-	// Node alone: env keeps them for it, and nothing else this process
-	// starts (terminals, CLIs) inherits them.
-	os.Unsetenv("ALMA_SAFE_STORAGE_KEY")
-	os.Unsetenv("ALMA_SAFE_STORAGE_ELECTRON_KEY")
-	os.Unsetenv("ALMA_SAFE_STORAGE_ELECTRON_CBC_KEY")
+	// The preview scrubbed inherited secure-store keys before parsing arguments.
+	// The child receives no original-app credential-store material.
 	// Prevent terminals/CLIs spawned by the daemon from inheriting daemon markers.
 	os.Unsetenv("ALMA_DAEMON")
 	os.Unsetenv("ALMA_KEYCHAIN_SERVICE")

@@ -33,6 +33,7 @@ import (
 	"github.com/yetone/alma/server-go/internal/modelcaps"
 	"github.com/yetone/alma/server-go/internal/nodebridge"
 	"github.com/yetone/alma/server-go/internal/router"
+	"github.com/yetone/alma/server-go/internal/secrets"
 	"github.com/yetone/alma/server-go/internal/visionmem"
 	"github.com/yetone/alma/server-go/internal/wshub"
 )
@@ -181,6 +182,10 @@ func stringOrFalsy(v any) (string, bool) {
 
 // Create is POST /api/providers.
 func (s *Service) Create(w http.ResponseWriter, r *http.Request, body []byte, over bool) error {
+	if secrets.CredentialsDisabled() {
+		httpx.Error(w, r, http.StatusForbidden, secrets.ErrPreviewCredentials.Error())
+		return nil
+	}
 	b, ok := httpx.JSONBody(r, body, over)
 	if !ok {
 		return errDefer
@@ -314,6 +319,10 @@ func (s *Service) Create(w http.ResponseWriter, r *http.Request, body []byte, ov
 
 // Update is PUT /api/providers/:id.
 func (s *Service) Update(w http.ResponseWriter, r *http.Request, body []byte, over bool) error {
+	if secrets.CredentialsDisabled() {
+		httpx.Error(w, r, http.StatusForbidden, secrets.ErrPreviewCredentials.Error())
+		return nil
+	}
 	id := router.Param(r, "id")
 	if isPluginProvider(id) {
 		return errDefer // the icon lives in the plugin settings
@@ -453,6 +462,10 @@ func strictEqual(a, b any) bool {
 
 // Delete is DELETE /api/providers/:id.
 func (s *Service) Delete(w http.ResponseWriter, r *http.Request, _ []byte, _ bool) error {
+	if secrets.CredentialsDisabled() {
+		httpx.Error(w, r, http.StatusForbidden, secrets.ErrPreviewCredentials.Error())
+		return nil
+	}
 	db, err := s.db()
 	if err != nil {
 		return err

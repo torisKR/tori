@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/yetone/alma/server-go/internal/jsonx"
+	"github.com/yetone/alma/server-go/internal/secrets"
 )
 
 // colKind is how Drizzle maps a providers column (electron/database-schema.ts).
@@ -85,6 +86,11 @@ var errCorrupt = errors.New("providers: corrupt row")
 
 // queryRows runs a select of every column and maps the rows as Drizzle does.
 func queryRows(ctx context.Context, q querier, where string, args ...any) ([]*jsonx.Object, error) {
+	if secrets.CredentialsDisabled() {
+		// Arbitrary provider fields (URLs, commands, model metadata) can
+		// themselves contain credentials. Do not load any stored row.
+		return nil, nil
+	}
 	rows, err := q.QueryContext(ctx, `select `+selectList+` from "providers"`+where, args...)
 	if err != nil {
 		return nil, err

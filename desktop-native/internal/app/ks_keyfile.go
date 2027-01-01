@@ -51,10 +51,19 @@ type ksStore struct {
 
 // ksSecrets is the app's credential store for the keys that seal data.
 func ksSecrets() ssSecretStore {
+	if toriPreviewCredentialsBlocked() {
+		return ksStore{}
+	}
 	if !ksKeyFileOn {
 		return mygo.Secrets
 	}
 	return ksStore{store: mygo.Secrets, dir: ksKeyDir}
+}
+
+// An inert store from ksSecrets cannot become active if the process marker
+// changes later (only the actual store constructor supplies these fields).
+func (s ksStore) credentialsBlocked() bool {
+	return toriPreviewCredentialsBlocked() || s.store == nil || s.dir == nil
 }
 
 func (s ksStore) path(key string) string {
@@ -66,6 +75,9 @@ func (s ksStore) path(key string) string {
 }
 
 func (s ksStore) Get(key string) ([]byte, error) {
+	if s.credentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
 	v, err := s.store.Get(key)
 	if err == nil {
 		s.mirror(key, v)
@@ -86,6 +98,9 @@ func (s ksStore) Get(key string) ([]byte, error) {
 }
 
 func (s ksStore) Set(key string, value []byte) error {
+	if s.credentialsBlocked() {
+		return errToriPreviewCredentials
+	}
 	if err := s.store.Set(key, value); err != nil {
 		return err
 	}
@@ -95,6 +110,9 @@ func (s ksStore) Set(key string, value []byte) error {
 
 // mirror writes value to key's file unless it holds it already.
 func (s ksStore) mirror(key string, value []byte) {
+	if s.credentialsBlocked() {
+		return
+	}
 	p := s.path(key)
 	if p == "" || len(value) == 0 {
 		return
@@ -121,6 +139,9 @@ func (s ksStore) mirror(key string, value []byte) {
 
 // ksReadKeyFile is a key file's key, opened (ksOpenKeyFile).
 func ksReadKeyFile(p string) ([]byte, error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
 	b, err := os.ReadFile(p)
 	if err != nil || len(b) == 0 {
 		return nil, err

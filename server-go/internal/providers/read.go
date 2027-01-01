@@ -8,6 +8,7 @@ import (
 	"github.com/yetone/alma/server-go/internal/jsonx"
 	"github.com/yetone/alma/server-go/internal/modelcaps"
 	"github.com/yetone/alma/server-go/internal/router"
+	"github.com/yetone/alma/server-go/internal/secrets"
 )
 
 // caps runs capability ops; every result must be an object.
@@ -78,6 +79,10 @@ func listOrEmpty(v any) ([]any, bool) {
 
 // List is GET /api/providers.
 func (s *Service) List(w http.ResponseWriter, r *http.Request, _ []byte, _ bool) error {
+	if secrets.CredentialsDisabled() {
+		httpx.Error(w, r, http.StatusForbidden, secrets.ErrPreviewCredentials.Error())
+		return nil
+	}
 	db, err := s.db()
 	if err != nil {
 		return err
@@ -148,6 +153,14 @@ func (s *Service) List(w http.ResponseWriter, r *http.Request, _ []byte, _ bool)
 
 // Models is GET /api/models.
 func (s *Service) Models(w http.ResponseWriter, r *http.Request, _ []byte, _ bool) error {
+	if secrets.CredentialsDisabled() {
+		// The model picker stays available with its normal JSON shape, but
+		// does not read provider rows or wake plugin/model bridge services.
+		out := jsonx.NewObject()
+		out.Set("data", []any{})
+		httpx.JSON(w, r, http.StatusOK, out)
+		return nil
+	}
 	db, err := s.db()
 	if err != nil {
 		return err

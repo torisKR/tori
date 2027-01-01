@@ -70,6 +70,10 @@ func (s *writes) dropCache(ctx context.Context) {
 }
 
 func (s *writes) del(w http.ResponseWriter, r *http.Request, _ []byte, _ bool) error {
+	if CredentialsDisabled() {
+		httpx.Error(w, r, http.StatusForbidden, ErrPreviewCredentials.Error())
+		return nil
+	}
 	name := router.Param(r, "name")
 	if !utf8.ValidString(name) {
 		return httpx.ErrDefer
@@ -96,6 +100,10 @@ func (s *writes) del(w http.ResponseWriter, r *http.Request, _ []byte, _ bool) e
 }
 
 func (s *writes) post(w http.ResponseWriter, r *http.Request, body []byte, over bool) error {
+	if CredentialsDisabled() {
+		httpx.Error(w, r, http.StatusForbidden, ErrPreviewCredentials.Error())
+		return nil
+	}
 	if loneSurrogate.Match(body) {
 		return httpx.ErrDefer
 	}

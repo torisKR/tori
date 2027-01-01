@@ -41,6 +41,9 @@ func Register(r *router.Registry, db func() *sql.DB) {
 // List is secretsService.list(): SELECT * FROM secrets (no ORDER BY, so
 // the same table scan Node's Drizzle query makes).
 func List(db *sql.DB) ([]any, error) {
+	if CredentialsDisabled() {
+		return []any{}, nil
+	}
 	if ok, err := store.TableExists(db, "secrets"); err != nil || !ok {
 		return nil, httpx.ErrDefer
 	}

@@ -15,6 +15,7 @@
  * `hasKey`. A write that sends a route back with an empty key keeps the
  * stored one.
  */
+import { previewCredentialsDisabled, requireCredentialStorage } from './headless/preview-credentials';
 import * as electron from './headless/electron-shim';
 import type { SafeStorageLike } from './headless/safe-storage';
 
@@ -34,6 +35,7 @@ function storage(): SafeStorageLike {
 }
 
 export function sealKey(value: string, ss: SafeStorageLike = storage()): string {
+    requireCredentialStorage();
     if (ss.isEncryptionAvailable()) {
         try {
             const sealed = ENC_PREFIX + ss.encryptString(value).toString('base64');
@@ -47,6 +49,7 @@ export function sealKey(value: string, ss: SafeStorageLike = storage()): string 
 
 /** The key a sealed value holds, '' when it cannot be opened. */
 export function openKey(stored: string, ss: SafeStorageLike = storage()): string {
+    if (previewCredentialsDisabled()) return '';
     if (!stored) return '';
     try {
         if (stored.startsWith(ENC_PREFIX)) return ss.decryptString(Buffer.from(stored.slice(ENC_PREFIX.length), 'base64'));
@@ -99,6 +102,7 @@ export function parseKeyRoutes(v: unknown): KeyRoute[] {
  * for no routes.
  */
 export function sealKeyRoutes(posted: unknown, stored: unknown, ss: SafeStorageLike = storage()): KeyRoute[] | null {
+    requireCredentialStorage();
     if (posted === null || posted === undefined) return null;
     const before = new Map(parseKeyRoutes(stored).map(r => [r.id, r]));
     const out: KeyRoute[] = [];
@@ -124,6 +128,7 @@ export function keyRouteFor(routes: unknown, modelId: string): KeyRoute | undefi
 
 /** The provider a request for modelId uses: its route's key in place of the provider's. */
 export function providerForModel<T extends { apiKey: string; keyRoutes?: unknown }>(provider: T, modelId: string, ss?: SafeStorageLike): T {
+    requireCredentialStorage();
     if (!provider?.keyRoutes) return provider;
     const route = keyRouteFor(provider.keyRoutes, modelId);
     if (!route) return provider;

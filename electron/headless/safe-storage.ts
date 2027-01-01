@@ -12,7 +12,8 @@
  *
  * Without it (a plain `alma-server`, or Linux with no Secret Service) it is
  * what it always was: isEncryptionAvailable() is false and the "encryption"
- * is the UTF-8 bytes, so callers keep their plaintext fallbacks.
+ * is the UTF-8 bytes, so callers keep their plaintext fallbacks outside Source
+ * Preview. Source Preview deliberately cannot read or write credentials.
  *
  * decryptString reads everything earlier versions wrote:
  *   - the native format above, with the key;
@@ -29,6 +30,7 @@
  * The keys are taken out of process.env as soon as they are read, so the
  * shells and tools the server spawns never inherit them.
  */
+import { previewCredentialsDisabled, requireCredentialStorage, PREVIEW_CREDENTIAL_STORAGE_ERROR, discardPreviewSecureStoreEnvironment } from './preview-credentials';
 import { createCipheriv, createDecipheriv, pbkdf2Sync, randomBytes } from 'node:crypto';
 
 export const SAFE_STORAGE_KEY_ENV = 'ALMA_SAFE_STORAGE_KEY';
@@ -85,14 +87,25 @@ function openElectron(enc: Buffer, platform: NodeJS.Platform, electronKey: Buffe
 }
 
 export function createSafeStorage(env: Record<string, string | undefined>, platform: NodeJS.Platform = process.platform): SafeStorageLike {
+    if (previewCredentialsDisabled(env)) {
+        // Discard without decoding inherited key material. The returned
+        // storage stays disabled even if a caller later changes env.
+        discardPreviewSecureStoreEnvironment(env);
+        return {
+            isEncryptionAvailable: () => false,
+            encryptString: () => { throw new Error(PREVIEW_CREDENTIAL_STORAGE_ERROR); },
+            decryptString: () => { throw new Error(PREVIEW_CREDENTIAL_STORAGE_ERROR); },
+        };
+    }
     const key = takeKey(env, SAFE_STORAGE_KEY_ENV);
     const electronKey = takeKey(env, SAFE_STORAGE_ELECTRON_KEY_ENV);
     const cbcKey = takeKey(env, SAFE_STORAGE_ELECTRON_CBC_KEY_ENV, 16);
     return {
         isEncryptionAvailable(): boolean {
-            return key !== null;
+            return !previewCredentialsDisabled(env) && key !== null;
         },
         encryptString(plainText: string): Buffer {
+            requireCredentialStorage(env);
             if (!key) return Buffer.from(plainText, 'utf-8');
             const nonce = randomBytes(NONCE);
             const c = createCipheriv('aes-256-gcm', key, nonce);
@@ -100,6 +113,7 @@ export function createSafeStorage(env: Record<string, string | undefined>, platf
             return Buffer.concat([MAGIC, nonce, body, c.getAuthTag()]);
         },
         decryptString(encrypted: Buffer): string {
+            requireCredentialStorage(env);
             const enc = Buffer.from(encrypted);
             if (enc.subarray(0, MAGIC.length).equals(MAGIC)) {
                 if (!key) throw new Error('safeStorage: the OS keychain key is not available');
