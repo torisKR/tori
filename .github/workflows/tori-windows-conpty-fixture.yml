@@ -1,0 +1,82 @@
+name: Windows reviewed ConPTY source compile and exports
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/tori-windows-conpty-fixture.yml'
+      - 'tools/tori_windows_conpty_fixture.py'
+      - 'tools/test_tori_windows_conpty_fixture.py'
+      - 'tools/native-conpty-fixture/**'
+      - 'tools/tori_native_addon_source_pins.json'
+      - 'tools/tori_native_node_abi_fixture.py'
+      - 'tools/tori_windows_node_link_input.py'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'pnpm-lock.yaml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tori-windows-conpty-fixture.yml'
+      - 'tools/tori_windows_conpty_fixture.py'
+      - 'tools/test_tori_windows_conpty_fixture.py'
+      - 'tools/native-conpty-fixture/**'
+      - 'tools/tori_native_addon_source_pins.json'
+      - 'tools/tori_native_node_abi_fixture.py'
+      - 'tools/tori_windows_node_link_input.py'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: tori-windows-conpty-fixture-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reviewed-source-compile-exports:
+    if: >-
+      github.repository == 'torisKR/tori' &&
+      github.repository_id == '1518362903' &&
+      (
+        (github.event_name == 'pull_request' &&
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.head.repo.id == 1518362903 &&
+         github.event.pull_request.base.ref == 'main') ||
+        ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+         github.ref == 'refs/heads/main')
+      )
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      FIXTURE_SOURCE_COMMIT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.11'
+      - name: Check exact source and compile-export observation contract
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$FIXTURE_SOURCE_COMMIT"
+          python -B -m unittest discover -s tools -p test_tori_windows_conpty_fixture.py -v
+          python -O -B -m unittest discover -s tools -p test_tori_windows_conpty_fixture.py -v
+      - name: Observe real separately built ConPTY exports on reviewed Windows runner
+        shell: bash
+        run: python -B tools/tori_windows_conpty_fixture.py --target windows-x64
+      - name: Report bounded component observation only
+        if: success()
+        shell: bash
+        run: |
+          echo "Two exact selected-source Node-API addons compiled, linked and exported on Windows x64." >> "$GITHUB_STEP_SUMMARY"
+          echo "No terminal method call, terminal child process, vendor payload, app runtime, installer or release verified." >> "$GITHUB_STEP_SUMMARY"

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"regexp"
 	"strings"
 
 	"github.com/yetone/alma/desktop-native/packaging/tori/payloadverify"
@@ -27,6 +28,7 @@ type completeContract struct {
 	Identity                                                                                                 stageidentity.Identity
 	SourceCommit, SourceTree, BuildVersion                                                                   string
 	PayloadManifestSHA256, InventorySHA256                                                                   string
+	NodeCompileReceiptSHA256, NodeCompileInventorySHA256                                                     string // independently reviewed exact split compile receipt and normalized file inventory
 	CommandPlanSHA256, OwnershipPlanSHA256                                                                   string
 	AdmissionSignatureProofSHA256, PayloadSignatureProofSHA256, NativeLayoutProofSHA256                      string
 	RedistributionProofSHA256, RuntimeAdmissionProofSHA256, OwnershipReviewProofSHA256, ToolchainProofSHA256 string
@@ -44,6 +46,7 @@ type completeContract struct {
 type preparedWorkspace struct {
 	AllocationID, OwnershipProofSHA256, PayloadManifestSHA256, InventorySHA256, Artifact string
 	SourceCommit, SourceTree, Target, BuildVersion                                       string
+	NodeCompileReceiptSHA256, NodeCompileInventorySHA256                                 string
 	NativeLayoutProofSHA256, ToolchainProofSHA256, PayloadSignatureProofSHA256           string
 	NSISScriptReviewSHA256, CommandPlanSHA256, OwnershipPlanSHA256                       string
 }
@@ -73,18 +76,108 @@ func canonicalDigest(value any) string {
 
 func inventoryDigest(files []payloadverify.FileEvidence) string { return canonicalDigest(files) }
 
+// Match the exact compiled leaf contract in scripts/tori_stage_v2.py.
+// The split bundle has one server entry, seven real worker entries, and
+// content-addressed ESM chunk names. No arbitrary file in lib/ belongs
+// to this compiler inventory (dependencies remain a separate closure).
+const maxSplitCompileFiles = 508 // stage-v2 MAX_FILES - 4
+
+var splitChunkPath = regexp.MustCompile(`^lib/chunk-[A-Z2-7]{8}\.mjs$`)
+var splitWorkerPaths = [...]string{
+	"lib/embedding.worker.js",
+	"lib/jpegEncoder.worker.js",
+	"lib/messageScan.worker.js",
+	"lib/presentationCompiler.worker.js",
+	"lib/presentationMaterialExtractor.worker.js",
+	"lib/presentationRenderer.worker.js",
+	"lib/whisper.worker.js",
+}
+
+// The relative paths and field order match the stage-v2 compile receipt's
+// files array. This SHA-256 projection binds the reviewed compiler leaves
+// to a target payload prefix; the completeAdmission implementation must
+// independently verify the actual receipt, source/target and local edges.
+// Neither this shape nor its digest proves runtime or dependency readiness.
+type splitCompileFile struct {
+	Role   string `json:"role"`
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+	Size   int64  `json:"size"`
+}
+
+func splitCompileRole(rel string) string {
+	if rel == "lib/server.mjs" {
+		return "node-server"
+	}
+	for _, worker := range splitWorkerPaths {
+		if rel == worker {
+			return "node-worker"
+		}
+	}
+	if splitChunkPath.MatchString(rel) {
+		return "node-chunk"
+	}
+	return ""
+}
+
+func splitCompileInventory(backend string, files []payloadverify.FileEvidence) ([]splitCompileFile, error) {
+	prefix := backend + "/"
+	var rows []splitCompileFile
+	seen := map[string]bool{}
+	chunks := 0
+	for _, f := range files {
+		if !strings.HasPrefix(f.Path, prefix+"lib/") {
+			// A compiler role cannot be re-homed in a dependency, resource
+			// or legacy installer directory.
+			switch f.Role {
+			case "node-server", "node-worker", "node-chunk":
+				return nil, errors.New("split compiler leaf outside exact backend lib path")
+			}
+			continue
+		}
+		rel := strings.TrimPrefix(f.Path, prefix)
+		role := splitCompileRole(rel)
+		if role == "" || role != f.Role || seen[rel] || len(rows) == maxSplitCompileFiles {
+			return nil, errors.New("unexpected, mismatched or excessive split compiler leaf")
+		}
+		seen[rel] = true
+		if role == "node-chunk" {
+			chunks++
+		}
+		// validateComplete has already checked sorted, unique, case-safe
+		// global paths, inert mode, size and digest.
+		rows = append(rows, splitCompileFile{role, rel, f.SHA256, f.Size})
+	}
+	if !seen["lib/server.mjs"] || chunks == 0 {
+		return nil, errors.New("missing split server or chunk")
+	}
+	for _, worker := range splitWorkerPaths {
+		if !seen[worker] {
+			return nil, errors.New("missing exact split worker")
+		}
+	}
+	return rows, nil
+}
+
 func validateComplete(c completeContract) error {
 	id := c.Identity
 	if !validVersion(id, c.SourceCommit, c.BuildVersion) || !digest(c.SourceTree, hex40) || !validFiles(c.Files) {
 		return errors.New("invalid complete native admission shape")
 	}
-	for _, s := range []string{c.PayloadManifestSHA256, c.InventorySHA256, c.CommandPlanSHA256, c.OwnershipPlanSHA256, c.AdmissionSignatureProofSHA256, c.PayloadSignatureProofSHA256, c.NativeLayoutProofSHA256, c.RedistributionProofSHA256, c.RuntimeAdmissionProofSHA256, c.OwnershipReviewProofSHA256, c.ToolchainProofSHA256, c.OutputAllocationID, c.OutputOwnershipProofSHA256} {
+	for _, s := range []string{c.PayloadManifestSHA256, c.InventorySHA256, c.NodeCompileReceiptSHA256, c.NodeCompileInventorySHA256, c.CommandPlanSHA256, c.OwnershipPlanSHA256, c.AdmissionSignatureProofSHA256, c.PayloadSignatureProofSHA256, c.NativeLayoutProofSHA256, c.RedistributionProofSHA256, c.RuntimeAdmissionProofSHA256, c.OwnershipReviewProofSHA256, c.ToolchainProofSHA256, c.OutputAllocationID, c.OutputOwnershipProofSHA256} {
 		if !digest(s, hex64) {
 			return errors.New("missing independently reviewed admission proof")
 		}
 	}
 	if c.InventorySHA256 != inventoryDigest(c.Files) {
 		return errors.New("complete payload inventory digest changed")
+	}
+	compileRows, err := splitCompileInventory(id.BackendDirectory, c.Files)
+	if err != nil {
+		return err
+	}
+	if c.NodeCompileInventorySHA256 != canonicalDigest(compileRows) {
+		return errors.New("complete payload differs from independently reviewed split compiler inventory")
 	}
 	if id.Windows != nil && !digest(c.NSISScriptReviewSHA256, hex64) || id.MacOS != nil && c.NSISScriptReviewSHA256 != "" {
 		return errors.New("target installer review proof missing or mismatched")
@@ -111,7 +204,10 @@ func validateComplete(c completeContract) error {
 		// Complete server/runtime files must stay in the independently named
 		// backend subtree. Exact contents are bound by the future signed manifest.
 		switch f.Role {
-		case "node-server", "node-worker", "dependency", "native-dependency":
+		case "node-server", "node-worker", "node-chunk":
+			// The complete compiler inventory was bound above, including
+			// exact relative paths and the independently reviewed digest.
+		case "dependency", "native-dependency":
 			if !strings.HasPrefix(f.Path, id.BackendDirectory+"/") {
 				return errors.New("complete backend leaf outside owned server path")
 			}
@@ -137,7 +233,7 @@ func validateComplete(c completeContract) error {
 			return errors.New("missing required native leaf")
 		}
 	}
-	for _, role := range []string{"node-server", "node-worker", "dependency", "native-dependency"} {
+	for _, role := range []string{"node-server", "node-worker", "node-chunk", "dependency", "native-dependency"} {
 		if !seen[role] {
 			return errors.New("missing required complete Node runtime role")
 		}
@@ -176,6 +272,7 @@ func runAdmitted(a completeAdmission, driver platformDriver) (artifactCandidate,
 	wantWork := preparedWorkspace{
 		AllocationID: c.OutputAllocationID, OwnershipProofSHA256: c.OutputOwnershipProofSHA256,
 		PayloadManifestSHA256: c.PayloadManifestSHA256, InventorySHA256: c.InventorySHA256, Artifact: artifact,
+		NodeCompileReceiptSHA256: c.NodeCompileReceiptSHA256, NodeCompileInventorySHA256: c.NodeCompileInventorySHA256,
 		SourceCommit: c.SourceCommit, SourceTree: c.SourceTree, Target: c.Identity.Target, BuildVersion: c.BuildVersion,
 		NativeLayoutProofSHA256: c.NativeLayoutProofSHA256, ToolchainProofSHA256: c.ToolchainProofSHA256,
 		PayloadSignatureProofSHA256: c.PayloadSignatureProofSHA256, NSISScriptReviewSHA256: c.NSISScriptReviewSHA256,
