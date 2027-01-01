@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13462,
+  "unchanged_original_paths": 13459,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -228,6 +228,16 @@
       "candidate_blob": "23a19e193ff3a7e1e2271e8f6aa38caaeee63c63"
     },
     {
+      "path": "desktop-native/internal/app/launch_trace.go",
+      "original_blob": "294dac8646f76af14dc09db492b1a3277e192905",
+      "candidate_blob": "cf94bef92ebf48758f5f68e6478e8682d0ad2cc4"
+    },
+    {
+      "path": "desktop-native/internal/app/launch_trace_unix.go",
+      "original_blob": "6200fadfc0287e4d42b93fa3e0939912d7e70c9a",
+      "candidate_blob": "8392f456ef376e2034839883339ceecf0d36406e"
+    },
+    {
       "path": "desktop-native/internal/app/lz_gwcap.go",
       "original_blob": "946d7ced21c0f9b1673b2e3263c9dfbd8015d8e2",
       "candidate_blob": "2dc926099e2197579a0667191e48bcd4185e23cd"
@@ -393,6 +403,11 @@
       "candidate_blob": "c7c346e14da0e2986abdce49db091b1ff9b5f644"
     },
     {
+      "path": "desktop-native/internal/app/view.go",
+      "original_blob": "9bb368327ad6f5e3aa201a287618f92e9f5d258b",
+      "candidate_blob": "94aeeca6626f70bb626c5b912db7a28a1a19086f"
+    },
+    {
       "path": "desktop-native/internal/app/x3_handoff_import.go",
       "original_blob": "171526fe7fd1abe29df2c21c54ca02baa6b93acc",
       "candidate_blob": "0ea84e45219660f7cbe462bbac5f82a1f8919a0b"
@@ -505,7 +520,7 @@
     {
       "path": "desktop-native/main.go",
       "original_blob": "2d99f5f163f9612b0a3dec9acb9dffefb4a35a96",
-      "candidate_blob": "2b17eea04c87973a1181dafb227063646cfb3917"
+      "candidate_blob": "c31f2dabb8696a7da3022e84073bd7dcc60b44d6"
     },
     {
       "path": "desktop-native/mygo.json",
@@ -545,7 +560,7 @@
     {
       "path": "electron/server.ts",
       "original_blob": "fb61a7d85cae56817035dba07352e26c77db9813",
-      "candidate_blob": "2aa044d5018c63b8a920a4c49f2ee014f8201eaf"
+      "candidate_blob": "f8de69d28506b747cf6215e5f2f4930ed86b4596"
     },
     {
       "path": "electron/turn-prompt.ts",
@@ -575,7 +590,7 @@
     {
       "path": "server-go/cmd/alma-server/main.go",
       "original_blob": "54837e7a5cb3951560027acb8039134b95787ce3",
-      "candidate_blob": "7826f356cbaf2124896722a2f9bbbb6a03345562"
+      "candidate_blob": "650fb6abdf4bbe9226e5a706c0c67c3ab1813dc3"
     },
     {
       "path": "server-go/internal/acpsession/manager.go",

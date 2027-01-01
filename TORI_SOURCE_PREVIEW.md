@@ -40,6 +40,19 @@ Go and Node app-ready hook/plugin startup paths. It does not make the normal
 launch safe, or attest to package initializers that run before native `main`.
 Only the focused synthetic tests and compile gates are in scope here.
 
+The HTTP preview also refuses selected credential-bearing API families before
+request dispatch, including read access. This intentionally makes provider and
+account configuration, settings, secret management, plugins/MCP configuration,
+remote-host administration, credential-bearing import/export and selected
+messaging integrations unavailable in the source preview. The legacy raw
+settings WebSocket handshake is also denied. It is not a
+redacted settings or account projection. The Go entrypoint no longer invokes
+the inherited SSH password helper, and the desktop no longer automatically
+registers the inherited launch/CPU/heap profiling hooks. These are additional
+scoped denials, not authorization or evidence that the remaining startup,
+local WebSocket/IPC, bridge, OS key storage, provider execution, or direct
+store access is isolated. See the [specific limitations](docs/TORI-PREVIEW-PREFLIGHT.md).
+
 Next gates: review all remaining inherited app/server endpoints, plugin
 installers/providers, notification and platform push integrations, process and
 daemon ownership, OS credentials, runtime asset downloads, file paths/symlinks,

@@ -98,6 +98,36 @@ user's home or account. A test of the checker is not a test of GUI execution.
   remembered-host storage, or OS credential access. The preview marker is
   established at startup, not a supported live mode switch.
 
+## Selected credential and startup boundaries
+
+- Before routing, the Go preview HTTP wrapper and the Node preview middleware
+  deny both reads and mutations for these path families: `/api/secrets`,
+  `/api/providers`, `/api/mcp-servers`, `/api/settings`, `/api/data/import`,
+  `/api/data/export`, `/api/email`, `/api/weixin`, `/api/webhooks`,
+  `/api/remote-hosts`, `/api/herdr/accounts`, `/api/feishu`, and `/api/plugins`.
+  The prefix checks include descendants. Existing preview denials remain in
+  place. The settings WebSocket handshake is also denied on `/ws/settings`;
+  its legacy resync carries raw stored settings. Go's source-preview transport
+  is unconditional; the Node boundary applies when `TORI_SOURCE_PREVIEW=1`. The new restrictions intentionally
+  disable ordinary provider/account, settings and plugin configuration along
+  with their credential-bearing features until a reviewed, authenticated,
+  redacted API can be provided. They are not a substitute for authentication.
+- The Go server's entrypoint refuses inherited SSH askpass invocation markers
+  before dispatch, no longer invoking the legacy helper that could dial an
+  inherited address and return a password. The native desktop no longer
+  registers the inherited automatic launch profiling and SIGUSR2 heap-dump
+  hooks; normal read-only CPU/memory observations are not the same thing as
+  profiling writes. These scoped changes do not attest to other package
+  initializers, inherited process environment or all helper paths.
+- The HTTP denial is not a credential-storage redesign. A direct in-process
+  store call, other startup or tool/provider execution, other WebSocket/IPC
+  paths or the Go/Node bridge may still reach credentials or use existing configuration.
+  OS keychain access is still unverified; keyless storage can fall back to
+  reversible/plain encodings, and existing provider key and OAuth persistence
+  must be reviewed separately. Do not enter real credentials or launch against
+  real data. The tests use synthetic handlers and source inspection, not live
+  accounts, network calls, actual SSH prompts or actual profile dumps.
+
 ## Remaining gates before a runnable preview
 
 | Remaining path or capability | Required evidence before executing the real app |
@@ -105,7 +135,7 @@ user's home or account. A test of the checker is not a test of GUI execution.
 | Desktop startup, package initialization and filesystem identity | A dedicated fresh, canonical owner-controlled directory and synthetic HOME/XDG paths; no user mounts, legacy database or settings; no unsafe aliases, symlinks or inherited paths; test actual import initialization inside a constrained process. |
 | OS credentials | `SafeStorageEnv` can still call the system credential store. First deny access or replace it with synthetic keys and prove that no system keychain, Secret Service, or existing credential store can be read or modified. A missing key must not trigger plaintext secret storage. The existing native remembered-host sealer and server credential/provider storage still need validation. Never enter real credentials. |
 | Shell / helpers / executable selection | Login-shell prewarm and the arbitrary `TORI_SERVER_CMD` / legacy Electron helper override are now denied in source preview. Other Node selection, inherited PATH/environment and helper entrypoints still need early validation and an allowlist of known, hashed executables. No real shell/profile, agent socket, or arbitrary command override. |
-| Old config, hooks, tasks, plugins and MCP | Other Go config helpers still refer to `~/.config/alma`; boot may initialize mail, MCP and skills or watch Herdr. Node module imports and plugin activation initiated outside the guarded boot chain can still execute other callbacks; explicit hooks and plugin routes are not comprehensively disabled. Each side effect needs a scoped synthetic substitute or a deny-by-default guard. |
+| Old config, hooks, tasks, plugins and MCP | Other Go config helpers still refer to `~/.config/alma`; boot may initialize mail, MCP and skills or watch Herdr. Node module imports and plugin activation initiated outside the guarded boot chain can still execute other callbacks; explicit hooks and other plugin entrypoints are not comprehensively disabled. Each side effect needs a scoped synthetic substitute or a deny-by-default guard. |
 | Egress and IPC | Backend run can prewarm model catalogs and other providers; local route deny lists do not provide a network firewall or authorization boundary. Use a private process identity/mount namespace and verified no-egress or specifically isolated loopback networking, private IPC/display, no host credential sockets, and no live service/provider connections. |
 | Functional verification and resource claims | Only after the isolation gates pass, launch the actual app against empty synthetic state, check clean process ownership, bounded shutdown and a real first window. Measure idle and active CPU/RSS on equivalent workloads. Linux checks cannot validate macOS, Windows, mobile, or production packaging. |
 

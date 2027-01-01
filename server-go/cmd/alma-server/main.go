@@ -40,7 +40,6 @@ import (
 	"github.com/yetone/alma/server-go/internal/nodechild"
 	"github.com/yetone/alma/server-go/internal/secrets"
 	"github.com/yetone/alma/server-go/internal/server"
-	"github.com/yetone/alma/server-go/internal/sshlogin"
 	"github.com/yetone/alma/server-go/internal/store"
 	"github.com/yetone/alma/server-go/internal/toripreview"
 )
@@ -322,6 +321,11 @@ func resolvedExecPath() string {
 }
 
 func main() {
+	// Source preview never acts as the upstream SSH credential helper.
+	// Reject before setting up or dispatching any CLI/server command.
+	if toriPreviewAskpassRequested(os.LookupEnv) {
+		log.Fatal("Tori source preview: SSH askpass is disabled")
+	}
 	_ = os.Setenv("TORI_SOURCE_PREVIEW", "1")
 	_ = os.Setenv("ALMA_AUTO_UPDATE", "0")
 	_ = os.Setenv("ALMA_TOOL_APPROVAL", "ask")
@@ -337,9 +341,6 @@ func main() {
 		}
 	}
 
-	if sshlogin.Askpass() { // started by ssh, for a password
-		return
-	}
 	argv := os.Args[1:]
 	o := parseArgs(argv)
 	if !o.err && o.command == "build-version" {

@@ -6018,7 +6018,21 @@ export class APIServer {
             const raw = req.path.toLowerCase();
             let normalized: string;
             try { normalized = decodeURIComponent(raw).toLowerCase(); } catch { return res.status(400).json({error:'Invalid path'}); }
-            const blocked = ['/api/mobile-relay','/api/mobile','/api/team','/api/update','/api/cloud-sync','/api/chrome-relay','/api/plugins/updates','/api/claude-subscription','/api/copilot','/api/relay','/api/auth','/api/plugin-sign-in','/api/share','/api/daemon','/api/poppy','/api/support','/api/cards/share','/api/cards/shares','/api/browser-relay'];
+            // Keep these whole route families aligned with Go's toripreview
+            // boundary. Settings, provider, plugin and account configuration
+            // may contain credentials even in GET responses; a preview must
+            // not defer these operations to another backend.
+            const blocked = [
+                '/api/mobile-relay','/api/mobile','/api/team','/api/update',
+                '/api/cloud-sync','/api/chrome-relay','/api/plugins/updates',
+                '/api/claude-subscription','/api/copilot','/api/relay','/api/auth',
+                '/api/plugin-sign-in','/api/share','/api/daemon',
+                '/api/poppy','/api/support','/api/cards/share','/api/cards/shares','/api/browser-relay',
+                '/api/secrets','/api/providers','/api/mcp-servers','/api/settings',
+                '/api/data/import','/api/data/export','/api/email','/api/weixin',
+                '/api/webhooks','/api/remote-hosts','/api/herdr/accounts','/api/feishu','/api/plugins',
+                '/ws/settings',
+            ];
             if (/%|\\|\u0000/.test(normalized) || normalized.split('/').some(x => x === '.' || x === '..') || normalized.includes('//') || blocked.some(p => normalized === p || normalized.startsWith(p + '/')) || normalized.includes('/oauth') || normalized.includes('/authenticate') || normalized.includes('/sign-in')) {
                 return res.status(403).json({error:'Unavailable in Tori local source preview'});
             }
@@ -24533,7 +24547,31 @@ Write it in the same language as the user's message (or the agent's reply if the
         // CORS does not cover sockets: another page's is refused at the handshake.
         this.wss = new WebSocketServer({
             server: this.server,
-            verifyClient: ({ req }, done) => done(checkRequest(req).ok, 403, ORIGIN_REFUSED),
+            verifyClient: ({ req }, done) => {
+                // WebSocket upgrades do not pass through Express's preview
+                // middleware. The settings channel can broadcast unredacted
+                // settings; refuse it before opening the socket. Check both
+                // the raw request-target path and what the connection handler
+                // actually parses, without decoding or inspecting query data.
+                if (process.env.TORI_SOURCE_PREVIEW === '1') {
+                    const rawPath = (req.url || '').split('?', 1)[0];
+                    let normalized = '';
+                    let parsed = '';
+                    try {
+                        normalized = decodeURIComponent(rawPath).toLowerCase();
+                        parsed = decodeURIComponent(new URL(req.url || '', `http://${req.headers.host}`).pathname).toLowerCase();
+                    } catch {
+                        return done(false, 403, 'Unavailable in Tori local source preview');
+                    }
+                    if (!rawPath.startsWith('/') || /[\u0000-\u0020\u007f#]/.test(rawPath) ||
+                        [normalized, parsed].some(p => /[%\\\u0000-\u001f\u007f]/.test(p) ||
+                            p.includes('//') || p.split('/').some(x => x === '.' || x === '..') ||
+                            p === '/ws/settings' || p.startsWith('/ws/settings/'))) {
+                        return done(false, 403, 'Unavailable in Tori local source preview');
+                    }
+                }
+                return done(checkRequest(req).ok, 403, ORIGIN_REFUSED);
+            },
         });
 
         this.wss.on('connection', (ws, req) => {
