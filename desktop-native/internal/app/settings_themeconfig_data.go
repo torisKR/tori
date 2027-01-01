@@ -14,8 +14,8 @@ import (
 	"github.com/yetone/alma/desktop-native/internal/theme"
 )
 
-// Shared original Tori palettes only. The local generator checks the
-// ordered list against the data table.
+// Four original shared Tori palettes plus three original native-only
+// Studio/Grid presets. Held legacy schemes are not included.
 // See docs/theme-licenses/NOTICE.md for remaining distribution restrictions.
 
 //go:embed settings_themeconfig_themes.json
@@ -37,6 +37,9 @@ var tcThemeList = []tcThemeInfo{
 	{"tori-orbit", "Tori Orbit", "dark"},
 	{"tori-daybreak", "Tori Daybreak", "light"},
 	{"tori-glacier", "Tori Glacier", "light"},
+	{"tori-studio-light", "Tori Studio Light", "light"},
+	{"tori-studio-dark", "Tori Studio Dark", "dark"},
+	{"tori-grid-dark", "Tori Grid Dark", "dark"},
 }
 
 var tcThemes = func() map[string]*tcBase46 {

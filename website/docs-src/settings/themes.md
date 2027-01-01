@@ -56,7 +56,7 @@ Select an original shared Tori palette for light mode:
 Select **Default** to use Tori's built-in light theme.
 
 ::: info
-Tori's development source retains seven legacy POI and retro schemes only in the native desktop picker. They are not in the shared or mobile terminal catalog and remain held for separate rights and distribution review. Unknown or retired ordinary palette IDs fall back to the stock theme without rewriting the stored preference. No native binary release or installability is established.
+The native desktop picker also includes three original presets: Tori Studio Light, Tori Studio Dark and Tori Grid Dark. Their modern square control style uses original palette data, not the former POI/retro scheme data or inherited classic window chrome. An explicit saved style can override the square defaults. The seven former POI/Windows retro schemes are excluded; unknown or retired palette IDs fall back to the stock theme without rewriting stored preferences. The three native-only presets are not in the shared or mobile terminal catalog. Native binary release or installability is not established by this palette change.
 :::
 
 ## Searching Themes

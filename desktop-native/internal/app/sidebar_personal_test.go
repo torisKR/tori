@@ -396,16 +396,16 @@ func TestSidebarPersonalGrows(t *testing.T) {
 	}
 }
 
-// Under a retro chrome (POI here) she keeps her size while her
-// conversation is open, so Pinned is not pushed down (Discord: pseudoyu).
-func TestSidebarPersonalStaysUnderRetro(t *testing.T) {
+// The original Studio modern square style keeps the companion card
+// size stable as its conversation opens, without activating held chrome.
+func TestSidebarPersonalStaysUnderStudio(t *testing.T) {
 	prev := i18n.Language()
 	i18n.SetLanguage("en")
 	defer i18n.SetLanguage(prev)
 	a, _ := liveApp()
 	a.themeSetting = "dark"
 	a.settingsTree = map[string]any{"general": map[string]any{"theme": "dark"},
-		"themeConfig": map[string]any{"lightTheme": "poi-light", "darkTheme": "poi-machine"}}
+		"themeConfig": map[string]any{"lightTheme": "tori-studio-light", "darkTheme": "tori-studio-dark"}}
 	now := time.Now().UTC().Format(time.RFC3339)
 	a.threads = append(a.threads, api.Thread{ID: "main", Title: "Morning plans", UpdatedAt: now}, api.Thread{ID: "other", Title: "Trip to Kyoto", UpdatedAt: now})
 	a.sidebarShown = true
@@ -425,15 +425,15 @@ func TestSidebarPersonalStaysUnderRetro(t *testing.T) {
 		return r.H
 	}
 	rest := settle()
-	if !w3On() {
-		t.Fatal("POI's chrome is not on")
+	if _, th := a.tcPalette(true); th == nil || !th.SquareCorners || w3On() {
+		t.Fatal("modern square Studio style missing or held chrome active")
 	}
 	a.current = "main"
 	if open := settle(); open != rest {
-		t.Fatalf("under POI her card went from %v to %v tall as her conversation opened", rest, open)
+		t.Fatalf("under Studio her card went from %v to %v tall as her conversation opened", rest, open)
 	}
 	if dir := os.Getenv("SB_PERS_SHOTS"); dir != "" {
-		f, _ := os.Create(filepath.Join(dir, "poi-open.png"))
+		f, _ := os.Create(filepath.Join(dir, "studio-open.png"))
 		_ = png.Encode(f, tt.Image())
 		f.Close()
 	}

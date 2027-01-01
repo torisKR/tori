@@ -35,7 +35,8 @@ func glComposerEdge(c *ui.Context, form ui.Element, p *theme.Palette, radius flo
 	// (w3Composer): the arc drew a rounded frame of its own round the
 	// square field, lit a stretch of its top or bottom, and missed the
 	// left (Discord: pseudoyu). The Stop button says a reply is coming.
-	if !streaming || w3On() {
+	// The modern square Studio/Grid style likewise has no rounded arc.
+	if !streaming || w3On() || (c.Theme() != nil && c.Theme().SquareCorners) {
 		return
 	}
 	if c.Preferences().ReduceMotion {

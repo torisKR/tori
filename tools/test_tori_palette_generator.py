@@ -1,5 +1,7 @@
 """Offline generator invariants and mutation tests; no app or backend launch."""
 import copy
+import hashlib
+import json
 import runpy
 import unittest
 from pathlib import Path
@@ -58,8 +60,37 @@ class PaletteGeneratorTests(unittest.TestCase):
             self.render()
 
     def test_held_records_absent_from_actual_native_catalog(self):
-        self.assertEqual(self.native, self.shared)
-        self.assertEqual(list(self.native), list(self.shared))
+        studio = ("tori-studio-light", "tori-studio-dark", "tori-grid-dark")
+        self.assertEqual(list(self.native), [*self.shared, *studio])
+        self.assertEqual({k:self.native[k] for k in self.shared}, self.shared)
+
+    def test_exact_reviewed_native_studio_records(self):
+        # Canonical record digests from merged #41 main 150de56c; preserve
+        # original native-only records while discarding held chrome payloads.
+        expected = {'tori-studio-light': '0ef0e381d7701cec31eb69c7a799e3ca87b55545a29ab78a5cba4dcf272b0668', 'tori-studio-dark': 'af39100de7eed723dacea34fd82ae9f8a542ccbf402df405b61568a0681e0aee', 'tori-grid-dark': '615cb121189ff878ea3bee4f560876001fe80f66ae87df05ee8de3727b1523e8'}
+        for name, digest in expected.items():
+            with self.subTest(name=name):
+                self.assertIn(name,self.native)
+                row = self.native[name]
+                raw = json.dumps(row, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+                self.assertEqual(hashlib.sha256(raw.encode("ascii")).hexdigest(), digest)
+
+    def test_native_original_roles_and_contrast(self):
+        self.assertIn("tori-studio-light",self.native)
+        self.native["tori-studio-light"]["base_30"]["white"] = "#FFF"
+        with self.assertRaisesRegex(ValueError, "invalid palette colors"):
+            self.render()
+        self.native = G["read_table"]((ROOT / G["NATIVE"]).read_text(encoding="utf-8"))
+        row = self.native["tori-grid-dark"]["base_30"]
+        row["white"] = row["one_bg"]
+        with self.assertRaisesRegex(ValueError, "contrast"):
+            self.render()
+
+    def test_native_originals_not_in_shared_outputs(self):
+        outputs = self.render()
+        for path in (G["GO"], G["SWIFT"], G["KOTLIN"]):
+            for name in ("tori-studio-light", "tori-studio-dark", "tori-grid-dark"):
+                self.assertNotIn(name, outputs[path])
 
     def test_held_special_reintroduction_rejected(self):
         for theme in ("poi-light", "poi-machine", "poi-samaritan", "win98", "winxp", "longhorn", "longhorn-dark"):

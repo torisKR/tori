@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13311,
+  "unchanged_original_paths": 13308,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -333,6 +333,11 @@
       "candidate_blob": "eea5eb59da4762bf288dd1dad403e817d1ab93dc"
     },
     {
+      "path": "desktop-native/internal/app/gl_composer_glow.go",
+      "original_blob": "1c718ce2aa8c289727576300d5430c93aaf351e2",
+      "candidate_blob": "1aac39a8d628d2e34d91cb12d1e56ccafdff0803"
+    },
+    {
       "path": "desktop-native/internal/app/gwcap.go",
       "original_blob": "838dff5214e37e0a72053c4f4c48bb7dde81f82c",
       "candidate_blob": "bd172e890571e2247c84bb7cd7eef251327719d4"
@@ -538,6 +543,11 @@
       "candidate_blob": "68cc64d3f07137f703a7ef8bb177505b519634ff"
     },
     {
+      "path": "desktop-native/internal/app/poi_theme_test.go",
+      "original_blob": "f97743957fbca5d1b160552e8075844f38a7560b",
+      "candidate_blob": "fc7c701ed25f3c10e26c131067d2ee254d79f16d"
+    },
+    {
       "path": "desktop-native/internal/app/pol_state.go",
       "original_blob": "15cfd57c3053753af414978dab2a7da83113c883",
       "candidate_blob": "d408aa0bbd3b507f52188516777ebb41d0e3bb6d"
@@ -605,7 +615,7 @@
     {
       "path": "desktop-native/internal/app/settings_themeconfig_data.go",
       "original_blob": "9afd49b584c275fe920975963a0e98072626f96e",
-      "candidate_blob": "746e658369ddcc97c8a98f50d7faf69bc76bf37c"
+      "candidate_blob": "953afb775a4010cb794002f8f6f22c84c91006a9"
     },
     {
       "path": "desktop-native/internal/app/settings_themeconfig_editor.go",
@@ -615,7 +625,7 @@
     {
       "path": "desktop-native/internal/app/settings_themeconfig_themes.json",
       "original_blob": "f2cc6772801fb967fa0bac93da7789b6c321e39e",
-      "candidate_blob": "0b7ca85dfcfa5256d3b017a37ba2848143d2b3d1"
+      "candidate_blob": "38b1982c0e7a0f58d33425248e3e4a92e10612a0"
     },
     {
       "path": "desktop-native/internal/app/settings_usage.go",
@@ -630,7 +640,12 @@
     {
       "path": "desktop-native/internal/app/sidebar_personal.go",
       "original_blob": "1c009f7c6e1cf1045fd3a622c3e595035b918179",
-      "candidate_blob": "622c38817a2a11bc5ec3cfca01f3207e04d2e23c"
+      "candidate_blob": "ae4c5d87bc185b87cb96ac54e8817fe255b401bc"
+    },
+    {
+      "path": "desktop-native/internal/app/sidebar_personal_test.go",
+      "original_blob": "a8a734220f6dbab62ebf00e6744cb62b78cfa7a5",
+      "candidate_blob": "d9500a88e62dc6f8861f9d0c4f660a72d4b4a189"
     },
     {
       "path": "desktop-native/internal/app/ss_server_key.go",
@@ -660,7 +675,7 @@
     {
       "path": "desktop-native/internal/app/tc_style.go",
       "original_blob": "19713ace37d45a3004eca0a3dfab44084bfd9d43",
-      "candidate_blob": "56c62ad3aa13bcb583a6c9da05dd0a766182668d"
+      "candidate_blob": "595834e9904a2070ee04c9f13647f2a9b61c42ae"
     },
     {
       "path": "desktop-native/internal/app/team_nicknames.go",
@@ -1060,7 +1075,7 @@
     {
       "path": "ios-native/scripts/gen-terminal-schemes.py",
       "original_blob": "db4e5b6e98d833ac5184614d106447ea7a8fd021",
-      "candidate_blob": "f678b9d708d8787f7332149ba13a441caaaced70"
+      "candidate_blob": "baeed3a9481f4e746795a6b56a9060d037162d69"
     },
     {
       "path": "package.json",
@@ -1480,12 +1495,12 @@
     {
       "path": "website/docs-src/settings/themes.md",
       "original_blob": "4f5fc8ee06bcc56c5dd596370fe69d9d102c0293",
-      "candidate_blob": "80de786d16beef8fb5dee316926d4049f381d6d1"
+      "candidate_blob": "5c55e4fd1fa0c279f809f4965560050169654a8e"
     },
     {
       "path": "website/docs-src/zh/settings/themes.md",
       "original_blob": "c3293a65bb0854020d5b149f082b51b55a075be0",
-      "candidate_blob": "e862ce5db6ca4e4c89740c7422afb4c056f2b7f2"
+      "candidate_blob": "22882c8663dcb8cd31641c2604da6ca46f345e32"
     }
   ],
   "omitted_cleared_paths": [],

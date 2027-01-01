@@ -55,15 +55,46 @@ func (a *App) tcSchemeName(dark bool) string {
 	return name
 }
 
-// tcStyleOf is the style of scheme name. A built-in retro scheme wears its
-// own chrome whatever is stored.
+// tcStudioPreset identifies the new original native-only palette designs;
+// it is deliberately not a legacy chrome or an old-theme alias.
+func tcStudioPreset(name string) bool {
+	switch name {
+	case "tori-studio-light", "tori-studio-dark", "tori-grid-dark":
+		return true
+	}
+	return false
+}
+
+// tcStyleOf preserves explicit independent square/font/background preferences.
+// The new Studio/Grid presets use the normal renderer's square corners when
+// no style is stored; they never select the retired retro renderer.
 func (a *App) tcStyleOf(name string) tcStyle {
 	if name != "" {
 		if m, ok := a.settingAt("themeConfig.styles").(map[string]any); ok {
-			return tcStyleFrom(m[name])
+			if v, stored := m[name]; stored {
+				return tcStyleFrom(v)
+			}
 		}
 	}
+	if tcStudioPreset(name) {
+		return tcStyle{square: true}
+	}
 	return tcStyle{}
+}
+
+// tcStudioSquare follows the same selection precedence as tcPalette,
+// including temporary previews; an explicit modern rounded style wins.
+func (a *App) tcStudioSquare(dark bool) bool {
+	d := a.tcStore()
+	plugin, name := a.tcModeTheme(a.tcConfig(), dark)
+	if d.hover != nil {
+		name = *d.hover
+		plugin = tcSlotPlugin(name, "")
+	} else if d.preview != nil {
+		name = *d.preview
+		plugin = tcSlotPlugin(name, "")
+	}
+	return plugin == "" && tcStudioPreset(tcAvailableScheme(name, dark)) && a.tcStyleOf(name).square
 }
 
 // retroName is the retro chrome drawing the windows in this mode, or "":

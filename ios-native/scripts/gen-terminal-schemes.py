@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate Tori's original shared palette consumers, entirely offline.
 
-All generated catalogs contain only the four original Tori palettes.
-Former held native special schemes must not return to the table.
+The shared/mobile/Go catalogs contain the four original shared palettes;
+the native catalog also includes the three original Studio/Grid presets.
+Former held native special schemes must not return to either table.
 This is not a rights clearance. See docs/theme-licenses/NOTICE.md.
 
 From the repository root:
@@ -22,11 +23,15 @@ GO = "server-go/internal/themes/catalog.go"
 SWIFT = "ios-native/Alma/Artifacts/TerminalSchemes.generated.swift"
 KOTLIN = "android-native/app/src/main/java/me/yetone/alma/artifacts/TerminalSchemes.generated.kt"
 TYPES = {"tori-harbor": "dark", "tori-orbit": "dark", "tori-daybreak": "light", "tori-glacier": "light"}
+NATIVE_ORIGINAL_TYPES = {"tori-studio-light": "light", "tori-studio-dark": "dark", "tori-grid-dark": "dark"}
 TITLES = {
     "tori-harbor": "Tori Harbor",
     "tori-orbit": "Tori Orbit",
     "tori-daybreak": "Tori Daybreak",
     "tori-glacier": "Tori Glacier",
+    "tori-studio-light": "Tori Studio Light",
+    "tori-studio-dark": "Tori Studio Dark",
+    "tori-grid-dark": "Tori Grid Dark",
 }
 
 BASE30 = {"white", "darker_black", "black", "black2", "one_bg", "one_bg2", "one_bg3", "grey", "grey_fg", "grey_fg2", "light_grey", "red", "baby_pink", "pink", "line", "green", "vibrant_green", "blue", "nord_blue", "yellow", "sun", "purple", "dark_purple", "teal", "orange", "cyan", "statusline_bg", "lightbg", "pmenu_bg", "folder_bg"}
@@ -64,10 +69,10 @@ def mix(a, b, fraction):
                          for i in (1, 3, 5))
 
 
-def validate_original(shared):
-    if list(shared) != list(TYPES):
+def validate_original(shared, types=TYPES):
+    if list(shared) != list(types):
         raise ValueError("unexpected original palette ids or ordering")
-    for name, typ in TYPES.items():
+    for name, typ in types.items():
         record = shared[name]
         if set(record) != {"name", "type", "base_30", "base_16"} or record["name"] != name or record["type"] != typ:
             raise ValueError("invalid palette metadata: " + name)
@@ -95,11 +100,13 @@ def validate_original(shared):
 
 
 def native_table(shared, native):
-    # Reject unknown records in both --check and --write; never silently
-    # preserve or regenerate previously held source data.
-    if set(native) != set(TYPES):
+    # Studio/Grid are new native-only original records, not aliases for
+    # retired POI IDs. Reject all other records, including held chrome data.
+    if set(native) != set(TYPES) | set(NATIVE_ORIGINAL_TYPES):
         raise ValueError("unexpected native palette ids")
-    return shared
+    native_original = {name: native[name] for name in NATIVE_ORIGINAL_TYPES}
+    validate_original(native_original, NATIVE_ORIGINAL_TYPES)
+    return {**shared, **native_original}
 
 
 def native_list(table, source):
@@ -174,7 +181,7 @@ def main():
                 (ROOT / path).write_bytes(outputs[path].encode("utf-8"))
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(1, "Tori palette verification failed: %s\n" % exc)
-    print("Verified four original shared palettes, three derived platform catalogs; former held native records excluded.")
+    print("Verified four original shared palettes, three original native-only presets and derived platform catalogs; former held records excluded.")
     return 0
 
 

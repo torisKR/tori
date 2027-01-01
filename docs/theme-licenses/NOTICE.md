@@ -7,7 +7,13 @@ palettes: **Tori Harbor**, **Tori Orbit** (dark), **Tori Daybreak**, **Tori Glac
 These are newly authored role color values, not sampled, copied, or transformed from a third-party
 theme. Their complete Base30/Base16 tables live in `shared/themes/base46/themes.json`. They are
 the sole ordinary catalog data returned by the Go and Node catalog paths and the source of the
-generated iOS and Android terminal palette tables. Native Tori includes the same four records.
+generated iOS and Android terminal palette tables. Native Tori includes the same four records plus three independently authored native-only
+presets from merged PR #41: **Tori Studio Light**, **Tori Studio Dark** and
+**Tori Grid Dark**. Their complete Base30/Base16 values are retained exactly
+from commit `150de56cc4cffd8a150b37a81dde3a59f004b225`. The modern renderer
+provides independent square/flat controls by default; explicit saved styles
+can replace them. The old POI/Windows chrome mechanics are not enabled.
+These three palettes are not in the shared or mobile catalogs.
 A removed, unknown ordinary saved theme ID falls back to the stock appearance without rewriting
 the stored setting; no unrelated new palette is masquerading as an old theme. Custom and plugin
 configuration remains separate.
@@ -21,7 +27,9 @@ GenUI CSS. The legacy CSS-derived SVG data, inherited themed Minesweeper
 sprite payloads and its direct action registration have been removed.
 An existing saved ID falls back to the stock appearance without rewriting
 the setting, and an independent square-corner/font preference remains
-supported with an ordinary scheme. No new fonts, logos, or assets were
+supported with an ordinary scheme. The independent Studio/Grid square UI
+keeps the composer edge static and the companion sidebar card size stable
+without using inherited retro geometry. No new fonts, logos, or assets were
 fetched. Residual inactive legacy renderer helpers are not a source-rights
 clearance or an assertion that every original-app asset has been reviewed.
 
