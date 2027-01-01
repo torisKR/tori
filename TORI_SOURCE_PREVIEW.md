@@ -10,9 +10,10 @@ keychain, credentials, remote clients, or signing account into this source.
 The intended desktop/headless entrypoints force the Tori source-preview marker,
 disable inherited native/server updater, telemetry, relay pairing, phone push
 and selected external login/team routes, and refuse native packaging/signing.
-The sidecar does not attach to or reap a previously started service. It starts
-its own backend on the selected loopback port or fails on a port conflict, and
-matches a per-launch health identity; this marker is not an authorization token.
+The sidecar does not attach to or reap a previously started service. Actual
+backend launch is now disabled until a complete independent Go-plus-Node stage
+is verified. The historical per-launch health identity is a correlation marker,
+not an authorization token or a substitute for validating both backend halves.
 No tools are automatically granted permissive approval by a Tori entrypoint.
 
 Scope: these changes are a source-level local preview boundary, NOT a full
@@ -93,14 +94,31 @@ roots are not moved. Do not point this source at an old profile.
 
 Native preview startup no longer resolves the inherited bundled Alma backend,
 repairs its runtime hard-link, prunes older bundle assets, rewrites inherited
-Windows shortcut IDs, or synchronizes OS app icons. The previously retained
-development backend discovery remains unverified and does not establish safe
-execution. Several local preference-path helpers no longer fall back to Alma
+Windows shortcut IDs, or synchronizes OS app icons. Source preview also refuses
+the former PATH-selected Node/ancestor-marker development discovery, before
+probing the backend port. A Node-only checkout or an incomplete Go component
+stage cannot substitute for a verified Go-plus-Node backend. Several local
+preference-path helpers no longer fall back to Alma
 or a relative stamp path when the data root is unavailable. Native raw
 settings prefetch and direct SQL settings access are disabled before database
-or legacy helper access. Go informational commands do not spawn Node. None of these
-changes authorizes a real launch. Historical helper, scheduler, plugin, raw
+or legacy helper access. Go informational commands do not spawn Node; direct
+serve is refused before the data-root, credential database and listener.
+The [private Go component stage](docs/TORI-GO-COMPONENT.md) builds actual
+backend source without executing it; its independent verifier must report
+`incomplete` and `release_ready=false`. The Node runtime, server bundle,
+workers and native dependency inputs remain missing. None of these changes
+authorizes a real launch. Historical helper, scheduler, plugin, raw
 store, IPC, credential and egress paths still need review.
+
+The Node entrypoint also refuses serve before root selection and dynamic server
+import. Its known literal source graph no longer depends on intentionally held
+voice/cloning modules: speech generation and related requests are explicitly
+unavailable, with text replies preserved. This is not a built Node bundle;
+third-party packages, computed imports, runtime ABI and workers still need
+independent validation. Selected cron/heartbeat, automatic recovery,
+legacy task/skill/plugin paths, notification/helper startup and Herdr shared
+state construction are guarded in source preview. They are layered source
+protections, not evidence of general egress or filesystem isolation.
 
 Next gates: review all remaining inherited app/server endpoints, plugin
 installers/providers, notification and platform push integrations, process and

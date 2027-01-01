@@ -8,6 +8,7 @@ import fs from 'fs';
  * @param port The port number the API server is running on
  */
 export function generateApiSpec(port: number): string {
+    if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: legacy API spec generation unavailable');
     const specPath = path.join(app.getPath('home'), '.config', 'alma', 'api-spec.md');
 
     const spec = `# Alma API Specification

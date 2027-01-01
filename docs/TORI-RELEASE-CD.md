@@ -71,7 +71,13 @@ version, derive an expected digest from unreviewed downloaded bytes, or skip
 checksum validation. A SHA-256 equality check does not prove safety, signing,
 or provenance.
 
-## Staged CD gates (not yet implemented)
+## Staged CD gates (release publication not implemented)
+
+The [private Go backend component](TORI-GO-COMPONENT.md) is an initial
+compile-only source-readiness check. Its separately verified static stage
+contains the actual Go server and manifest, explicitly lacks Node runtime,
+server, worker and native dependency roles, and is never uploaded. It does not
+advance to candidate installer, native test, signing or publication gates.
 
 | Stage | Required before progressing |
 | --- | --- |

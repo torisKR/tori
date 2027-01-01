@@ -24,6 +24,9 @@ function record(method: string, p: unknown): void {
 
 /** Wraps app's route methods to record their paths (ALMA_NODE_ROUTE_TABLE only). */
 export function recordRouteTable(app: Application): void {
+    // The inherited contract-test switch is an arbitrary output path; it is
+    // not an approved Tori preview file capability.
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return;
     if (!process.env.ALMA_NODE_ROUTE_TABLE) return;
     rows = [];
     const target = app as unknown as Record<string, (...args: unknown[]) => unknown>;
@@ -39,6 +42,7 @@ export function recordRouteTable(app: Application): void {
 
 /** Writes the routes recorded so far (call where the /api catch-all goes in). */
 export function writeRouteTable(): void {
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return;
     const file = process.env.ALMA_NODE_ROUTE_TABLE;
     if (!file || !rows) return;
     try {

@@ -18,6 +18,7 @@ import (
 	"github.com/yetone/alma/server-go/internal/httpx"
 	"github.com/yetone/alma/server-go/internal/jsonx"
 	"github.com/yetone/alma/server-go/internal/router"
+	"github.com/yetone/alma/server-go/internal/toripreview"
 )
 
 // Group is the route group's kill-switch name.
@@ -142,6 +143,9 @@ func (s *Service) storedConfig() *jsonx.Object {
 // idleConfig is the config a Node started now would load: nil when Node
 // is not idle.
 func (s *Service) idleConfig() *jsonx.Object {
+	if toripreview.BackgroundDisabled() {
+		return nil
+	}
 	if !s.owned() && (s.Idle == nil || !s.Idle()) {
 		return nil
 	}
@@ -194,6 +198,11 @@ func (s *Service) stopTimer() {
 // startTimer is start() without the Node half: loadConfig, then the
 // interval when enabled.
 func (s *Service) startTimer() {
+	// Existing heartbeat settings cannot arm a timer or dispatch a tick in
+	// the source preview, through either lazy Go startup or Node's bridge.
+	if toripreview.BackgroundDisabled() {
+		return
+	}
 	s.loadConfig()
 	if !jsonx.Truthy(s.config.Val("enabled")) {
 		return
@@ -221,6 +230,11 @@ func (s *Service) startTimer() {
 }
 
 func (s *Service) tick() {
+	// Existing heartbeat settings cannot arm a timer or dispatch a tick in
+	// the source preview, through either lazy Go startup or Node's bridge.
+	if toripreview.BackgroundDisabled() {
+		return
+	}
 	s.mu.Lock()
 	self := !s.started
 	if self && s.waking {
@@ -252,6 +266,11 @@ func (s *Service) tick() {
 // on, Node idle: Node's start() at boot would have, and the launch no
 // longer starts Node for it. A no-op once Node's service started.
 func (s *Service) SelfStart() {
+	// Existing heartbeat settings cannot arm a timer or dispatch a tick in
+	// the source preview, through either lazy Go startup or Node's bridge.
+	if toripreview.BackgroundDisabled() {
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.started || s.stopT != nil {
@@ -308,6 +327,11 @@ func (s *Service) wakeTick() {
 // Start is Node's initializeHeartbeatService in Go mode (Node already ran
 // its own start(): config, HEARTBEAT.md, socket).
 func (s *Service) Start() {
+	// Existing heartbeat settings cannot arm a timer or dispatch a tick in
+	// the source preview, through either lazy Go startup or Node's bridge.
+	if toripreview.BackgroundDisabled() {
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.stopTimer()
@@ -362,6 +386,10 @@ func (s *Service) getConfig(w http.ResponseWriter, r *http.Request, _ []byte, _ 
 }
 
 func (s *Service) putConfig(w http.ResponseWriter, r *http.Request, body []byte, over bool) error {
+	if toripreview.BackgroundDisabled() {
+		httpx.Error(w, r, http.StatusForbidden, "Unavailable in Tori local source preview")
+		return nil
+	}
 	b, err := s.BodyFunc(r, body, over)
 	if err != nil {
 		return err

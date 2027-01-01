@@ -57,6 +57,9 @@ func personalStateFile() string { return filepath.Join(userConfigDir("personal")
 
 // personalBootNeed replaces the state.json boot reason ("" none).
 func (s *Server) personalBootNeed(ctx context.Context, db *sql.DB) string {
+	if previewBackgroundDisabled() {
+		return ""
+	}
 	if _, err := os.Stat(personalStateFile()); err != nil {
 		return ""
 	}
@@ -69,6 +72,9 @@ func (s *Server) personalBootNeed(ctx context.Context, db *sql.DB) string {
 
 // personalNeedOf names what these settings need Node for ("" nothing).
 func (s *Server) personalNeedOf(ctx context.Context, db *sql.DB, st personal.Settings, checkInJob string) string {
+	if previewBackgroundDisabled() {
+		return ""
+	}
 	main := st.ThreadID != "" && threadRowExists(ctx, db, st.ThreadID)
 	// startNotificationWatcher: enabled() is routing.notifications && main.
 	// G38b: Go's own watcher needs no Node.
@@ -98,6 +104,9 @@ func threadRowExists(ctx context.Context, db *sql.DB, id string) bool {
 // CRUD gate is the kill switch alone (a woken Node otherwise held itself
 // up for good with a proactive check-in on).
 func (s *Server) cronCanSelfStart(ctx context.Context, db *sql.DB) bool {
+	if previewBackgroundDisabled() {
+		return false
+	}
 	idle := s.idleFor("CRONCRUD") || ctx.Value(parkQuiet{}) != nil && s.lazy() && lazyIdleOn("CRONCRUD")
 	if s.Cron == nil || s.Cron.GoOps == nil || !idle || !lazyIdleOn("CRONBOOT") ||
 		s.Personal.Node.CronStep == nil || !personal.HostReadsInGo() {
@@ -116,6 +125,9 @@ func (s *Server) cronCanSelfStart(ctx context.Context, db *sql.DB) bool {
 // personalAttachIdle attaches the agent of a state.json at a lazy boot
 // that left Node down.
 func (s *Server) personalAttachIdle(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if !s.personalGoBoot() {
 		return
 	}
@@ -133,6 +145,9 @@ func (s *Server) personalAttachIdle(ctx context.Context) {
 
 // personalCronAttach is initializeGoCron's attachCron while Node is down.
 func (s *Server) personalCronAttach(ctx context.Context, a *personal.Agent) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if a.CronAttached() || s.Cron == nil {
 		return
 	}

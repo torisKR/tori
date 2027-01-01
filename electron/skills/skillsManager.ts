@@ -547,6 +547,13 @@ class SkillsManager {
     }
 
     async loadSkills(workspacePath?: string): Promise<Skill[]> {
+        // An inherited skill scan can also remove matching old bundled copies
+        // and discover executable instructions outside Tori. Keep it dormant
+        // until the source-preview skill roots and bundle are reviewed.
+        if (process.env.TORI_SOURCE_PREVIEW === '1') {
+            this.skills.clear();
+            return [];
+        }
         const disabled = new Set(this.getDisabledFolders());
         const disabledKey = [...disabled].sort().join(',');
         // Return cached skills if still valid (same workspace and folders, within TTL)
@@ -933,6 +940,7 @@ class SkillsManager {
      * Ensure the personal skills directory exists
      */
     ensurePersonalSkillsDir(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: skill file access unavailable');
         if (!fs.existsSync(this.personalSkillsPath)) {
             fs.mkdirSync(this.personalSkillsPath, { recursive: true });
             console.log(`[Skills] Created personal skills directory: ${this.personalSkillsPath}`);
@@ -973,6 +981,7 @@ class SkillsManager {
      * next update). server-go/internal/skills/owncopy.go does the same.
      */
     async writableSkillDir(dir: string): Promise<{ dir: string; made: boolean }> {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: skill file access unavailable');
         const bundledDir = await this.resolveBundledSkillsDir();
         const name = bundledDir ? path.relative(bundledDir, dir) : '';
         if (!name || name.startsWith('..') || path.isAbsolute(name)) return { dir, made: false };
@@ -1032,6 +1041,7 @@ class SkillsManager {
      *   and is left untouched.
      */
     private async cleanupLegacyBundledSkills(bundledSkills: FileSystemSkill[]): Promise<void> {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         // Check marker — never run twice
         try {
             await fsp.access(this.bundledMigrationMarkerPath);
@@ -1115,6 +1125,7 @@ class SkillsManager {
      * Import a skill from a ZIP file or directory
      */
     async importSkill(sourcePath: string, destination: 'personal' | 'project', workspacePath?: string): Promise<Skill | null> {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: skill file access unavailable');
         // Determine destination directory
         let destDir: string;
         if (destination === 'personal') {
@@ -1212,6 +1223,7 @@ class SkillsManager {
      * Delete a skill (only for personal skills)
      */
     async deleteSkill(id: string): Promise<boolean> {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: skill file access unavailable');
         const skill = this.skills.get(id);
         if (!skill) {
             console.error(`[Skills] Skill not found: ${id}`);
@@ -1247,6 +1259,7 @@ class SkillsManager {
     // and how its writes reach this cache (read by generation and tools).
     /** Where the bundled skills live (null: none), after the one-time legacy cleanup. */
     async goSkillsEnv(): Promise<{ bundledDir: string | null }> {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return { bundledDir: null };
         const bundledDir = await this.resolveBundledSkillsDir();
         await this.cleanupLegacyBundledSkills(bundledDir ? await this.scanSkillsDirectory(bundledDir, 'bundled') : []);
         return { bundledDir };
@@ -1254,6 +1267,7 @@ class SkillsManager {
 
     /** A remote workspace's project skills, scanned through the host's daemon. */
     goScanRemoteProjectSkills(hostId: string, workspacePath: string): Promise<FileSystemSkill[]> {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return Promise.resolve([]);
         return this.scanRemoteProjectSkills(hostId, workspacePath);
     }
 

@@ -32,6 +32,9 @@ func tasksChildEnv(env []string, port int) []string {
 // tasksStoreDir is where Go writes taskManager's records
 // (~/.config/alma/tasks); empty under ALMA_NODE_TASK_STORE=1.
 func tasksStoreDir() string {
+	if previewBackgroundDisabled() {
+		return ""
+	}
 	if os.Getenv("ALMA_NODE_TASK_STORE") == "1" {
 		return ""
 	}

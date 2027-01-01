@@ -67,6 +67,15 @@ const routes = [
     ['/api/telegram', '/api/telegram/synthetic', null],
     ['/api/lark', '/api/lark/synthetic', null],
     ['/api/plugins', '/api/plugins/:id/settings', source],
+    ['/api/plugins-path', '/api/plugins-path', source],
+    ['/api/cron', '/api/cron/jobs/:id/run', source],
+    ['/api/heartbeat', '/api/heartbeat/config', source],
+    ['/api/personal', '/api/personal/notifications/open-access', source],
+    ['/api/activity-recorder', '/api/activity-recorder/start', source],
+    ['/api/skills', '/api/skills/:id', source],
+    ['/api/skills-path', '/api/skills-path', source],
+    ['/api/loops', '/api/loops', source],
+    ['/api/tts', '/api/tts/setup', source],
     ['/ws/settings', '/ws/settings', source],
 ];
 
@@ -102,12 +111,29 @@ test('previously blocked credential, relay and callback paths remain blocked', (
         '/api/cards/share', '/api/update']) assertDenied(path);
 });
 
+test('preview refuses scheduler routes and inactive internal Node callbacks before dispatch', () => {
+    for (const path of [
+        '/api/threads/synthetic/loop', '/api/threads/synthetic/scheduled-send',
+        '/api/threads/foo%2fbar/loop',
+        '/api/threads/foo%2fbar/%73cheduled-send',
+        '/api/threads/synthetic/loop/future', '/API/THREADS/synthetic/%73cheduled-send',
+        '/__alma_go/cron', '/__alma_go/heartbeat', '/__alma_go/personal-host',
+        '/__alma_go/skills-env', '/__alma_go/skills-remote-scan', '/__alma_go/skills-effect', '/__alma_go/settings-written',
+    ]) {
+        for (const method of ['GET','POST','PUT','DELETE']) {
+            assertDenied(path, method);
+        }
+    }
+});
+
 test('unrelated preview calls pass unchanged and only health advertises the instance', () => {
     const normal = { next: 1, status: null, error: null, headers: { 'X-Tori-Source-Preview': '1' } };
     // Segment matching: a prefix collision is not itself a blocked family.
     for (const path of ['/api/threads', '/api/threads/a%20b', '/api/data/storage',
         '/api/models', '/api/herdr/accountship', '/api/secrets-notes', '/api/providersx',
-        '/api/plugins-path', '/api/settings-info', '/api/healthy',
+        '/api/plugins-path-info', '/api/settings-info', '/api/healthy',
+        '/api/tts-info', '/api/skills-notes', '/api/threads/synthetic/loop-info',
+        '/api/threads/synthetic/scheduled-send-preview', '/__alma_go/cron-info',
         '/api/dingtalk-info', '/api/discordish', '/api/telegram-bots', '/api/raft-status', '/api/larkspur',
         '/api/chat/completions', '/api/channels/telegram', '/api/groups/synthetic', '/api/chat/synthetic/send-text']) {
         assert.deepEqual(request(path), normal, path);

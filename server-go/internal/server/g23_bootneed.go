@@ -297,6 +297,9 @@ func hooksHas(path, hook string) bool {
 // lazyBootWork is the boot work Go does itself on a launch that stays lazy
 // (lazyBoot's no-wake branch): C3, C5 and the C6 probe.
 func (s *Server) lazyBootWork(ctx context.Context, db *sql.DB) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	s.appReadyFire() // G52
 	if !secrets.CredentialsDisabled() && s.Email != nil && os.Getenv("ALMA_NODE_GEN_LAZY_EMAILBOOT") != "1" {
 		go func() { // emailChannelManager.startRunners()
@@ -624,6 +627,9 @@ func storedSettings(ctx context.Context, db *sql.DB) *jsonx.Object {
 // herdrSkillsNeed: with the kill switch set, a skill file Node's boot would
 // write wakes it at boot. Node's boot writes nothing with the setting off.
 func (s *Server) herdrSkillsNeed(ctx context.Context, db *sql.DB) string {
+	if previewBackgroundDisabled() {
+		return ""
+	}
 	if os.Getenv(herdrSkillsKill) != "1" {
 		return ""
 	}
@@ -644,6 +650,9 @@ func (s *Server) herdrSkillsNeed(ctx context.Context, db *sql.DB) string {
 // syncAgentSkills(true) when the setting is on; off, the boot removes
 // nothing (only turning it off does, herdrSkillsWritten).
 func (s *Server) installHerdrSkills(ctx context.Context, db *sql.DB) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if os.Getenv(herdrSkillsKill) == "1" {
 		return
 	}
@@ -661,6 +670,9 @@ func (s *Server) installHerdrSkills(ctx context.Context, db *sql.DB) {
 // flipped, syncAgentSkills(on) installs or removes Alma's copies. With the
 // kill switch set Node does it: it is woken and handed the write.
 func (s *Server) herdrSkillsWritten(previous, current *jsonx.Object) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	on := herdr.AgentSkillsOn(current)
 	off := herdr.AgentSkillsOff(current)
 	if herdr.AgentSkillsOn(previous) == on && slices.Equal(herdr.AgentSkillsOff(previous), off) {

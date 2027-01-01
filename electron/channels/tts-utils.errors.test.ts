@@ -1,29 +1,22 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-const engine = vi.hoisted(() => ({ canSynthesizeNow: vi.fn(), synthesizeSpeechWav: vi.fn() }));
-vi.mock('../database-sqlite', () => ({ databaseService: {} }));
-vi.mock('../tts/sherpa/engine', () => engine);
+const database = vi.hoisted(() => ({ getSettings: vi.fn(), getEnabledProviders: vi.fn() }));
+vi.mock('../database-sqlite', () => ({ databaseService: database }));
+import { TORI_SPEECH_UNAVAILABLE } from '../headless/preview-speech';
 import { textToSpeech } from './tts-utils';
 
-// X: @gpt666666 — `alma tts` with a Deepgram Flux voice answered a bare 500
-// ("TTS generation failed"): textToSpeech dropped the provider's error.
-describe('textToSpeech errors', () => {
-    beforeEach(() => {
-        engine.canSynthesizeNow.mockReset().mockResolvedValue(true);
-        engine.synthesizeSpeechWav.mockReset().mockRejectedValue(new Error('Deepgram: HTTP 400 INVALID_MODEL: no such model'));
-    });
-
+describe('Tori source preview has no reviewed speech synthesizer', () => {
     it("is null for the bots' voice replies", async () => {
         expect(await textToSpeech('hi')).toBeNull();
     });
 
-    it('lets the error through when asked (/api/tts/generate)', async () => {
-        await expect(textToSpeech('hi', { throwErrors: true })).rejects.toThrow('Deepgram: HTTP 400 INVALID_MODEL: no such model');
+    it('reports explicit unavailability when asked', async () => {
+        await expect(textToSpeech('hi', { throwErrors: true })).rejects.toThrow(TORI_SPEECH_UNAVAILABLE);
     });
 
-    it('is still null with no voice at all', async () => {
-        engine.canSynthesizeNow.mockResolvedValue(false);
-        expect(await textToSpeech('hi', { throwErrors: true })).toBeNull();
-        expect(engine.synthesizeSpeechWav).not.toHaveBeenCalled();
+    it('does not consult providers or settings for synthesis', async () => {
+        expect(await textToSpeech('hi', { cloudFailed: 'synthetic' })).toBeNull();
+        expect(database.getSettings).not.toHaveBeenCalled();
+        expect(database.getEnabledProviders).not.toHaveBeenCalled();
     });
 });

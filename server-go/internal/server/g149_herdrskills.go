@@ -27,6 +27,9 @@ func herdrSyncSkills(on bool, off []string, home string, getenv func(string) str
 // the setting on, the skills written (a lazy boot wrote them already; a
 // second pass writes nothing).
 func (s *Server) herdrGoSkills(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	db := s.DB()
 	home := s.nodeHome()
 	if db == nil || home == "" || !agentSkillsStored(ctx, db) {

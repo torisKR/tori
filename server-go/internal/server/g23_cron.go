@@ -22,6 +22,9 @@ var cronSelfStartMu sync.Mutex
 // cronSelfStartIdle starts the scheduler for a cron route while Node is
 // idle; false: the route waits for Node's start, as before.
 func (s *Server) cronSelfStartIdle() bool {
+	if previewBackgroundDisabled() {
+		return false
+	}
 	if s.Cron == nil || s.Cron.GoOps == nil || !s.idleFor("CRONCRUD") || !lazyIdleOn("CRONBOOT") {
 		return false
 	}

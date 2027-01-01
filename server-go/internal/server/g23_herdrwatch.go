@@ -79,6 +79,9 @@ func (s *Server) watchHerdr(ctx context.Context) {
 // watchHerdrFrom is watchHerdr; start false skips the core's autostart
 // (G241: a park's watch, the boot's start already done).
 func (s *Server) watchHerdrFrom(ctx context.Context, start bool) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if !herdrGoWatches() || s.nodeHome() == "" || s.herdrRT != nil {
 		return
 	}

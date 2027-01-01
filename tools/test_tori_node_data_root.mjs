@@ -1,5 +1,6 @@
-// The actual entry's pre-import serve prefix and actual shim path selector,
-// exercised with fresh synthetic files only, not the application graph.
+// The dormant pre-import data-root selection and actual shim path selector,
+// exercised with fresh synthetic files only, not the application graph. The
+// actual serve entry is blocked earlier (test_tori_node_background_preview).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -12,9 +13,14 @@ import * as policy from '../electron/headless/preview-data-root.ts';
 const entry = fs.readFileSync(new URL('../electron/headless/server-entry.ts', import.meta.url), 'utf8');
 const shim = fs.readFileSync(new URL('../electron/headless/electron-shim.ts', import.meta.url), 'utf8');
 const serveStart = entry.indexOf('async function serve(options: CliOptions)');
-const serveEnd = entry.indexOf('    locateResources();', serveStart);
-assert.ok(serveStart >= 0 && serveEnd > serveStart && entry.indexOf("await import('../server.js')", serveEnd) > serveEnd);
-const servePrefix = stripTypeScriptTypes(entry.slice(serveStart, serveEnd) + '\nreturn process.env;\n}\nserve(options);');
+const rootStart = entry.indexOf('    const underGo =', serveStart);
+const rootEnd = entry.indexOf('    if (stdinWatchdogRequested)', rootStart);
+const stageGate = entry.indexOf('if (!TORI_REVIEWED_BACKEND_STAGE)', serveStart);
+assert.ok(serveStart >= 0 && rootStart > serveStart && rootEnd > rootStart &&
+    stageGate > serveStart && stageGate < rootStart &&
+    entry.indexOf("await import('../server.js')", rootEnd) > rootEnd);
+const servePrefix = stripTypeScriptTypes('async function dormantRootSelection(options: CliOptions) {\n' +
+    entry.slice(rootStart, rootEnd) + '\nreturn process.env;\n}\ndormantRootSelection(options);');
 const shimStart = shim.indexOf('function getDefaultUserDataPath(): string');
 const shimEnd = shim.indexOf('// ---------------------------------------------------------------------------', shimStart);
 assert.ok(shimStart >= 0 && shimEnd > shimStart);
@@ -43,7 +49,7 @@ function runShim(env, platform = 'linux') {
     }, { timeout: 1000 });
 }
 
-test('actual serve ingress pins all three Node data environment selectors before importing the graph', async t => {
+test('dormant root-selection block pins all three Node data environment selectors before importing the graph', async t => {
     const { env, expected } = fixture(t);
     env.ALMA_USER_DATA_DIR = expected;
     await runServe(env);
@@ -59,7 +65,7 @@ test('actual shim preview data path agrees with native UserConfigDir rather than
 });
 
 for (const selector of ['cli', 'TORI_DATA_DIR', 'ALMA_DATA_DIR', 'alma_data_dir', 'ALMA_USER_DATA_DIR', 'alma_user_data_dir']) {
-    test('actual serve ingress rejects mismatched ' + selector + ' without writes', async t => {
+    test('dormant root-selection block rejects mismatched ' + selector + ' without writes', async t => {
         const { dir, env, expected } = fixture(t);
         const legacy = path.join(dir, 'Alma');
         fs.mkdirSync(legacy);
@@ -91,7 +97,7 @@ test('an exact CLI path cannot hide a mismatched environment path', async t => {
 });
 
 for (const type of ['leaf-link', 'ancestor-link', 'dangling-link', 'ancestor-file', 'leaf-file', 'leaf-wide', 'legacy-base']) {
-    test('actual serve refuses ' + type + ' even when selector spelling equals expected', async t => {
+    test('dormant root-selection block refuses ' + type + ' even when selector spelling equals expected', async t => {
         const { dir, env, expected } = fixture(t);
         const legacy = path.join(dir, 'Alma');
         fs.mkdirSync(legacy);
@@ -140,7 +146,7 @@ for (const [name, spelling] of [
     ['legacy app identity', dir => path.join(dir, 'COM.YETONE.ALMA', 'config')],
     ['legacy native segment', dir => path.join(dir, 'ALMA-native', 'config')],
 ]) {
-    test('actual serve refuses ambiguous configured base ' + name, async t => {
+    test('dormant root-selection block refuses ambiguous configured base ' + name, async t => {
         const { dir, env } = fixture(t);
         env.XDG_CONFIG_HOME = spelling(dir);
         await assert.rejects(runServe(env), /exit 1/);

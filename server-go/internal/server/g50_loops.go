@@ -312,6 +312,9 @@ func restoreLoopIDs(ctx context.Context, db *sql.DB) ([]string, error) {
 // loopTimerIdle starts Go's loops on an idle launch; they end when Node is
 // asked for (Node's restoreLoops then has them).
 func (s *Server) loopTimerIdle(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if !s.loopsInGo() || s.Bridge == nil {
 		return
 	}

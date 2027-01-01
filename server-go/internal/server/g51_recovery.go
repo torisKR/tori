@@ -182,6 +182,9 @@ func (s *Server) recoveryHandBack() { s.recov.handBack() }
 
 // recoveryIdle picks the threads on an idle launch and starts the timer.
 func (s *Server) recoveryIdle(ctx context.Context, db *sql.DB) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if !s.recoveryInGo() || s.Bridge == nil {
 		return
 	}

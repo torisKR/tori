@@ -24,6 +24,11 @@ func Register(r *router.Registry) {
 
 // Dir is pluginManager's globalPluginsPath (ok=false: no home directory).
 func Dir() (string, bool) {
+	// The source preview does not load the upstream plugin directory
+	// (including an inherited ALMA_PLUGINS_DIR override).
+	if os.Getenv("TORI_SOURCE_PREVIEW") == "1" {
+		return "", false
+	}
 	p := os.Getenv("ALMA_PLUGINS_DIR")
 	if p == "" {
 		home, err := os.UserHomeDir()

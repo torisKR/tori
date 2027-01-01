@@ -107,8 +107,9 @@ func previewLaunchEnvError() error {
 	return nil
 }
 
-// Resolve returns how to start the backend. Preview uses development
-// discovery only; the non-preview legacy order is:
+// Resolve returns how to start the backend. Source preview cannot resolve
+// a runnable backend until an independent complete stage is verified.
+// The non-preview legacy order is:
 //   - TORI_SERVER_CMD outside source-preview mode, split on spaces;
 //   - the bundled server: BundleDir's runtime/node lib/server.mjs;
 //   - a bundled alma-server launcher (bin/alma-server[.cmd], the Linux
@@ -132,15 +133,15 @@ func Resolve() (*Launch, error) {
 	return resolveDevelopment(exe)
 }
 
-// The inherited bundle is not an independent Tori package. Source preview
-// can only resolve the existing development checkout path; there is no
-// verified packaged-backend resolver or installer yet.
+// A marker in a writable ancestor is not executable provenance. The inherited
+// development resolver supplies a PATH-selected Node and a Node-only script,
+// which neither proves Tori ownership nor provides the Go-owned bots/rooms.
+// Do not select it (or the incomplete Go-only stage) in source preview.
 func resolvePreviewDevelopment() (*Launch, error) {
 	if err := previewLaunchEnvError(); err != nil {
 		return nil, err
 	}
-	exe, _ := os.Executable()
-	return resolveDevelopment(exe)
+	return nil, errors.New("Tori source preview: independent Go and Node backend stage is not verified; launch disabled")
 }
 
 func resolveDevelopment(exe string) (*Launch, error) {

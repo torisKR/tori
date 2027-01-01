@@ -37,6 +37,7 @@ function recordOf(id: string): { id: string; text: string; listText: string; run
  * push carries the records' current state again, so a lost one heals.
  */
 export function startGoTasksMirror(post: Post, opts: { store?: boolean } = {}): void {
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return;
     const pending = new Set<string>();
     let store = opts.store === true;
     let persist = false;

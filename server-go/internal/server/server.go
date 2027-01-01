@@ -2957,22 +2957,26 @@ func (s *Server) Run(ctx context.Context) error {
 	}
 	s.lazyBoot(ctx) // G19: start Node now only when this launch needs it
 	s.bootPending.Store(false)
-	s.parkerStart(ctx)  // G245: an unused Node is parked again
-	s.herdrGoStart(ctx) // G136
-	s.resumeRoomLanes(ctx)
-	if s.swarms != nil {
-		s.swarms.Start() // G158
+	s.parkerStart(ctx) // G245: an unused Node is parked again
+	// Existing agent-operation sweeps can resume or dispatch work on boot.
+	// They are not part of the isolated source-preview startup.
+	if !previewBackgroundDisabled() {
+		s.herdrGoStart(ctx) // G136
+		s.resumeRoomLanes(ctx)
+		if s.swarms != nil {
+			s.swarms.Start() // G158
+		}
+		if s.leads != nil {
+			s.leads.Start() // G159
+		}
+		if s.legion != nil {
+			s.legion.Start() // G160
+		}
+		if s.boards != nil {
+			s.boards.Start() // G162
+		}
+		s.bgResumeHandover(ctx)
 	}
-	if s.leads != nil {
-		s.leads.Start() // G159
-	}
-	if s.legion != nil {
-		s.legion.Start() // G160
-	}
-	if s.boards != nil {
-		s.boards.Start() // G162
-	}
-	s.bgResumeHandover(ctx)
 	// A preview HTTP wrapper does not cover a separately opened listener.
 	if !secrets.CredentialsDisabled() && s.Registry.Enabled(webhooks.Group) {
 		s.Webhooks.Start()
@@ -3010,25 +3014,25 @@ func (s *Server) Run(ctx context.Context) error {
 			startup.RunDeferredFTSIndexes(ctx, s.DB())
 		}()
 	}
-	if s.Registry.Enabled(refs.Group) {
+	if !previewBackgroundDisabled() && s.Registry.Enabled(refs.Group) {
 		go s.Refs.RunScratchClock(ctx, s.goReady, 0)
 	}
-	if s.Registry.Enabled(archiver.Group) {
+	if !previewBackgroundDisabled() && s.Registry.Enabled(archiver.Group) {
 		go s.Archive.Run(ctx, s.goReady)
 	}
 	if s.Registry.Enabled(usage.MigrationGroup) {
 		go s.UsageMig.Run(ctx, s.goReady)
 	}
-	if s.trash != nil && s.lazy() && s.Registry.Enabled(threadshttp.TrashGroup) {
+	if !previewBackgroundDisabled() && s.trash != nil && s.lazy() && s.Registry.Enabled(threadshttp.TrashGroup) {
 		go s.trash.RunTrashSweep(ctx, s.goReady, s.nodeIdle) // G23: the 30-day sweep while Node is idle
 	}
-	if s.Registry.Enabled(memories.Group) && s.MemSleep != nil {
+	if !previewBackgroundDisabled() && s.Registry.Enabled(memories.Group) && s.MemSleep != nil {
 		go s.MemSleep.RunScheduler(ctx, s.goReady)
 	}
-	if s.Registry.Enabled(soulgrow.Group) && s.soulGrow != nil {
+	if !previewBackgroundDisabled() && s.Registry.Enabled(soulgrow.Group) && s.soulGrow != nil {
 		go s.soulGrow.RunScheduler(ctx, s.goReady)
 	}
-	if s.trash != nil && s.Registry.Enabled(threadshttp.Group) {
+	if !previewBackgroundDisabled() && s.trash != nil && s.Registry.Enabled(threadshttp.Group) {
 		go s.trash.RunAutoArchive(ctx, s.goReady, func(ctx context.Context) (float64, error) {
 			st, err := s.Settings.Stored(ctx)
 			if err != nil {
@@ -3037,7 +3041,7 @@ func (s *Server) Run(ctx context.Context) error {
 			return threadshttp.AutoArchiveDays(st), nil
 		})
 	}
-	if s.trash != nil && s.trash.RemoveWorktree != nil && s.Registry.Enabled(threadshttp.Group) {
+	if !previewBackgroundDisabled() && s.trash != nil && s.trash.RemoveWorktree != nil && s.Registry.Enabled(threadshttp.Group) {
 		go s.trash.RunWorktreeCleanup(ctx, s.goReady, func(ctx context.Context) bool { // G336
 			st, err := s.Settings.Stored(ctx)
 			return err == nil && threadshttp.AutoCleanupWorktrees(st)
@@ -3060,7 +3064,7 @@ func (s *Server) Run(ctx context.Context) error {
 			}
 		}()
 	}
-	if s.Workspaces != nil && s.Registry.Enabled(workspaces.Group) {
+	if !previewBackgroundDisabled() && s.Workspaces != nil && s.Registry.Enabled(workspaces.Group) {
 		go func() { // the chat folder was moved while Alma was closed
 			if s.goReady(ctx) == nil {
 				s.Workspaces.FollowRoot(ctx, "")

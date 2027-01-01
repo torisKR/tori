@@ -57,6 +57,13 @@ operations or hooks.
 
 ## Remaining work before native installation
 
+An initial [private Go backend component builder](../../../docs/TORI-GO-COMPONENT.md)
+and [independent verifier](backendverify/README.md) now stage only the actual
+Go server executable and its manifest. This does not produce a desktop app:
+the stage is intentionally incomplete, launch is refused, and no artifact
+is uploaded. The Node runtime, server bundle, workers and native dependencies
+must be independently built and verified before considering a runnable package.
+
 - Make actual native packaging and sidecar resolution agree on these names
   and independently resolve startup, credential, egress and file boundaries.
   Preview refuses the legacy backend bundle; the proposed independent backend

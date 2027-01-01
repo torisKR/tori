@@ -218,13 +218,9 @@ import type { StoredProviderModel, ChatThreadWithMessages, ChatMessage, Reasonin
 import { shouldSendVoiceSmart, textToSpeech } from './channels/tts-utils';
 import { channelReasoningEffort } from './channels/channel-effort';
 import { isMemoryGuest, linkedUserIds, memoryPlatformForId, ownerUserIds } from './channels/memory-platform';
-import * as sherpaTts from './tts/sherpa/engine';
+import { registerUnavailableSpeechBridge, registerUnavailableSpeechRoutes } from './headless/preview-speech';
 import { testSpeechInput, transcribeCloud, type SpeechProviderSettings } from './speech';
 import { initSpeechStyleClerk } from './speech/style';
-import { MLX_ENGINES, MLX_ENGINE_IDS, engineInstalled, engineOverride, isMlxEngineId, mlxSupported } from './tts/mlx/engines';
-import { cancelInstall, installEngine, installState, removeEngine } from './tts/mlx/install';
-import { configuredEngine, installEnv } from './tts/mlx/runtime';
-import { saveReferenceAudio } from './tts/mlx/voice';
 import {
     memoryService,
     type EmbeddingProvider,
@@ -664,7 +660,6 @@ import { registerB94GoBridge } from './go-b94-bridge';
 import { registerB96GoBridge } from './go-b96-bridge';
 import { registerB84GoBridge } from './go-b84-bridge';
 import { registerB83GoBridge } from './go-b83-bridge';
-import { registerB89GoBridge } from './go-b89-bridge';
 import { registerB88GoBridge, registerHerdrChromeOpenGoBridge, registerTurnAttachmentsGoBridge } from './go-b88-bridge';
 import { registerB91GoBridge } from './go-b91-bridge';
 import { registerB95GoBridge } from './go-b95-bridge';
@@ -3901,7 +3896,7 @@ useGoSubagentNativeTools(ctx => {
 // go-bridge(tasks): the Go server keeps a copy of taskManager's records
 // (go-tasks-mirror.ts); its agents routes and TaskOutput read it.
 const GO_TASKS_URL = (GO_BRIDGE_SECRET && process.env.ALMA_GO_TASKS_URL) || '';
-const GO_TASKS_STORE = process.env.ALMA_GO_TASKS_STORE === '1';
+const GO_TASKS_STORE = process.env.TORI_SOURCE_PREVIEW !== '1' && process.env.ALMA_GO_TASKS_STORE === '1';
 delete process.env.ALMA_GO_TASKS_URL;
 delete process.env.ALMA_GO_TASKS_STORE;
 // go-bridge(turns): BashOutput / KillShell in a Node turn reach the background
@@ -3913,7 +3908,7 @@ if (GO_SHELLS_URL) useGoShells(GO_SHELLS_URL, GO_BRIDGE_SECRET);
 if (GO_SHELLS_URL) useGoSecretRefs(GO_SHELLS_URL, GO_BRIDGE_SECRET);
 // `alma subagent send/stop` reach the loops Go drives (subagent_control.go).
 if (GO_SUBAGENT_URL || GO_TASKS_URL) useGoSubagentControl(GO_SUBAGENT_URL || GO_TASKS_URL, GO_BRIDGE_SECRET);
-if (GO_TASKS_URL) startGoTasksMirror(body => goBridgePost(GO_TASKS_URL, '/__alma_go/tasks/mirror', body), { store: GO_TASKS_STORE });
+if (GO_TASKS_URL && process.env.TORI_SOURCE_PREVIEW !== '1') startGoTasksMirror(body => goBridgePost(GO_TASKS_URL, '/__alma_go/tasks/mirror', body), { store: GO_TASKS_STORE });
 // go-bridge(tool-analysis): the turns' auto tool selection runs in Go.
 const GO_TOOL_ANALYSIS_URL = (GO_BRIDGE_SECRET && process.env.ALMA_GO_TOOL_ANALYSIS_URL) || '';
 delete process.env.ALMA_GO_TOOL_ANALYSIS_URL;
@@ -6033,8 +6028,24 @@ export class APIServer {
                 '/api/webhooks','/api/remote-hosts','/api/herdr/accounts','/api/feishu','/api/plugins',
                 '/api/dingtalk','/api/discord','/api/telegram','/api/raft','/api/lark',
                 '/ws/settings',
+                '/api/cron','/api/heartbeat','/api/personal','/api/activity-recorder',
+                '/api/skills','/api/skills-path','/api/loops','/api/tts','/api/plugins-path',
             ];
-            if (/%|\\|\u0000/.test(normalized) || normalized.split('/').some(x => x === '.' || x === '..') || normalized.includes('//') || blocked.some(p => normalized === p || normalized.startsWith(p + '/')) || normalized.includes('/oauth') || normalized.includes('/authenticate') || normalized.includes('/sign-in')) {
+            // These are internal Node callbacks rather than public API families.
+            // A bridge credential must not re-enable inactive scheduler/skill
+            // side effects in the source preview.
+            const inactiveBridge = [
+                '/__alma_go/cron','/__alma_go/heartbeat','/__alma_go/personal-host',
+                '/__alma_go/skills-env','/__alma_go/skills-remote-scan','/__alma_go/skills-effect',
+                '/__alma_go/settings-written',
+            ];
+            // Check both canonical path components and independently decoded
+            // raw route segments: Express can match :id containing %2f as one
+            // segment even though full-path decoding inserts another slash.
+            const scheduledThreadRoute = [normalized.split('/'), raw.split('/').map(p => decodeURIComponent(p).toLowerCase())]
+                .some(p => p[1] === 'api' && p[2] === 'threads' && !!p[3]
+                    && (p[4] === 'loop' || p[4] === 'scheduled-send'));
+            if (/%|\\|\u0000/.test(normalized) || normalized.split('/').some(x => x === '.' || x === '..') || normalized.includes('//') || blocked.some(p => normalized === p || normalized.startsWith(p + '/')) || inactiveBridge.some(p => normalized === p || normalized.startsWith(p + '/')) || scheduledThreadRoute || normalized.includes('/oauth') || normalized.includes('/authenticate') || normalized.includes('/sign-in')) {
                 return res.status(403).json({error:'Unavailable in Tori local source preview'});
             }
             res.setHeader('X-Tori-Source-Preview','1');
@@ -8752,26 +8763,8 @@ export class APIServer {
             res.end();
         });
 
-        // Generate TTS audio using configured provider (respects settings)
-        this.app.post('/api/tts/generate', async (req, res) => {
-            try {
-                const { text } = req.body;
-                if (!text) {
-                    res.status(400).json({ error: 'text is required' });
-                    return;
-                }
-                const audioBuffer = await textToSpeech(text, { throwErrors: true });
-                if (!audioBuffer) {
-                    res.status(500).json({ error: 'TTS generation failed' });
-                    return;
-                }
-                res.set('Content-Type', 'audio/wav');
-                res.send(audioBuffer);
-            } catch (error: unknown) {
-                const msg = error instanceof Error ? error.message : String(error);
-                res.status(500).json({ error: msg });
-            }
-        });
+        // Tori's speech generation and Read Aloud routes are registered below
+        // as explicitly unavailable; held voice runtimes are not bundled.
 
         this.app.post('/api/tts/test', async (req, res) => {
             try {
@@ -8856,182 +8849,9 @@ export class APIServer {
             }
         });
 
-        // ── On-device "Read Aloud" TTS (sherpa-onnx) ──────────────────────────
-        // Split cleaned text into sentence-sized chunks for streaming synthesis.
-        this.app.post('/api/tts/speech/split', (req, res) => {
-            try {
-                const { text } = req.body ?? {};
-                if (typeof text !== 'string') {
-                    res.status(400).json({ error: 'text is required' });
-                    return;
-                }
-                res.json({ sentences: sherpaTts.splitSpeechText(text) });
-            } catch (error: unknown) {
-                res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
-            }
-        });
-
-        // Synthesize one chunk -> base64 WAV. Lazily downloads the model on first use.
-        this.app.post('/api/tts/speech/synthesize', async (req, res) => {
-            try {
-                const { text, context } = req.body ?? {};
-                if (typeof text !== 'string' || text.trim() === '') {
-                    res.status(400).json({ error: 'text is required' });
-                    return;
-                }
-                // context: the whole message a sentence is part of (a cloud voice's derived style).
-                const audio = await sherpaTts.synthesizeSpeech(text, typeof context === 'string' ? context : undefined);
-                res.json({ audio });
-            } catch (error: unknown) {
-                res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
-            }
-        });
-
-        // Best-effort background model load for the languages in `text`.
-        this.app.post('/api/tts/speech/prewarm', (req, res) => {
-            try {
-                const { text } = req.body ?? {};
-                if (typeof text === 'string' && text.trim() !== '') {
-                    sherpaTts.prewarm(text);
-                }
-                res.json({ ok: true });
-            } catch {
-                res.json({ ok: false });
-            }
-        });
-
-        // Force-download + load a voice model (used when enabling an auto-speak toggle).
-        this.app.post('/api/tts/speech/ensure-model', async (req, res) => {
-            try {
-                const lang = req.body?.lang === 'en' ? 'en' : 'zh';
-                if (await sherpaTts.sherpaDownloadUseless()) {
-                    res.json({ ok: true });
-                    return;
-                }
-                await sherpaTts.ensureModel(lang);
-                res.json({ ok: true });
-            } catch (error: unknown) {
-                res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
-            }
-        });
-
-        // Delete a voice model from disk (so it can be re-downloaded).
-        this.app.post('/api/tts/speech/delete-model', (req, res) => {
-            try {
-                const lang = req.body?.lang === 'en' ? 'en' : 'zh';
-                sherpaTts.deleteModel(lang);
-                res.json({ ok: true });
-            } catch (error: unknown) {
-                res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
-            }
-        });
-
-        // Read Aloud voice engines (CosyVoice etc. on Apple Silicon; sherpa everywhere).
-        this.app.get('/api/tts/speech/engines', (_req, res) => {
-            const rt = sherpaTts.speechRuntime();
-            res.json({
-                supported: mlxSupported(),
-                engine: configuredEngine(),
-                // ALMA_TTS_ENGINE pins the engine; the setting is ignored while it is set.
-                override: engineOverride(),
-                active: rt.activeEngine() ?? 'sherpa',
-                engines: MLX_ENGINE_IDS.map(id => ({
-                    id,
-                    installable: MLX_ENGINES[id].installable,
-                    installed: engineInstalled(id),
-                    installing: installState(id),
-                    approxBytes: MLX_ENGINES[id].approxBytes,
-                    running: rt.running(id),
-                })),
-            });
-        });
-
-        // Store a CosyVoice reference clip; the caller saves the returned path in tts.cosyvoice.
-        this.app.post('/api/tts/speech/reference-voice', (req, res) => {
-            const { name, data } = (req.body ?? {}) as { name?: unknown; data?: unknown };
-            if (typeof name !== 'string' || typeof data !== 'string') {
-                res.status(400).json({ error: 'name and data (base64) are required' });
-                return;
-            }
-            try {
-                res.json({ path: saveReferenceAudio(name, Buffer.from(data, 'base64')) });
-            } catch (error: unknown) {
-                res.status(400).json({ error: error instanceof Error ? error.message : String(error) });
-            }
-        });
-
-        this.app.post('/api/tts/speech/engines/:id/install', (req, res) => {
-            const id = req.params.id;
-            if (!isMlxEngineId(id) || !MLX_ENGINES[id].installable) {
-                res.status(400).json({ error: 'unknown engine' });
-                return;
-            }
-            installEngine(id, installEnv(), sherpaTts.ttsEvents).catch(() => {
-                // reported through engine-error events
-            });
-            res.json({ ok: true });
-        });
-
-        this.app.post('/api/tts/speech/engines/:id/cancel', (req, res) => {
-            const id = req.params.id;
-            if (isMlxEngineId(id)) cancelInstall(id);
-            res.json({ ok: true });
-        });
-
-        this.app.post('/api/tts/speech/engines/:id/remove', (req, res) => {
-            try {
-                const id = req.params.id;
-                if (!isMlxEngineId(id) || !MLX_ENGINES[id].installable) {
-                    res.status(400).json({ error: 'unknown engine' });
-                    return;
-                }
-                sherpaTts.speechRuntime().stop(id);
-                removeEngine(id);
-                res.json({ ok: true });
-            } catch (error: unknown) {
-                res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
-            }
-        });
-
-        // Which voices can read now (the active MLX engine, or sherpa models on disk) and whether on-device speech works.
-        this.app.get('/api/tts/speech/model-status', async (_req, res) => {
-            res.json(await sherpaTts.getSpeechStatus());
-        });
-
-        // SSE stream of model download progress / ready / error events.
-        this.app.get('/api/tts/speech/events', (_req, res) => {
-            res.set({
-                'Content-Type': 'text/event-stream',
-                'Cache-Control': 'no-cache',
-                Connection: 'keep-alive',
-            });
-            res.flushHeaders?.();
-            res.write('retry: 3000\n\n');
-
-            const send = (type: string) => (payload: Record<string, unknown>) => {
-                res.write(`data: ${JSON.stringify({ type, ...payload })}\n\n`);
-            };
-            const onProgress = send('download-progress');
-            const onReady = send('model-ready');
-            const onError = send('model-error');
-            const onCancelled = send('model-cancelled');
-            sherpaTts.ttsEvents.on('download-progress', onProgress);
-            sherpaTts.ttsEvents.on('model-ready', onReady);
-            sherpaTts.ttsEvents.on('model-error', onError);
-            sherpaTts.ttsEvents.on('model-cancelled', onCancelled);
-            const engineEvents = ['engine-progress', 'engine-ready', 'engine-error', 'engine-cancelled'].map(type => [type, send(type)] as const);
-            for (const [type, fn] of engineEvents) sherpaTts.ttsEvents.on(type, fn);
-
-            const keepAlive = setInterval(() => res.write(': ping\n\n'), 25000);
-            _req.on('close', () => {
-                clearInterval(keepAlive);
-                sherpaTts.ttsEvents.off('download-progress', onProgress);
-                sherpaTts.ttsEvents.off('model-ready', onReady);
-                sherpaTts.ttsEvents.off('model-error', onError);
-                sherpaTts.ttsEvents.off('model-cancelled', onCancelled);
-                for (const [type, fn] of engineEvents) sherpaTts.ttsEvents.off(type, fn);
-            });
-        });
+        // No held MLX/voice runtime or model files enter this source-preview
+        // graph. Deny the entire Read Aloud family and generation explicitly.
+        registerUnavailableSpeechRoutes(this.app);
 
         this.app.post('/api/chat/:chatId/send-audio', async (req, res) => {
             try {
@@ -20783,22 +20603,8 @@ Write it in the same language as the user's message (or the agent's reply if the
         registerB84GoBridge(this.app, authorized);
         // go-bridge(b83): the session file of a pane's agent, for Go's herdr chat routes (go-b83-bridge.ts).
         registerB83GoBridge(this.app, authorized);
-        // go-bridge(b89): the speech runtime's ops for Go's /api/tts routes (go-b89-bridge.ts).
-        registerB89GoBridge(this.app, authorized, {
-            resourcesPath: () => process.resourcesPath || '',
-            appPath: () => app.getAppPath(),
-            sherpaAvailable: () => sherpaTts.isSherpaAvailable(),
-            activeEngine: () => sherpaTts.speechRuntime().activeEngine(),
-            running: id => sherpaTts.speechRuntime().running(id),
-            installState: id => installState(id),
-            synthesize: (text, context, cloudFailed) => sherpaTts.synthesizeSpeech(text, context, cloudFailed),
-            textToSpeech: (text, cloudFailed) => textToSpeech(text, { throwErrors: true, cloudFailed }),
-            prewarm: text => sherpaTts.prewarm(text),
-            ensureModel: lang => sherpaTts.ensureModel(lang),
-            install: id => installEngine(id, installEnv(), sherpaTts.ttsEvents),
-            cancelInstall: id => cancelInstall(id),
-            stopEngine: id => sherpaTts.speechRuntime().stop(id),
-        });
+        // go-bridge(b89): the held speech runtime is unavailable in Tori.
+        registerUnavailableSpeechBridge(this.app, authorized);
         // go-bridge(b88): the herdr service state for Go's info, workspaces, live-activity, task, follow, answer and restart routes.
         registerB88GoBridge(this.app, authorized);
         registerTurnAttachmentsGoBridge(this.app, authorized, (threadId, messageId) => this.recordTurnAttachments(threadId, messageId));
@@ -21724,6 +21530,7 @@ Write it in the same language as the user's message (or the agent's reply if the
                     // setLoop's looping set and loop_updated (written), then
                     // ensureLoopTimer (start) or stopLoopTimerIfIdle.
                     case 'loop-written': {
+                        if (process.env.TORI_SOURCE_PREVIEW === '1') return res.status(403).json({ error: 'Unavailable in Tori local source preview' });
                         const loop = (b.loop ?? null) as LoopState | null;
                         if (b.written === true) {
                             if (isLoopActive(loop)) this.loopingThreadIds.add(threadId);
@@ -25569,6 +25376,7 @@ Write it in the same language as the user's message (or the agent's reply if the
     }
 
     private setLoop(threadId: string, loop: LoopState | null): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: scheduled execution unavailable');
         // Membership is maintained here because this is the only place a loop is
         // written, so the timer can never outlive the last loop or miss a new one.
         if (isLoopActive(loop)) this.loopingThreadIds.add(threadId);
@@ -25645,6 +25453,7 @@ Write it in the same language as the user's message (or the agent's reply if the
      * rather than queued, because ten missed polls should produce one check.
      */
     private ensureLoopTimer(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         // server-go G208: the Go server's timer holds this launch's loops.
         if (process.env.ALMA_GO_LOOPS === '1') return;
         if (this.loopTimer || this.loopingThreadIds.size === 0) return;
@@ -25664,6 +25473,7 @@ Write it in the same language as the user's message (or the agent's reply if the
 
     /** One bounded scan at boot to find loops that outlived the last run. */
     private restoreLoops(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         if (process.env.ALMA_GO_LOOPS === '1') {
             console.log('[Loop] the Go server holds the loops (ALMA_GO_LOOPS)');
             return;
@@ -25684,6 +25494,7 @@ Write it in the same language as the user's message (or the agent's reply if the
     }
 
     private async tickLoops(): Promise<void> {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         for (const threadId of [...this.loopingThreadIds]) {
             const thread = databaseService.getThreadById(threadId);
             const loop = thread ? this.getLoop(threadId) : null;
@@ -25732,6 +25543,7 @@ Write it in the same language as the user's message (or the agent's reply if the
      * (one that would wake a lazily started server).
      */
     private setScheduledSend(threadId: string, send: ScheduledSend | null): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: scheduled execution unavailable');
         if (send) this.scheduledSendThreadIds.add(threadId);
         else this.scheduledSendThreadIds.delete(threadId);
         const metaPatch: Record<string, unknown> = { scheduledSend: send };
@@ -25783,6 +25595,7 @@ Write it in the same language as the user's message (or the agent's reply if the
 
     /** One bounded scan at boot for sends set before the last exit; one that came due meanwhile goes out now. */
     private restoreScheduledSends(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         // server-go G209: the Go server holds the scheduled sends and runs their timer.
         if (process.env.ALMA_GO_SCHEDSENDS === '1') {
             console.log('[ScheduledSend] the Go server holds the scheduled sends (ALMA_GO_SCHEDSENDS)');
@@ -25807,6 +25620,7 @@ Write it in the same language as the user's message (or the agent's reply if the
      * timer when nothing is scheduled. `delay` overrides the wait once.
      */
     private armScheduledSendTimer(delay?: number): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         if (process.env.ALMA_GO_SCHEDSENDS === '1') return; // server-go G209
         if (this.scheduledSendTimer) {
             clearTimeout(this.scheduledSendTimer);
@@ -25829,6 +25643,7 @@ Write it in the same language as the user's message (or the agent's reply if the
     }
 
     private tickScheduledSends(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         const now = Date.now();
         const pending: ScheduledSend[] = [];
         let holding = false;
@@ -37111,9 +36926,11 @@ ${memoryList}`;
                 return [];
             }
         });
-        skillsManager.loadSkills().catch(error => {
-            console.error('[Skills] Background initialization failed:', error);
-        });
+        if (process.env.TORI_SOURCE_PREVIEW !== '1') {
+            skillsManager.loadSkills().catch(error => {
+                console.error('[Skills] Background initialization failed:', error);
+            });
+        }
 
         // Initialize file-based hooks manager
         // The source preview must not read, create or watch inherited
@@ -37322,6 +37139,7 @@ ${memoryList}`;
                     [
                         'apiSpec',
                         () => {
+                            if (process.env.TORI_SOURCE_PREVIEW === '1') return;
                             try {
                                 const specPath = generateApiSpec(this.port);
                                 console.log(`[APISpec] Generated at: ${specPath}`);
@@ -37388,6 +37206,7 @@ ${memoryList}`;
                     [
                         'worktreeAutoCleanup',
                         () => {
+                            if (process.env.TORI_SOURCE_PREVIEW === '1') return;
                             if (GO_WORKTREE_CLEANUP || this.worktreeAutoCleaner) return;
                             this.worktreeAutoCleaner = new WorktreeAutoCleaner({
                                 enabled: () => autoCleanupWorktrees(parseStoredSettings(databaseService.getSettings())),
@@ -37685,6 +37504,9 @@ ${memoryList}`;
      * threads would be stuck in "Generating" state forever.
      */
     private resetStuckGenerations(): void {
+        // Recovery can restart provider/agent turns from an existing profile.
+        // Do not auto-dispatch them before preview runtime isolation is reviewed.
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         try {
             // List rows: only isGenerating/updatedAt/title/model are read here,
             // and the full metadata (activePath) costs ~100–400 ms on big DBs.
@@ -37947,7 +37769,7 @@ ${memoryList}`;
         if (GO_HEARTBEAT_URL && (process.env.ALMA_GO_HEARTBEAT !== '1' || this.heartbeatAdopted)) {
             void goBridgePost(GO_HEARTBEAT_URL, '/__alma_go/heartbeat-node', { op: 'stop' }).catch(() => {});
         }
-        if (GO_CRON_URL) void goBridgePost(GO_CRON_URL, '/__alma_go/cron-node', { op: 'stop' }).catch(() => {});
+        if (GO_CRON_URL && process.env.TORI_SOURCE_PREVIEW !== '1') void goBridgePost(GO_CRON_URL, '/__alma_go/cron-node', { op: 'stop' }).catch(() => {});
         this.activityRecorderService?.stop();
         this.activityRecorderService = null;
         this.activityAnalyzer?.stop();
@@ -45001,6 +44823,9 @@ ${result.logs}
     }
 
     private initializePersonalAgent(): void {
+        // Persisted check-ins and Mac notification routing can read user state
+        // and automatically start agent turns.
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         const dir = personalStateDir(!app.isPackaged ? process.env.ALMA_USER_DATA_DIR : null);
         const userTurn = (text: string) => ({ role: 'user' as const, parts: [{ type: 'text' as const, text }] });
         const defaultModel = (): string | null => {
@@ -45243,6 +45068,7 @@ ${result.logs}
 
     /** Mac notifications → triage in the main conversation (Settings → Personal agent → Route Mac notifications). */
     private startNotificationWatcher(agent: PersonalAgentApi): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         if (process.platform !== 'darwin' || this.notificationWatcher || GO_MAC_NOTIFICATIONS) return;
         const publish = () => {
             const w = this.notificationWatcher;
@@ -45321,6 +45147,9 @@ ${result.logs}
 
     // ── Cron Job Service ────────────────────────────────────
     private initializeCronService(): void {
+        // Even checked Tori-owned paths can contain existing enabled jobs.
+        // Neither Node's timers nor Go delegation are active in the preview.
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         if (GO_CRON_URL) {
             this.initializeGoCron();
             return;
@@ -45412,6 +45241,7 @@ ${result.logs}
      * routine is kept through the Go server too.
      */
     private initializeGoCron(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         this.goCronObserver = this.personalAgent ? this.personalAgent.cronObserver() : null;
         const post = (body: unknown) => goBridgePost(GO_CRON_URL, '/__alma_go/cron-node', body);
         const call = async (body: unknown) => {
@@ -45441,6 +45271,7 @@ ${result.logs}
 
     /** go-bridge(cron): one op the Go scheduler needs from this process. */
     private async goCronOp(b: Record<string, any>): Promise<unknown> {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: scheduled execution unavailable');
         switch (b.op) {
             case 'observe': {
                 const o = this.goCronObserver;
@@ -45537,6 +45368,7 @@ ${result.logs}
     }
 
     private initializeThreadArchiver(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         // The Go server runs it (GO_ARCHIVE_URL).
         if (GO_ARCHIVE_URL) return;
         try {
@@ -45733,6 +45565,7 @@ Return a JSON array of 4-5 suggestion strings.`;
     }
 
     private initializeActivityRecorder(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         // G24: the Go server upgrades the settings and starts the recorder.
         if (process.env.ALMA_GO_ACTIVITY_RECORDER === '1') return;
         try {

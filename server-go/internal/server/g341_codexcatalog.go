@@ -13,6 +13,9 @@ import (
 // runs its own, which then finds nothing to do. ALMA_NODE_CODEX_CATALOG=1
 // leaves it to Node.
 func (s *Server) codexCatalogIdle(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if s.Providers == nil || os.Getenv("ALMA_NODE_CODEX_CATALOG") == "1" {
 		return
 	}

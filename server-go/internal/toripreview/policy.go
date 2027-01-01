@@ -4,12 +4,19 @@ package toripreview
 
 import (
 	"net/http"
+	"net/url"
+	"os"
 	"path"
 	"strings"
 )
 
 const ProductHeader = "X-Tori-Source-Preview"
 const InstanceHeader = "X-Tori-Instance"
+
+// BackgroundDisabled applies only to Tori's local source preview. The command
+// entrypoint sets the marker unconditionally; an ordinary library caller can
+// retain the inherited scheduler behavior outside the source preview.
+func BackgroundDisabled() bool { return os.Getenv("TORI_SOURCE_PREVIEW") == "1" }
 
 var blocked = []string{
 	"/api/mobile-relay", "/api/mobile", "/api/team", "/api/update",
@@ -26,6 +33,10 @@ var blocked = []string{
 	"/api/data/import", "/api/data/export", "/api/email", "/api/weixin",
 	"/api/webhooks", "/api/remote-hosts", "/api/herdr/accounts", "/api/feishu", "/api/plugins",
 	"/api/dingtalk", "/api/discord", "/api/telegram", "/api/raft", "/api/lark",
+	// The source preview must not resume existing automated jobs or open
+	// unverified personal, recorder, plugin, skill and speech resources.
+	"/api/cron", "/api/heartbeat", "/api/personal", "/api/activity-recorder",
+	"/api/skills", "/api/skills-path", "/api/plugins-path", "/api/tts", "/api/loops",
 	// Settings resync broadcasts stored settings over upgraded HTTP.
 	"/ws/settings",
 }
@@ -47,6 +58,9 @@ func BlockedPath(p string) bool {
 		return true
 	}
 	p = strings.ToLower(path.Clean(p))
+	if blockedThreadAutomationSegments(strings.Split(strings.TrimPrefix(p, "/"), "/")) {
+		return true
+	}
 	for _, prefix := range blocked {
 		if p == prefix || strings.HasPrefix(p, prefix+"/") {
 			return true
@@ -60,13 +74,35 @@ func BlockedPath(p string) bool {
 	return false
 }
 
+// Express can decode a slash in an otherwise single path parameter. Check the
+// originally separated segments as well as the decoded Go path, so a request
+// with an encoded slash in the thread id cannot reach either router's
+// inherited loop/scheduled-send handlers. This is not an authorization check.
+func blockedThreadAutomationSegments(parts []string) bool {
+	return len(parts) >= 4 && strings.EqualFold(parts[0], "api") &&
+		strings.EqualFold(parts[1], "threads") && parts[2] != "" &&
+		(strings.EqualFold(parts[3], "loop") || strings.EqualFold(parts[3], "scheduled-send"))
+}
+
+func blockedEscapedThreadAutomation(u *url.URL) bool {
+	parts := strings.Split(strings.TrimPrefix(u.EscapedPath(), "/"), "/")
+	for i, part := range parts {
+		decoded, err := url.PathUnescape(part)
+		if err != nil {
+			return true
+		}
+		parts[i] = decoded
+	}
+	return blockedThreadAutomationSegments(parts)
+}
+
 // Wrap disables selected remote, update, login and credential routes before
 // an API handler.
 // The marker is for matching an owned local process during startup, not a
 // secret credential; only advertise it on health responses.
 func Wrap(next http.Handler, instance string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if BlockedPath(r.URL.Path) {
+		if BlockedPath(r.URL.Path) || blockedEscapedThreadAutomation(r.URL) {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = w.Write([]byte("{\"error\":\"Unavailable in Tori local source preview\"}\n"))

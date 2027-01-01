@@ -1,8 +1,9 @@
 // Command alma-server is the Go front of the Tori source-preview server.
-// It supports local serve with Node behind it, plus local help and version
-// output. The inherited external-connection and dispatch commands are disabled.
+// The source-preview component currently supports only local help and
+// version output. Serving requires a verified independent Go-plus-Node stage;
+// the inherited external-connection and dispatch commands are disabled.
 //
-// Environment, beyond the Node server's own (ALMA_PORT, ALMA_DATA_DIR, ...):
+// Historical runtime wiring below is not accepted for source-preview launch:
 //
 //	ALMA_NODE_SERVER  the Node server entry (default: server.mjs next to this
 //	                  binary, else bin/server.mjs in the working directory)
@@ -323,10 +324,10 @@ func main() {
 		_ = os.Unsetenv(key)
 	}
 	_ = os.Unsetenv("ALMA_DEBUG_ADDR")
-	if os.Getenv("TORI_INSTANCE_ID") == "" {
-		for _, key := range []string{"ALMA_NODE_SERVER", "ALMA_NODE_BIN"} {
-			_ = os.Unsetenv(key)
-		}
+	// Instance IDs correlate a launch; caller-selected values cannot
+	// authorize a Node executable or script.
+	for _, key := range []string{"ALMA_NODE_SERVER", "ALMA_NODE_BIN"} {
+		_ = os.Unsetenv(key)
 	}
 
 	argv := os.Args[1:]
@@ -337,11 +338,14 @@ func main() {
 		return
 	}
 	if o.daemon || o.err || (o.command != "serve" && o.command != "help" && o.command != "version") {
-		log.Fatal("Tori source preview: only local serve/help/version are supported; daemon, pairing, updates and command dispatch are disabled")
+		log.Fatal("Tori source preview: only local informational commands are available; daemon, pairing, updates and command dispatch are disabled")
 	}
 	if output, ok := toriPreviewInformationalOutput(o.command, buildVersion); ok {
 		fmt.Println(output)
 		return
+	}
+	if err := toriPreviewServeGate(); err != nil {
+		log.Fatal(err)
 	}
 	// Check every raw data-root input before the old argument/env preparation
 	// can normalize or replace it. Only the dedicated platform Tori root may

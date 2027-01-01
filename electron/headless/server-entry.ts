@@ -41,18 +41,14 @@ delete process.env.SENTRY_DSN;
 // `--import=data:text/javascript,...` on the command line, which antivirus
 // heuristics such as Bitdefender flag as malware.) Removed from the env at
 // once, so our own children, whose stdin is not that pipe, don't inherit it.
-if (process.env.ALMA_STDIN_WATCHDOG === '1') {
-    delete process.env.ALMA_STDIN_WATCHDOG;
-    process.stdin.on('end', () => hardExit(0));
-    process.stdin.on('error', () => hardExit(0));
-    process.stdin.resume();
-}
+const stdinWatchdogRequested = process.env.ALMA_STDIN_WATCHDOG === '1';
+delete process.env.ALMA_STDIN_WATCHDOG;
 
 dropStrayGoGates(process.env);
 
 declare const __ALMA_VERSION__: string | undefined;
-const version = typeof __ALMA_VERSION__ === 'string' ? __ALMA_VERSION__ : process.env.ALMA_VERSION || '0.0.0-dev';
-if (!process.env.ALMA_VERSION) process.env.ALMA_VERSION = version;
+const version = typeof __ALMA_VERSION__ === 'string' ? __ALMA_VERSION__ : '0.0.0-dev';
+process.env.ALMA_VERSION = version;
 
 /**
  * Point the server at the bundled resources (<package>/resources, laid out
@@ -74,7 +70,16 @@ function locateResources(): void {
     }
 }
 
+// This source-only build has no reviewed two-sided Tori backend stage.
+// An environment variable, bridge credential or instance marker is not
+// package provenance, and must never reopen the entrypoint.
+const TORI_REVIEWED_BACKEND_STAGE = false;
 async function serve(options: CliOptions) {
+    if (!TORI_REVIEWED_BACKEND_STAGE) {
+        console.error('Tori source preview: backend serve disabled until the Go and Node stage is reviewed.');
+        process.exit(2);
+        return;
+    }
     const underGo = !!process.env.ALMA_GO_BRIDGE_SECRET;
     let runningServer: { stopChatBotsForExit(timeoutMs: number): Promise<void> } | null = null;
     if (options.daemon) process.env.ALMA_DAEMON = '1';
@@ -85,6 +90,11 @@ async function serve(options: CliOptions) {
     } catch {
         console.error(PREVIEW_DATA_ROOT_ERROR);
         process.exit(1);
+    }
+    if (stdinWatchdogRequested) {
+        process.stdin.on('end', () => hardExit(0));
+        process.stdin.on('error', () => hardExit(0));
+        process.stdin.resume();
     }
     locateResources();
     // Like the desktop main process, a stray async error must not take the
@@ -202,13 +212,13 @@ async function main() {
         console.error(`${options.error}\n\nRun \`alma-server --help\` for usage.`);
         process.exit(2);
     }
-    if (options.daemon || !['serve','help','version'].includes(options.command)) {
-        console.error('Tori source preview: local serve/help/version only; daemon, pairing, updates and command dispatch disabled.');
+    if ((options.daemon && options.command === 'serve') || !['serve','help','version'].includes(options.command)) {
+        console.error('Tori source preview: only local help/version are available. Serving, daemon, pairing, updates and command dispatch are disabled.');
         process.exit(2);
     }
     switch (options.command) {
         case 'help':
-            console.log("Tori source preview: serve [--port PORT] [--data-dir EXACT_TORI_CONFIG_DIRECTORY], --help, --version. Remote pairing, update, daemon and dispatch commands are disabled.");
+            console.log("Tori source preview: --help, --version. Backend serving, remote pairing, updates, daemon and dispatch are disabled.");
             return;
         case 'version':
             console.log(version);
