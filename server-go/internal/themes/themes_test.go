@@ -10,9 +10,9 @@ import (
 
 // The catalog is generated from the JSON Node bundles; it must not drift.
 func TestCatalogMatchesThemesJSON(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "src", "themes", "base46", "themes.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "shared", "themes", "base46", "themes.json"))
 	if err != nil {
-		t.Skipf("themes.json not in this tree: %v", err)
+		t.Fatalf("read shared theme catalog: %v", err)
 	}
 	v, err := jsonx.Parse(raw)
 	if err != nil {
