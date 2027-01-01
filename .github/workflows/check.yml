@@ -59,6 +59,8 @@ jobs:
         run: python -m unittest discover -s tools -p test_report_held_import.py -v
       - name: Verify actual Node startup guard fragments offline
         run: node --test tools/test_tori_node_startup.mjs
+      - name: Verify actual Node credential HTTP preview middleware offline
+        run: node --test tools/test_tori_node_http_preview.mjs
       - name: Test offline blocked distribution drafts
         run: python -B -m unittest discover -s tools -p test_prepare_tori_distribution.py -v
       - name: Test the exclusive source-preview packager guard without executing it
@@ -102,7 +104,13 @@ jobs:
           GOPROXY: off
         run: |
           go test -buildvcs=false -mod=readonly -p 2 ./internal/bots -run '^Test(RoomSemCanceledBeforeAcquire|RoomProfiles|InvalidRoomProfilesReject|SharedRoomAdmissionBoundsEveryWorker|RoomAdmissionCanceledWaiterDoesNotStealSlot|RoomAdmissionPoolsIndependentAndReleaseIdempotent|RoomWakesEveryMemberAtOnce|RoomStopStopsEveryLane|RoomStopTakesAFiredWakeAway|RoomProfileConstructorPreservesDefaultAndRejectsInvalid|RoomEcoProfileSharesThinkingCapAcrossActualRoomWakes|RoomFocusStopCancelsQueuedRoomWhileAnotherHoldsSlot|RoomAdmissionQueueVisibleAndLanesDeferred|RoomAdmissionQueueStopWithoutCreatingLanes|RoomAdmissionQueueNotificationDoesNotBlockAdmission|RoomAdmissionQueueNotificationNoTransportDeadline|RoomAdmissionQueueNotificationAfterRoomDeleted|ToriListRoomsResolvesRepeatedDisplayProfilesOnce|ToriListRoomsDisjointAndMalformedProfiles|ToriListRoomsCancelledContextCannotUseCachedMember)$' -count=1
-          go test -buildvcs=false -mod=readonly -p 2 ./internal/toripreview ./internal/turnprompt ./internal/xmas -run '^Test(LocalOnlyDisabledRoutes|LocalPreviewHealthAndAllowed|ToriSeasonalMarkerDisabledForEverySurface|StripLegacyMarker)$' -count=1
+          go test -buildvcs=false -mod=readonly -p 2 ./internal/toripreview ./internal/turnprompt ./internal/xmas -run '^Test(LocalOnlyDisabledRoutes|LocalPreviewHealthAndAllowed|CredentialRoutesDeniedInPreview|ToriSeasonalMarkerDisabledForEverySurface|StripLegacyMarker)$' -count=1
+      - name: Test refused SSH askpass entrypoint without launching the server
+        working-directory: server-go/cmd/alma-server
+        env:
+          GOPROXY: off
+          GO111MODULE: 'off'
+        run: go test -count=1 -v tori_preview_askpass.go tori_preview_askpass_test.go tori_preview_askpass_entry_test.go
       - name: Test backend legacy startup guards with synthetic home
         working-directory: server-go
         env:
@@ -216,7 +224,7 @@ jobs:
           go_bin="$(command -v go)"
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-legacy-isolation.XXXXXX")
           mkdir -p "$test_home/tmp"
-          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOENV=off GOWORK=off GO111MODULE=off GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOCACHE="$gocache" GOMAXPROCS=2 "$go_bin" test tori_handoff_isolation_test.go tori_log_dir.go tori_log_dir_test.go tori_legacy_log_isolation_test.go -run '^(TestToriLegacyHandoffImportNotReachable|TestToriLegacyLogMigrationNotAutomatic|TestToriLegacyLogDataPolicyWired|TestToriLogDataDirNoLegacyFallback|TestToriZoomPathRequiresDataDir)$' -count=1 -v
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOENV=off GOWORK=off GO111MODULE=off GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOCACHE="$gocache" GOMAXPROCS=2 "$go_bin" test tori_handoff_isolation_test.go tori_log_dir.go tori_log_dir_test.go tori_legacy_log_isolation_test.go tori_launch_trace_isolation_test.go -run '^(TestToriLegacyHandoffImportNotReachable|TestToriLegacyLogMigrationNotAutomatic|TestToriLegacyLogDataPolicyWired|TestToriLogDataDirNoLegacyFallback|TestToriZoomPathRequiresDataDir|TestToriLegacyLaunchTraceHooksRemoved|TestToriLaunchTraceReadOnlyCountersRemain)$' -count=1 -v
       - name: Test read-only desktop preflight without loading the app
         working-directory: desktop-native
         env:
