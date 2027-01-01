@@ -41,12 +41,23 @@ class ResolutionContract(unittest.TestCase):
         self.assertFalse(any('README' in p or 'test/' in p or 'prebuild-install' in p for p in wanted))
         with self.assertRaises(m.Blocked):m.selected_layout({k:v for k,v in data.items() if k!='LICENSE'},deps,b'native')
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp)/'stage'
+            # Windows temp paths may use a noncanonical short/aliased parent.
+            # Canonicalize only the newly created synthetic parent, exactly
+            # as the hosted fixture canonicalizes its disposable runner root.
+            parent=Path(tmp).resolve(strict=True)
+            root=parent/'stage'
             m.materialize(root,wanted)
+            self.assertEqual(root.resolve(strict=True),root)
             self.assertEqual({p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()},set(wanted))
             with self.assertRaises(m.Blocked):m.materialize(root,wanted)
-            with self.assertRaises(m.Blocked):m.materialize(Path(tmp)/'other',{**wanted,'../escape.js':b'bad'})
+            with self.assertRaises(m.Blocked):m.materialize(parent/'other',{**wanted,'../escape.js':b'bad'})
             self.assertIsInstance(m.directory_inventory(root,wanted),dict)
+            # The same existing directory through an unnormalized lexical
+            # alias still must be refused; do not weaken production checks.
+            alias=root/'..'/root.name
+            self.assertNotEqual(alias,root)
+            self.assertEqual(alias.resolve(strict=True),root)
+            with self.assertRaises(m.Blocked):m.directory_inventory(alias,wanted)
             (root/"node_modules/better-sqlite3/unexpected.js").write_bytes(b"not reviewed")
             with self.assertRaises(m.Blocked):m.directory_inventory(root,wanted)
 
