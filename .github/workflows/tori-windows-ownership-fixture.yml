@@ -1,0 +1,97 @@
+name: Windows installer ownership observation
+# Synthetic host fixture only. No install, registry, signing, or release.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/tori-windows-ownership-fixture.yml'
+      - 'desktop-native/packaging/tori/windowsownership/**'
+      - 'desktop-native/go.mod'
+      - 'desktop-native/go.sum'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tori-windows-ownership-fixture.yml'
+      - 'desktop-native/packaging/tori/windowsownership/**'
+      - 'desktop-native/go.mod'
+      - 'desktop-native/go.sum'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tori-windows-ownership-fixture-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-ownership-observation:
+    if: >-
+      github.repository == 'torisKR/tori' &&
+      github.repository_id == '1518362903' &&
+      (
+        (github.event_name == 'pull_request' &&
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.head.repo.id == 1518362903 &&
+         github.event.pull_request.base.ref == 'main') ||
+        ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+         github.ref == 'refs/heads/main')
+      )
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      GOTOOLCHAIN: local
+      GOTELEMETRY: 'off'
+      GOWORK: 'off'
+      CGO_ENABLED: '0'
+      GOPROXY: https://proxy.golang.org
+      GOSUMDB: sum.golang.org
+      GONOPROXY: none
+      GONOSUMDB: none
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      FIXTURE_SOURCE_COMMIT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      TORI_WINDOWS_OWNERSHIP_FIXTURE: ${{ runner.temp }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Bind exact owned commit and existing pinned Windows module
+        shell: bash
+        working-directory: desktop-native
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = torisKR/tori
+          [[ "$FIXTURE_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$FIXTURE_SOURCE_COMMIT"
+          test "$(go env GOVERSION)" = go1.27.3
+          grep -Fx 'golang.org/x/sys v0.48.0 h1:bbX/i/6MgT9BVLM9RT1thmxL04yeTAhbEz4SyadbXoo=' go.sum
+          grep -Fx 'golang.org/x/sys v0.48.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=' go.sum
+          go mod download golang.org/x/sys@v0.48.0
+          git diff --exit-code -- go.mod go.sum
+      - name: Observe exact synthetic Windows ownership inventory
+        shell: bash
+        working-directory: desktop-native
+        run: |
+          set -euo pipefail
+          export GOPROXY=off GOSUMDB=off
+          test "$(go list -mod=readonly -m -f '{{if .Replace}}REPLACED{{else}}{{.Version}}{{end}}' golang.org/x/sys)" = v0.48.0
+          result=$(go test -buildvcs=false -mod=readonly -count=1 -v ./packaging/tori/windowsownership) || { printf '%s\n' "$result"; exit 1; }
+          printf '%s\n' "$result"
+          printf '%s\n' "$result" | grep -F 'TORI_WINDOWS_OWNERSHIP_OBSERVATION status=supported target=windows-x64'
+          git diff --exit-code -- go.mod go.sum
+      - name: Report limited installer prerequisite
+        if: success()
+        shell: bash
+        run: |
+          echo "Observed held relative NTFS handles, exact synthetic owner ACLs and inventory/refusals. No installer or release authority." >> "$GITHUB_STEP_SUMMARY"
