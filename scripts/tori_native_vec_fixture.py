@@ -470,67 +470,87 @@ def binary_digest(path: Path, target: str, dll: bool) -> dict:
     return {"path": path.name, "bytes": info.st_size, "sha256": reviewed.sha256(raw)}
 
 
-def pe_vector_entrypoint(raw:bytes)->dict:
-    """Strict named PE32+ export observation, no loader or display parsing.
-
-    Only already observed exact Vec fixture DLL bytes reach this parser. All
-    ranges are bounded raw-backed RVAs; headers, section intervals, named
-    export arrays and strings must be coherent. No forwarder can prove the
-    required original C entrypoint.
-    """
+class PELayout:
+    """Bounded static x64 PE32+ raw-backed layout shared by both observations."""
+    @staticmethod
     def need(ok,reason):
         if not ok:
-            raise Refused("PE export: "+reason)
-    n=len(raw)
-    def at(off,size):
-        need(0<=off<=n and 0<=size<=n-off,"raw range exceeds file")
-        return off
-    def unpack(fmt,off):
-        return struct.unpack_from(fmt,raw,at(off,struct.calcsize(fmt)))
-    need(64<=n<=MAX_BINARY and raw[:2]==b"MZ","not bounded DOS/PE bytes")
-    pe=unpack("<I",60)[0]
-    need(pe>=64 and raw[at(pe,24):pe+4]==b"PE\0\0","invalid PE signature")
-    machine,count,_,_,_,opt_size,flags=unpack("<HHIIIHH",pe+4)
-    need(machine==0x8664 and 1<=count<=96 and flags&2 and flags&0x2000,
-         "not x64 DLL executable image")
-    opt=pe+24
-    need(120<=opt_size<=4096 and unpack("<H",opt)[0]==0x20b,"not PE32+ optional header")
-    section_table=opt+opt_size
-    end_headers=section_table+count*40
-    at(opt,opt_size+count*40)
-    image_size,headers_size=unpack("<II",opt+56)
-    need(end_headers<=headers_size<=n and headers_size<=image_size,"incoherent image/header sizes")
-    directories=unpack("<I",opt+108)[0]
-    need(1<=directories<=(opt_size-112)//8,"export directory outside optional header")
-    export_rva,export_size=unpack("<II",opt+112)
-    need(40<=export_size<=1<<20 and headers_size<=export_rva<=image_size-export_size,
-         "invalid export directory range")
-    export_end=export_rva+export_size
+            raise Refused("PE image: "+reason)
 
-    sections=[]; raw_ranges=[]; virtual_ranges=[]
-    def disjoint(ranges,begin,end):
-        need(not any(begin<b and a<end for a,b in ranges),"overlapping section/data ranges")
+    def at(self,off,size):
+        self.need(0<=off<=self.n and 0<=size<=self.n-off,"raw range exceeds file")
+        return off
+
+    def unpack(self,fmt,off):
+        return struct.unpack_from(fmt,self.raw,self.at(off,struct.calcsize(fmt)))
+
+    def __init__(self,raw:bytes,dll:bool):
+        self.raw=raw;self.n=len(raw)
+        need=self.need;unpack=self.unpack;at=self.at;n=self.n
+        need(64<=n<=MAX_BINARY and raw[:2]==b"MZ","not bounded DOS/PE bytes")
+        pe=unpack("<I",60)[0]
+        need(pe>=64 and raw[at(pe,24):pe+4]==b"PE\0\0","invalid PE signature")
+        machine,count,_,_,_,opt_size,flags=unpack("<HHIIIHH",pe+4)
+        need(machine==0x8664 and 1<=count<=96 and flags&2 and bool(flags&0x2000)==dll,
+             "not expected x64 DLL/EXE image")
+        opt=pe+24;self.opt=opt
+        need(120<=opt_size<=4096 and unpack("<H",opt)[0]==0x20b,"not PE32+ optional header")
+        section_table=opt+opt_size
+        end_headers=section_table+count*40
+        at(opt,opt_size+count*40)
+        image_size,headers_size=unpack("<II",opt+56)
+        need(end_headers<=headers_size<=n and headers_size<=image_size,"incoherent image/header sizes")
+        self.image_size=image_size;self.headers_size=headers_size
+        directories=unpack("<I",opt+108)[0]
+        need(1<=directories<=(opt_size-112)//8,"directory outside optional header")
+        self.directories=directories
+        self.sections=[]; raw_ranges=[]; virtual_ranges=[]
+        for i in range(count):
+            off=section_table+i*40
+            vs,va,rs,fo=unpack("<IIII",off+8)
+            characteristics=unpack("<I",off+36)[0]
+            extent=max(vs,rs)
+            if extent:
+                need(headers_size<=va<=image_size-extent,"section outside virtual image")
+                self.disjoint(virtual_ranges,va,va+extent)
+            if rs:
+                need(fo>=headers_size,"section aliases PE headers")
+                at(fo,rs);self.disjoint(raw_ranges,fo,fo+rs)
+                self.sections.append((va,min(vs or rs,rs),fo,characteristics))
+
+    def disjoint(self,ranges,begin,end):
+        self.need(not any(begin<b and a<end for a,b in ranges),"overlapping section/data ranges")
         ranges.append((begin,end))
-    for i in range(count):
-        off=section_table+i*40
-        vs,va,rs,fo=unpack("<IIII",off+8)
-        characteristics=unpack("<I",off+36)[0]
-        extent=max(vs,rs)
-        if extent:
-            need(headers_size<=va<=image_size-extent,"section outside virtual image")
-            disjoint(virtual_ranges,va,va+extent)
-        if rs:
-            need(fo>=headers_size,"section aliases PE headers")
-            at(fo,rs);disjoint(raw_ranges,fo,fo+rs)
-            # No RVA evidence from raw alignment padding beyond VirtualSize.
-            sections.append((va,min(vs or rs,rs),fo,characteristics))
-    def map_rva(rva,size):
-        need(size>0,"zero-length RVA")
-        hits=[(fo+rva-va,characteristics) for va,extent,fo,characteristics in sections
-              if va<=rva and size<=extent-(rva-va)]
-        need(len(hits)==1,"RVA missing, truncated or ambiguous")
-        off,characteristics=hits[0]
-        return at(off,size),characteristics
+
+    def directory(self,index):
+        if index>=self.directories:
+            return (0,0)
+        rva,size=self.unpack("<II",self.opt+112+index*8)
+        self.need(bool(rva)==bool(size),"incomplete data directory")
+        if rva:
+            self.need(self.headers_size<=rva<=self.image_size-size,"data directory outside image")
+        return rva,size
+
+    def map_span(self,rva,size):
+        self.need(size>0,"zero-length RVA")
+        hits=[(fo+rva-va,characteristics,extent-(rva-va))
+              for va,extent,fo,characteristics in self.sections if va<=rva and size<=extent-(rva-va)]
+        self.need(len(hits)==1,"RVA missing, truncated or ambiguous")
+        off,characteristics,span=hits[0]
+        return self.at(off,size),characteristics,span
+
+    def map_rva(self,rva,size):
+        off,characteristics,_=self.map_span(rva,size)
+        return off,characteristics
+
+
+def pe_vector_entrypoint(raw:bytes)->dict:
+    """Strict named PE32+ export observation, no loader or display parsing."""
+    layout=PELayout(raw,True)
+    need=layout.need;unpack=layout.unpack;map_rva=layout.map_rva;disjoint=layout.disjoint
+    export_rva,export_size=layout.directory(0)
+    need(40<=export_size<=1<<20,"invalid export directory range")
+    export_end=export_rva+export_size
     export_off,_=map_rva(export_rva,export_size)
     _,_,_,_,dll_name,base,nfunc,nnames,func_table,name_table,ordinal_table=unpack("<IIHHIIIIIII",export_off)
     need(1<=nnames<=nfunc<=4096 and 1<=base<=0xffffffff-nfunc+1,
@@ -572,6 +592,102 @@ def pe_vector_entrypoint(raw:bytes)->dict:
     return found
 
 
+def pe_import_dependencies(raw:bytes,dll:bool)->dict:
+    """Observe every ordinary import DLL and its bounded 64-bit thunks.
+
+    Refuse unobserved delay/bound imports, malformed descriptor/lookup/IAT
+    tables, paths, aliases and reserved ordinal bits. This is static import
+    evidence, not a Windows loader or complete transitive DLL audit.
+    """
+    layout=PELayout(raw,dll);need=layout.need;unpack=layout.unpack
+    need(layout.directory(11)==(0,0) and layout.directory(13)==(0,0),
+         "bound or delay import directory not supported")
+    table,size=layout.directory(1)
+    need(40<=size<=1<<20,"invalid import directory range")
+    offset,_=layout.map_rva(table,size)
+    descriptors=[];end=None
+    for i in range(min(size//20,129)):
+        fields=unpack("<IIIII",offset+i*20)
+        if not any(fields):
+            end=table+(i+1)*20;break
+        original,stamp,chain,name,iat=fields
+        need(name and iat and stamp==0 and chain in (0,0xffffffff),"malformed or bound import descriptor")
+        descriptors.append((original,name,iat))
+    need(end is not None and 1<=len(descriptors)<=128,"missing bounded null import descriptor")
+    # The declared import directory can encompass descriptors alone or also
+    # the name/thunk data. Only the exact descriptor array is claimed here.
+    claimed=[(table,end,"descriptor")]
+    def claim(rva,length,kind,share=False):
+        layout.map_rva(rva,length)
+        for a,b,k in claimed:
+            if rva<b and a<rva+length:
+                if share and (a,b,k)==(rva,rva+length,kind):
+                    return
+                raise Refused("PE import: overlapping descriptor/name/thunk ranges")
+        claimed.append((rva,rva+length,kind))
+    def ascii_name(rva,prefix,kind):
+        off,_,span=layout.map_span(rva,prefix+1)
+        begin=off+prefix
+        stop=raw.find(b"\0",begin,begin+min(1024,span-prefix))
+        need(stop>begin,"unterminated/empty import name")
+        data=raw[begin:stop]
+        need(all(0x21<=x<=0x7e for x in data),"non-ASCII import name")
+        claim(rva,stop-off+1,kind,share=True)
+        return data.decode("ascii")
+    def thunk_table(rva,kind):
+        need(rva and rva%8==0,"invalid 64-bit thunk alignment")
+        off,_,span=layout.map_span(rva,8)
+        result=[]
+        for i in range(min(span//8,2049)):
+            value=unpack("<Q",off+i*8)[0]
+            if value==0:
+                need(result,"empty import thunk table")
+                claim(rva,(i+1)*8,kind)
+                return tuple(result)
+            result.append(value)
+        raise Refused("PE import: missing bounded null thunk")
+    dependencies=[];seen=set();symbols=0
+    claimed_iat,iat_size=layout.directory(12)
+    if claimed_iat:
+        need(0<iat_size<=1<<20,"declared IAT exceeds fixture bound")
+        layout.map_rva(claimed_iat,iat_size)
+    for original,name,iat in descriptors:
+        library=ascii_name(name,0,"dll-name")
+        need(re.fullmatch(r"[A-Za-z0-9_.-]+\.dll",library,re.IGNORECASE) is not None,
+             "import DLL is not a simple library basename")
+        folded=library.lower()
+        need(folded not in seen,"duplicate import DLL descriptor")
+        seen.add(folded);dependencies.append(library)
+        iat_values=thunk_table(iat,"iat")
+        if claimed_iat:
+            need(claimed_iat<=iat and (len(iat_values)+1)*8<=claimed_iat+iat_size-iat,
+                 "IAT outside declared address table")
+        lookup=thunk_table(original,"lookup") if original and original!=iat else iat_values
+        need(lookup==iat_values,"lookup and initial IAT disagree")
+        symbols+=len(lookup)
+        need(symbols<=2048,"import symbol count exceeds fixture bound")
+        for value in lookup:
+            if value&(1<<63):
+                need(value&~((1<<63)|0xffff)==0 and value&0xffff,"reserved ordinal import bits")
+            else:
+                need(0<value<=0xffffffff,"import-by-name RVA exceeds 32 bits")
+                ascii_name(value,2,"hint-name")
+    return {"dependencies":dependencies,"import_symbol_count":symbols,
+            "import_observation":"pe32plus-import-descriptors"}
+
+
+def exact_pe_readback(path:Path,info:dict|None)->bytes:
+    if (not isinstance(info,dict) or set(info)!={"path","bytes","sha256"}
+            or info["path"]!=path.name or type(info["bytes"]) is not int
+            or not 0<info["bytes"]<=MAX_BINARY or not isinstance(info["sha256"],str)
+            or re.fullmatch(r"[0-9a-f]{64}",info["sha256"]) is None):
+        raise Refused("missing exact PE binary observation before parse")
+    raw=read_bounded_file(path,info["bytes"])
+    if reviewed.sha256(raw)!=info["sha256"]:
+        raise Refused("PE fixture output changed before parse")
+    return raw
+
+
 def inspect_extension(root: Path, env: dict[str, str], target: str, tools: dict, ext: Path, ext_info:dict|None=None) -> dict:
     if target == "macos-arm64":
         nm = tools["tools"]["nm"]["path"]
@@ -586,21 +702,10 @@ def inspect_extension(root: Path, env: dict[str, str], target: str, tools: dict,
         if not libraries or any(lib not in allowed for lib in libraries):
             raise Refused("unexpected Mach-O dynamic dependency")
         return {"export": "_sqlite3_vec_init", "dependencies": libraries}
-    # Keep exact already observed binary digest binding. Windows tool display
-    # headings vary; PE export evidence comes from raw immutable readback,
-    # while independent objdump dynamic imports are still required below.
-    if (not isinstance(ext_info,dict) or set(ext_info)!={"path","bytes","sha256"}
-            or ext_info["path"]!=ext.name or type(ext_info["bytes"]) is not int
-            or not 0<ext_info["bytes"]<=MAX_BINARY or not isinstance(ext_info["sha256"],str)
-            or re.fullmatch(r"[0-9a-f]{64}",ext_info["sha256"]) is None):
-        raise Refused("missing exact PE binary observation before export parse")
-    raw=read_bounded_file(ext,ext_info["bytes"])
-    if reviewed.sha256(raw)!=ext_info["sha256"]:
-        raise Refused("PE fixture output changed before export parse")
+    raw=exact_pe_readback(ext,ext_info)
     export=pe_vector_entrypoint(raw)
-    objdump = tools["tools"]["objdump"]["path"]
-    data = command([objdump,"-p",str(ext)],root,env,30)
-    libs = re.findall(r"DLL Name:\s*([^\s]+)",data)
+    imports=pe_import_dependencies(raw,True)
+    libs=imports["dependencies"]
     # Standard hosted MinGW/Windows fixture DLLs only; no arbitrary PATH
     # dependency or separate SQLite library. Record any toolchain runtime hash.
     standard = {"kernel32.dll","msvcrt.dll","ucrtbase.dll","libgcc_s_seh-1.dll","libwinpthread-1.dll"}
@@ -613,10 +718,10 @@ def inspect_extension(root: Path, env: dict[str, str], target: str, tools: dict,
             if not within(p,Path(r"C:\mingw64").resolve(strict=True)):
                 raise Refused("runner MinGW runtime path escaped")
             runtime[lib]=tool_digest(p)
-    return {**export,"dependencies":libs,"runner_mingw_runtime_sha256":runtime}
+    return {**export,**imports,"runner_mingw_runtime_sha256":runtime}
 
 
-def inspect_host(root: Path,env: dict[str,str],target: str,tools:dict,host:Path)->dict:
+def inspect_host(root: Path,env: dict[str,str],target: str,tools:dict,host:Path,host_info:dict|None=None)->dict:
     # Independently ensure the host's pinned sqlite3.c implementation is
     # not being replaced via dynamic system SQLite linkage.
     if target=="macos-arm64":
@@ -626,9 +731,8 @@ def inspect_host(root: Path,env: dict[str,str],target: str,tools:dict,host:Path)
         if not libs or any(x!="/usr/lib/libSystem.B.dylib" for x in libs):
             raise Refused("unexpected standalone Mach-O host dependency")
         return {"dependencies":libs}
-    objdump=tools["tools"]["objdump"]["path"]
-    data=command([objdump,"-p",str(host)],root,env,30)
-    libs=re.findall(r"DLL Name:\s*([^\s]+)",data)
+    imports=pe_import_dependencies(exact_pe_readback(host,host_info),False)
+    libs=imports["dependencies"]
     standard={"kernel32.dll","advapi32.dll","bcrypt.dll","ws2_32.dll","msvcrt.dll","ucrtbase.dll","libgcc_s_seh-1.dll","libwinpthread-1.dll"}
     if not libs or any(lib.lower() not in standard and not re.fullmatch(r"api-ms-win-crt-[a-z0-9-]+\.dll",lib.lower()) for lib in libs):
         raise Refused("unexpected standalone PE host dependency")
@@ -639,20 +743,25 @@ def inspect_host(root: Path,env: dict[str,str],target: str,tools:dict,host:Path)
             if not within(p,Path(r"C:\mingw64").resolve(strict=True)):
                 raise Refused("runner MinGW runtime path escaped")
             runtime[lib]=tool_digest(p)
-    return {"dependencies":libs,"runner_mingw_runtime_sha256":runtime}
+    return {**imports,"runner_mingw_runtime_sha256":runtime}
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--target", choices=sorted(TARGETS), required=True)
     p.add_argument("--source-commit", required=True, help="exact already-verified checkout commit")
+    phase="arguments"
     try:
         a=p.parse_args()
+        phase="runner-context"
         repo=Path(__file__).resolve().parent.parent
         root=fixture_context(a.target,a.source_commit,dict(os.environ),repo)
+        phase="source-verification"
         source_rows, bytes_by_path=stage_sources(repo,root)
         env=isolated_environment(root,a.target)
+        phase="toolchain-identification"
         compiler,flags,tools=identify_tools(a.target,root,env)
+        phase="precompile-integrity"
         # Independently re-check every source byte immediately before compile.
         for rel,raw in bytes_by_path.items():
             local=root/rel
@@ -660,19 +769,27 @@ def main() -> int:
                 raise Refused("staged source changed before compiler")
         assert_toolchain(tools)
         ext_cmd,host_cmd,ext_name,host_name=compile_commands(a.target,compiler,flags)
+        phase="compile-extension"
         command(ext_cmd,root,env,180)
+        phase="compile-standalone-host"
         command(host_cmd,root,env,240)
+        phase="compiled-artifact-integrity"
         assert_toolchain(tools)
         ext,host=root/ext_name,root/host_name
         ext_info=binary_digest(ext,a.target,True)
         host_info=binary_digest(host,a.target,False)
+        phase="inspect-extension"
         imports=inspect_extension(root,env,a.target,tools,ext,ext_info)
-        host_imports=inspect_host(root,env,a.target,tools,host)
+        phase="inspect-standalone-host"
+        host_imports=inspect_host(root,env,a.target,tools,host,host_info)
+        phase="preload-integrity"
         if binary_digest(ext,a.target,True)!=ext_info or binary_digest(host,a.target,False)!=host_info:
             raise Refused("native fixture output changed before load")
+        phase="standalone-load-and-operations"
         result=command([str(host),str(ext)],root,env,45)
         if result.strip()!=MARKER:
             raise Refused("standalone native SQLite fixture did not pass")
+        phase="postload-integrity"
         if binary_digest(ext,a.target,True)!=ext_info or binary_digest(host,a.target,False)!=host_info:
             raise Refused("native fixture output changed during load")
         assert_toolchain(tools)
@@ -695,7 +812,7 @@ def main() -> int:
         print(json.dumps(receipt,indent=2,sort_keys=True))
         return 0
     except (Refused, reviewed.Refused, OSError, ValueError, subprocess.SubprocessError) as e:
-        print("Tori standalone native vector fixture refused:", str(e)[:4096],file=sys.stderr)
+        print(f"Tori standalone native vector fixture refused ({phase}):", str(e)[:4096],file=sys.stderr)
         return 2
 
 

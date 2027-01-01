@@ -160,11 +160,39 @@ existing held-file reader, parses the x64 PE32+ export directory from those
 immutable bytes, requires a unique exact `sqlite3_vec_init` named export with
 a valid ordinal and nonforwarded, raw-backed executable section address, and
 refuses truncated, overlapping, out-of-range or inconsistent headers, sections,
-arrays and strings. Dynamic import observations from `objdump` still apply,
-as do the pre/post-load artifact SHA, architecture, and real standalone
+arrays and strings. At that revision, dynamic import observations from `objdump` were retained,
+as were the pre/post-load artifact SHA, architecture, and real standalone
 in-memory loader/operation tests. No display-heading fallback is used.
 Synthetic parser fixtures are inert and never executed.
 
 Only superseded runs of the same PR number or main ref cancel each other;
 this workflow has its own concurrency namespace. This is not a release or
 installer readiness change.
+
+### Windows PE import observation and bounded diagnostics
+
+The next exact Windows run at commit
+`f73ed98a808a0a5b19a8d3e889bd545db2cbfcc0` (run 53170859175) passed all
+24 pure/held-file checks but then refused with `native tool output exceeds
+fixture bound`. The old diagnostic does not identify the precise command.
+`objdump -p` on PE images can print unrelated unwind/relocation data as
+well as imports, so simply raising the subprocess output cap would not
+make this a better import proof.
+
+Windows DLL and standalone EXE import observations now use the exact held
+binary size/SHA and the common bounded PE32+ section layout parser. Every
+ordinary descriptor requires a simple library basename, bounded null
+descriptor, coherent raw-backed null-terminated lookup/address tables,
+valid import-by-name or ordinal values; the parser refuses malformed ranges,
+aliases, duplicate DLL names, inconsistent initial IATs, delay/bound imports
+and any existing disallowed dependency. The original separate extension and
+host DLL allowlists, observed MinGW runtime DLL digests, architecture, exact
+pre/post load SHA and actual standalone loader/operation tests remain. This
+is static direct import evidence, not a transitive runtime DLL or app audit.
+
+The fixed 256 KiB subprocess output cap is unchanged; explicit phases identify
+source/toolchain/extension compile/host compile/inspection/load/integrity
+refusals without dumping environment or arbitrary tool output. macOS retains
+its existing native `nm`/`otool` checks. Windows no longer calls `objdump -p`
+for export/import evidence. The runner toolchain observation still records
+the bundled tool identities; it does not execute the Windows display tool.

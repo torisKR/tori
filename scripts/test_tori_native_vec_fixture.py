@@ -61,6 +61,23 @@ def inert_pe_vector_export():
     return raw
 
 
+def inert_pe_vector_import(dll=True,lib=b"KERNEL32.dll"):
+    # Additional inert .idata section; exact descriptor, INT/IAT and one
+    # import-by-name plus one ordinal. Neither synthetic image is executable.
+    raw=inert_pe_vector_export();raw.extend(b"\0"*0x200)
+    struct.pack_into("<H",raw,0x86,3);struct.pack_into("<H",raw,0x96,0x2002 if dll else 2)
+    struct.pack_into("<I",raw,0x98+56,0x4000)
+    struct.pack_into("<II",raw,0x98+120,0x3000,40)
+    struct.pack_into("<II",raw,0x98+112+12*8,0x3060,24)
+    raw[0x1d8:0x1de]=b".idata";struct.pack_into("<IIII",raw,0x1d8+8,0x200,0x3000,0x200,0x600)
+    struct.pack_into("<I",raw,0x1d8+36,0xc0000040)
+    struct.pack_into("<IIIII",raw,0x600,0x3040,0,0,0x30a0,0x3060)
+    for off in (0x640,0x660):struct.pack_into("<QQQ",raw,off,0x30c0,(1<<63)|7,0)
+    raw[0x6a0:0x6a0+len(lib)+1]=lib+b"\0"
+    raw[0x6c2:0x6c2+len(b"GetLastError\0")]=b"GetLastError\0"
+    return raw
+
+
 class NativeFixtureTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -374,17 +391,23 @@ class NativeFixtureTests(unittest.TestCase):
             self.assertEqual(call.call_count,2)
         with patch.object(m,"command",side_effect=["000000 T _sqlite3_vec_init\n",f"{ext}:\n\t/tmp/foreign.dylib (version 1)\n"]),self.assertRaises(m.Refused):
             m.inspect_extension(self.root,{},"macos-arm64",tools,ext)
-        win_ext=self.root/"vec0.dll";win_ext.write_bytes(inert_pe_vector_export())
+        win_ext=self.root/"vec0.dll";win_ext.write_bytes(inert_pe_vector_import())
         info=m.binary_digest(win_ext,"windows-x64",True)
-        # The independently observed dynamic imports still matter, but the
-        # exact PE bytes, not any objdump display heading, prove the export.
-        with patch.object(m,"command",return_value="DLL Name: KERNEL32.dll\nDifferent output heading\n"):
+        # Exact held bytes now prove both export and imports; no objdump text
+        # execution/display bound/fallback in the Windows inspection path.
+        with patch.object(m,"command") as executed:
             got=m.inspect_extension(self.root,{},"windows-x64",tools,win_ext,info)
             self.assertEqual(got["export"],"sqlite3_vec_init")
             self.assertEqual(got["export_rva"],0x1010)
-        with patch.object(m,"command",return_value="DLL Name: sqlite3.dll\n"),self.assertRaises(m.Refused):
+            self.assertEqual(got["dependencies"],["KERNEL32.dll"])
+            self.assertEqual(got["import_symbol_count"],2)
+        executed.assert_not_called()
+        win_ext.write_bytes(inert_pe_vector_import(lib=b"sqlite3.dll"))
+        info=m.binary_digest(win_ext,"windows-x64",True)
+        with patch.object(m,"command") as executed,self.assertRaises(m.Refused):
             m.inspect_extension(self.root,{},"windows-x64",tools,win_ext,info)
-        changed=inert_pe_vector_export();changed[-1]=1;win_ext.write_bytes(changed)
+        executed.assert_not_called()
+        changed=inert_pe_vector_import();changed[-1]=1;win_ext.write_bytes(changed)
         with patch.object(m,"command") as executed,self.assertRaises(m.Refused):
             m.inspect_extension(self.root,{},"windows-x64",tools,win_ext,info)
         executed.assert_not_called()
@@ -423,6 +446,41 @@ class NativeFixtureTests(unittest.TestCase):
             with self.subTest(offset=hex(offset),value=value),self.assertRaises(m.Refused):
                 m.pe_vector_entrypoint(bytes(bad))
 
+    def test_pe_import_directory_exact_names_and_thunks(self):
+        for dll in (True,False):
+            raw=bytes(inert_pe_vector_import(dll))
+            self.assertEqual(m.pe_import_dependencies(raw,dll),{"dependencies":["KERNEL32.dll"],"import_symbol_count":2,"import_observation":"pe32plus-import-descriptors"})
+        # A PE permits an import directory size covering more than the
+        # descriptor array; parsing still stops at the exact null descriptor.
+        raw=inert_pe_vector_import();struct.pack_into("<I",raw,0x98+124,0x100)
+        self.assertEqual(m.pe_import_dependencies(bytes(raw),True)["import_symbol_count"],2)
+        # Zero OriginalFirstThunk is valid for unbound imports: observe the
+        # same coherent bounded initial IAT directly, not an absent proof.
+        raw=inert_pe_vector_import();struct.pack_into("<I",raw,0x600,0)
+        self.assertEqual(m.pe_import_dependencies(bytes(raw),True)["import_symbol_count"],2)
+
+    def test_pe_import_refuses_malformed_or_unobserved_import_routes(self):
+        changes=((0x98+124,"<I",20), # no null descriptor within directory
+                 (0x600+12,"<I",0x3900), # DLL name outside raw section
+                 (0x600+16,"<I",0), # no IAT
+                 (0x600+4,"<I",1), # bound timestamp
+                 (0x640,"<Q",0x100000000), # oversized import-by-name RVA
+                 (0x640+8,"<Q",(1<<63)|(1<<32)|7), # reserved ordinal bits
+                 (0x660,"<Q",0x30d0), # IAT vs lookup mismatch
+                 (0x600,"<I",0x3000), # thunk aliases descriptors
+                 (0x98+112+13*8,"<Q",(20<<32)|0x30d0), # delay imports
+                 (0x98+112+11*8,"<Q",(20<<32)|0x30d0), # bound imports
+                 (0x98+112+12*8,"<Q",(8<<32)|0x3060), # truncated claimed IAT
+                 (0x98+112+12*8,"<Q",(0x300<<32)|0x3060)) # IAT extends beyond raw section
+        for off,fmt,value in changes:
+            raw=inert_pe_vector_import();struct.pack_into(fmt,raw,off,value)
+            with self.subTest(off=hex(off)),self.assertRaises(m.Refused):m.pe_import_dependencies(bytes(raw),True)
+        for lib in (b"..\\KERNEL32.dll",b"C:/kernel32.dll",b"not-a-library",b""):
+            with self.subTest(lib=lib),self.assertRaises(m.Refused):m.pe_import_dependencies(bytes(inert_pe_vector_import(lib=lib)),True)
+        raw=inert_pe_vector_import();struct.pack_into("<I",raw,0x98+124,60)
+        raw[0x614:0x628]=raw[0x600:0x614]
+        with self.assertRaises(m.Refused):m.pe_import_dependencies(bytes(raw),True)
+
     def test_standalone_host_no_system_sqlite(self):
         tools={"tools":{"otool":{"path":"/fake/otool"},"objdump":{"path":"/fake/objdump"}}}
         host=self.root/"host"
@@ -430,10 +488,29 @@ class NativeFixtureTests(unittest.TestCase):
             self.assertEqual(m.inspect_host(self.root,{},"macos-arm64",tools,host)["dependencies"],["/usr/lib/libSystem.B.dylib"])
         with patch.object(m,"command",return_value=f"{host}:\n\t/usr/lib/libsqlite3.dylib (version 1)\n"),self.assertRaises(m.Refused):
             m.inspect_host(self.root,{},"macos-arm64",tools,host)
-        with patch.object(m,"command",return_value="DLL Name: KERNEL32.dll\nDLL Name: msvcrt.dll\n"):
-            self.assertEqual(m.inspect_host(self.root,{},"windows-x64",tools,host)["dependencies"],["KERNEL32.dll","msvcrt.dll"])
-        with patch.object(m,"command",return_value="DLL Name: sqlite3.dll\n"),self.assertRaises(m.Refused):
-            m.inspect_host(self.root,{},"windows-x64",tools,host)
+        host=self.root/"vec_host.exe";host.write_bytes(inert_pe_vector_import(False))
+        info=m.binary_digest(host,"windows-x64",False)
+        with patch.object(m,"command") as executed:
+            self.assertEqual(m.inspect_host(self.root,{},"windows-x64",tools,host,info)["dependencies"],["KERNEL32.dll"])
+        executed.assert_not_called()
+        host.write_bytes(inert_pe_vector_import(False,b"sqlite3.dll"));info=m.binary_digest(host,"windows-x64",False)
+        with patch.object(m,"command") as executed,self.assertRaises(m.Refused):
+            m.inspect_host(self.root,{},"windows-x64",tools,host,info)
+        executed.assert_not_called()
+
+    def test_native_fixture_refusal_identifies_phase_without_changing_output_bound(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        self.assertEqual(m.MAX_TOOL_OUTPUT,256<<10)
+        root=self.root;tools={"tools":{}}
+        with patch.object(m.sys,"argv",["fixture","--target","windows-x64","--source-commit","a"*40]), \
+             patch.object(m,"fixture_context",return_value=root),patch.object(m,"stage_sources",return_value=([],{})), \
+             patch.object(m,"isolated_environment",return_value={}),patch.object(m,"identify_tools",return_value=(root/"cc",[],tools)), \
+             patch.object(m,"assert_toolchain"),patch.object(m,"command",side_effect=m.Refused("native tool output exceeds fixture bound")) as command:
+            err=StringIO()
+            with redirect_stderr(err):self.assertEqual(m.main(),2)
+            self.assertIn("refused (compile-extension): native tool output exceeds fixture bound",err.getvalue())
+            self.assertEqual(command.call_count,1)
 
     def test_native_binary_link_and_source_substitution_denied(self):
         p=self.root/"fixture"
