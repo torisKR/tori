@@ -236,7 +236,7 @@ func TestToriUpdateFailClosedLocalAndPreview(t *testing.T) {
 		func() (LocalBuild, ed25519.PublicKey) { return localStable(), nil },
 		func() (LocalBuild, ed25519.PublicKey) {
 			l := localStable()
-			l.Preview = true
+			l.PreviewOptIn = true
 			return l, syntheticPublic
 		},
 		func() (LocalBuild, ed25519.PublicKey) {
