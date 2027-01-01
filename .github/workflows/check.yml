@@ -65,6 +65,8 @@ jobs:
         run: |
           python3 ios-native/scripts/gen-terminal-schemes.py --check
           python3 -B -m unittest discover -s tools -p test_tori_palette_generator.py -v
+          python3 tools/generate_tori_mygo_terminal_catalog.py --check
+          python3 -B -m unittest discover -s tools -p test_tori_mygo_terminal_catalog.py -v
           python3 -B -m unittest discover -s tools -p test_tori_default_palettes.py -v
           node --experimental-transform-types --test tools/test_tori_genui_palettes.mjs
           sh server-go/scripts/gen-genui-template.sh --check
@@ -297,6 +299,22 @@ jobs:
         run: |
           go mod download
           go mod verify
+      - name: Test optional MyGo terminal palette lookup in a synthetic home
+        working-directory: desktop-native
+        env:
+          GOPROXY: off
+        run: |
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          go_bin="$(command -v go)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-mygo-palettes.XXXXXX")
+          mkdir -p "$test_home/config" "$test_home/tmp"
+          deps=$(env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" LOCALAPPDATA="$test_home/config" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$go_bin" list -mod=readonly -deps .)
+          if grep -Fxq 'github.com/egoist/mygo/plugins/terminal' <<< "$deps"; then
+            printf 'Optional MyGo terminal package appears in the Linux native source dependency graph.\n'
+          else
+            printf 'Optional MyGo terminal package absent from the Linux native source dependency graph.\n'
+          fi
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" LOCALAPPDATA="$test_home/config" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$go_bin" test -buildvcs=false -mod=readonly -p 2 github.com/egoist/mygo/plugins/terminal -run '^TestToriGhosttyCatalog$' -count=1 -v
       - name: Test desktop locale catalogs and resource labels offline
         working-directory: desktop-native
         env:

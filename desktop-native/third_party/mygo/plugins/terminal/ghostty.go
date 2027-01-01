@@ -16,13 +16,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// GhosttyTheme returns a theme of Ghostty's by its name, as Ghostty's
-// theme option takes it ("Catppuccin Mocha", "Dracula", "Rose Pine
-// Dawn"…): a theme file of the user's in Ghostty's themes directory
-// ($XDG_CONFIG_HOME/ghostty/themes, ~/.config/ghostty/themes by
-// default), else one of the themes Ghostty ships, which the plugin
-// carries, of any case; or the theme file a path names. Each call returns
-// a new Theme.
+// GhosttyTheme returns a user-provided theme file by absolute path or a
+// name in Ghostty's themes directory ($XDG_CONFIG_HOME/ghostty/themes,
+// ~/.config/ghostty/themes by default). If no user file matches, it
+// looks up one of Tori's four original bundled palettes (case-insensitive).
+// The former external bundled catalog is not carried in Tori. Each call
+// returns a new Theme.
 func GhosttyTheme(name string) (*Theme, error) {
 	if filepath.IsAbs(name) {
 		return readGhosttyTheme(name)
@@ -41,13 +40,13 @@ func GhosttyTheme(name string) (*Theme, error) {
 		i = slices.IndexFunc(ghosttyThemes[:], func(t ghosttyTheme) bool { return strings.EqualFold(t.name, name) })
 	}
 	if i < 0 {
-		return nil, fmt.Errorf("terminal: Ghostty has no theme %q", name)
+		return nil, fmt.Errorf("terminal: no local Ghostty or bundled Tori theme %q", name)
 	}
 	return ghosttyThemes[i].theme(), nil
 }
 
 // GhosttyThemes returns the names GhosttyTheme takes, sorted: those of the
-// user's theme files and of the themes Ghostty ships.
+// user's theme files and the four bundled Tori palettes.
 func GhosttyThemes() []string {
 	names := make([]string, 0, len(ghosttyThemes))
 	for _, t := range ghosttyThemes {
@@ -224,7 +223,7 @@ func parseHexColor(s string) (ui.Color, bool) {
 	return ui.RGB(rgb[0], rgb[1], rgb[2]), true
 }
 
-// ghosttyTheme is a theme Ghostty ships: the palette's 16 colors, then the
+// ghosttyTheme is a bundled terminal palette: the palette's 16 colors, then the
 // background, the foreground, the cursor's color and text, and the
 // selection's background and text, as 0xRRGGBB.
 type ghosttyTheme struct {

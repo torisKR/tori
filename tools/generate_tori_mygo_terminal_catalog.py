@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Generate the optional vendored MyGo terminal catalog from original Tori colors.
+
+The previous Ghostty/iTerm2 collection is not bundled in Tori. This script
+never retrieves themes from other projects. It keeps the historical license
+notice in the generated file and does not clear any unrelated rights.
+"""
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = "shared/themes/base46/themes.json"
+OUTPUT = "desktop-native/third_party/mygo/plugins/terminal/ghostty_themes.go"
+TYPES = {
+    "tori-harbor": ("Tori Harbor", "dark"),
+    "tori-orbit": ("Tori Orbit", "dark"),
+    "tori-daybreak": ("Tori Daybreak", "light"),
+    "tori-glacier": ("Tori Glacier", "light"),
+}
+BASE30 = {
+    "white", "darker_black", "black", "black2", "one_bg", "one_bg2",
+    "one_bg3", "grey", "grey_fg", "grey_fg2", "light_grey", "red",
+    "baby_pink", "pink", "line", "green", "vibrant_green", "blue",
+    "nord_blue", "yellow", "sun", "purple", "dark_purple", "teal",
+    "orange", "cyan", "statusline_bg", "lightbg", "pmenu_bg", "folder_bg",
+}
+BASE16 = {"base%02X" % i for i in range(16)}
+HEX = re.compile(r"#[0-9A-Fa-f]{6}\Z")
+HISTORICAL_LICENSE = """MIT License
+
+Copyright (c) 2011 to Present Mark Badolato
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+This license covers the iTerm-Color-Schemes repository collection of themes.
+The copyright/license for each individual theme belongs to the author of that theme."""
+
+
+def unique_pairs(items):
+    out = {}
+    for key, value in items:
+        if key in out:
+            raise ValueError("duplicate JSON key: " + key)
+        out[key] = value
+    return out
+
+
+def read_table(text):
+    return json.loads(text, object_pairs_hook=unique_pairs)
+
+
+def luminance(color):
+    channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+              for c in channels]
+    return sum(c * w for c, w in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+
+def contrast(a, b):
+    low, high = sorted((luminance(a), luminance(b)))
+    return (high + 0.05) / (low + 0.05)
+
+
+def validate(table):
+    if not isinstance(table, dict) or list(table) != list(TYPES):
+        raise ValueError("unexpected original palette IDs or order")
+    for key, (_, mode) in TYPES.items():
+        row = table[key]
+        if (not isinstance(row, dict)
+                or set(row) != {"name", "type", "base_30", "base_16"}
+                or row["name"] != key or row["type"] != mode):
+            raise ValueError("invalid original palette metadata: " + key)
+        for section, roles in (("base_30", BASE30), ("base_16", BASE16)):
+            colors = row[section]
+            if (not isinstance(colors, dict) or set(colors) != roles
+                    or not all(isinstance(c, str) and HEX.fullmatch(c)
+                               for c in colors.values())):
+                raise ValueError("incomplete or invalid palette roles: " + key)
+
+
+def terminal_values(row):
+    dark = row["type"] == "dark"
+    b30, b16 = row["base_30"], row["base_16"]
+    bg = b30["one_bg"] if dark else b30["black"]
+    fg = b30["white"]
+    accents = [b16[k] for k in ("base08", "base0B", "base0A", "base0D", "base0E", "base0C")]
+    # Use the original blue accent for selection; its reverse background ink
+    # remains legible without relying on an optional plugin-specific fallback.
+    selection = b16["base0D"]
+    if any(contrast(c, bg) < 4.5 for c in [fg, b16["base03"], *accents]):
+        raise ValueError("insufficient terminal role contrast: " + row["name"])
+    ansi = [bg if dark else "#000000", *accents, fg, b16["base03"],
+            *accents, "#FFFFFF" if dark else fg]
+    # Ghostty's existing record layout: ANSI, background, foreground,
+    # cursor, cursor text, selection background, selection text.
+    return [*ansi, bg, fg, fg, bg, selection, bg]
+
+
+def render(table):
+    validate(table)
+    lines = [
+        "// Code generated by tools/generate_tori_mygo_terminal_catalog.py; DO NOT EDIT.",
+        "",
+        "package terminal",
+        "",
+        "// ghosttyThemes is Tori's four original bundled terminal palettes.",
+        "// User-provided Ghostty files remain separate from this catalog.",
+        "// Historical attribution retained for the formerly bundled",
+        "// iTerm2-Color-Schemes collection (https://github.com/mbadolato/iTerm2-Color-Schemes),",
+        "// as distributed in ghostty-themes-release-20260921-150923-0b55a9e.tgz.",
+        "// The following collection notice does not clear individual themes.",
+    ]
+    lines.extend(("//\t" + line).rstrip() for line in HISTORICAL_LICENSE.splitlines())
+    lines.append("var ghosttyThemes = [...]ghosttyTheme{")
+    for key, (name, _) in TYPES.items():
+        colors = ", ".join("0x" + value[1:].lower() for value in terminal_values(table[key]))
+        lines.append('\t{"%s", [22]uint32{%s}},' % (name, colors))
+    return "\n".join([*lines, "}", ""])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--write", action="store_true")
+    args = parser.parse_args()
+    try:
+        source = ROOT / SOURCE
+        target = ROOT / OUTPUT
+        if source.resolve() != source or target.resolve() != target:
+            raise ValueError("palette paths must be ordinary repository paths")
+        expected = render(read_table(source.read_text(encoding="utf-8"))).encode("utf-8")
+        if args.check:
+            if target.read_bytes() != expected:
+                raise ValueError("generated terminal catalog drift")
+        else:
+            target.write_bytes(expected)
+    except (OSError, TypeError, ValueError, KeyError) as exc:
+        parser.exit(1, "Tori terminal palette verification failed: %s\n" % exc)
+    print("Verified four original Tori terminal palettes; no external theme catalog.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
