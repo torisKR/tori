@@ -73,6 +73,18 @@ func toriPreviewPreflightDispatch(args []string, environ func() []string, userHo
 	return true, 0
 }
 
+// toriPreviewNativeLaunchGate enforces the documented source-only preview
+// limitation before main can prepare a writable Tori directory. This is not
+// a permanent production policy or an environment/flag-based release switch.
+// A separately reviewed native installer must supply verified target-bound
+// installed identity, complete backend payload and same-instance runtime
+// admission before replacing this refusal. It does not attest to any
+// imported package initializers that may run before main.
+func toriPreviewNativeLaunchGate(stderr io.Writer) int {
+	_, _ = io.WriteString(stderr, "Tori source preview: complete independent native backend unavailable. Main launch skipped.\n")
+	return 2
+}
+
 func toriPreviewFlag(arg, flag string) bool {
 	return arg == flag || strings.HasPrefix(arg, flag+"=")
 }

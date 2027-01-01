@@ -270,3 +270,92 @@ func TestToriPreviewPreflightMainOrdering(t *testing.T) {
 	}
 	t.Fatal("main function absent")
 }
+
+// The source-preview contract says the actual native app is not runnable
+// until an independently verified Go+Node stage exists. Keep the diagnostic
+// first, but do not allow ordinary native main to create a mutable data root
+// merely because it eventually fails to resolve the backend.
+func TestToriNativeLaunchGatePrecedesMutableSetup(t *testing.T) {
+	f, err := parser.ParseFile(token.NewFileSet(), "main.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, decl := range f.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Name.Name != "main" {
+			continue
+		}
+		if len(fn.Body.List) < 2 {
+			t.Fatal("main has no native launch admission boundary")
+		}
+		gate, ok := fn.Body.List[1].(*ast.IfStmt)
+		if !ok || gate.Init == nil {
+			t.Fatal("incomplete native launch can reach mutable setup before admission")
+		}
+		init, ok := gate.Init.(*ast.AssignStmt)
+		if !ok || init.Tok != token.DEFINE || len(init.Lhs) != 1 || len(init.Rhs) != 1 {
+			t.Fatal("second statement must bind direct native gate exit code")
+		}
+		bound, ok := init.Lhs[0].(*ast.Ident)
+		if !ok || bound.Name != "code" {
+			t.Fatal("unexpected native gate exit binding")
+		}
+		call, ok := init.Rhs[0].(*ast.CallExpr)
+		if !ok || len(call.Args) != 1 {
+			t.Fatal("native admission must be called directly with only diagnostic writer")
+		}
+		name, ok := call.Fun.(*ast.Ident)
+		if !ok || name.Name != "toriPreviewNativeLaunchGate" {
+			t.Fatal("native launch gate not second in main")
+		}
+		sel, ok := call.Args[0].(*ast.SelectorExpr)
+		if !ok || sel.Sel.Name != "Stderr" {
+			t.Fatal("native gate must use stderr only")
+		}
+		base, ok := sel.X.(*ast.Ident)
+		if !ok || base.Name != "os" {
+			t.Fatal("native gate diagnostic writer is not os.Stderr")
+		}
+		cond, ok := gate.Cond.(*ast.BinaryExpr)
+		if !ok || cond.Op != token.NEQ {
+			t.Fatal("native gate must exit for all nonzero decisions")
+		}
+		left, lok := cond.X.(*ast.Ident)
+		right, rok := cond.Y.(*ast.BasicLit)
+		if !lok || left.Name != "code" || !rok || right.Kind != token.INT || right.Value != "0" {
+			t.Fatal("native gate condition does not test its own code")
+		}
+		if gate.Else != nil || len(gate.Body.List) != 1 {
+			t.Fatal("native gate must exit immediately without other work")
+		}
+		expr, ok := gate.Body.List[0].(*ast.ExprStmt)
+		if !ok {
+			t.Fatal("native gate body is not direct exit")
+		}
+		exit, ok := expr.X.(*ast.CallExpr)
+		if !ok || len(exit.Args) != 1 {
+			t.Fatal("native gate body lacks direct os.Exit(code)")
+		}
+		exitFn, ok := exit.Fun.(*ast.SelectorExpr)
+		if !ok || exitFn.Sel.Name != "Exit" {
+			t.Fatal("native gate body lacks direct os.Exit")
+		}
+		exitBase, bok := exitFn.X.(*ast.Ident)
+		exitCode, cok := exit.Args[0].(*ast.Ident)
+		if !bok || exitBase.Name != "os" || !cok || exitCode.Name != "code" {
+			t.Fatal("native gate uses a different exit code")
+		}
+		return
+	}
+	t.Fatal("main not found")
+}
+
+func TestToriNativeLaunchGateAlwaysRefusesOrdinarySourcePreview(t *testing.T) {
+	var errOut bytes.Buffer
+	if code := toriPreviewNativeLaunchGate(&errOut); code != 2 || errOut.String() != "Tori source preview: complete independent native backend unavailable. Main launch skipped.\n" {
+		t.Fatalf("source preview native admission unexpectedly granted: %d %q", code, errOut.String())
+	}
+	if code := toriPreviewNativeLaunchGate(preflightFailWriter{}); code != 2 {
+		t.Fatal("failed diagnostic write reopened ordinary source-preview native launch")
+	}
+}

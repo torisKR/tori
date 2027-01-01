@@ -25,6 +25,11 @@ func main() {
 	if handled, code := toriPreviewPreflightDispatch(os.Args[1:], os.Environ, os.UserHomeDir, os.Stdout, os.Stderr); handled {
 		os.Exit(code)
 	}
+	// Source preview has no reviewed installed native launch producer yet.
+	// Refuse before environment, mutable data-root, logs, or UI setup.
+	if code := toriPreviewNativeLaunchGate(os.Stderr); code != 0 {
+		os.Exit(code)
+	}
 	_ = os.Setenv("TORI_SOURCE_PREVIEW", "1")
 	// Fail before data paths, logs, platform setup or backend discovery.
 	if err := sidecar.PreviewLaunchEnvError(); err != nil {
