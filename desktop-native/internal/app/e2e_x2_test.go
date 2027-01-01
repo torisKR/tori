@@ -47,7 +47,7 @@ func TestE2EX2CodeTheme(t *testing.T) {
 		t.Errorf("no scheme: keyword %v, want one-dark-pro's", got)
 	}
 	gen := x2CodeGen(true)
-	name := "gruvchad"
+	name := "tori-orbit"
 	b := tcThemes[name]
 	if b == nil {
 		t.Fatalf("no %s scheme", name)

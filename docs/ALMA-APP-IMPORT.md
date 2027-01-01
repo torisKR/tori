@@ -50,7 +50,7 @@ or existing app data directories.
 
 The source baseline is supplemented by three specifically reviewed [non-audio build data files](non-audio-supplement.json) and 73 [generic Lucide vector source files](lucide-supplement.json), with their respective license notices. These are explicit exceptions to the initial held-path selection, not an unrestricted asset import.
 
-The retained generated theme data also has [additional NvChad/Base16 provenance and notices](theme-licenses/NOTICE.md). The historical converter input and individual theme grants are not yet fully verified; this notice does not clear every palette. Keep affected theme data out of a distribution release until separately reviewed or replaced with original palettes.
+The theme data has [additional provenance and notices](theme-licenses/NOTICE.md). Four original Tori palettes replace the former ordinary shared data; the same local generator verifies the Go and mobile catalogs and native source. Seven native-only POI/retro special legacy records and their distinct rendering code, along with existing default syntax/terminal fallback colors, remain held for separate review. This is not clearance to package or distribute the app. The historical converter input and individual theme grants were not fully verified; historical notices remain.
 
 The optional [held import metadata report](ALMA-HELD-IMPORT-REPORT.md) flags reintroduced known held Git blobs or paths for review without reading their payloads or changing CI. It is not a rights clearance or a merge gate.
 

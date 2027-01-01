@@ -46,9 +46,7 @@ func (a *App) tcSchemeName(dark bool) string {
 		path = "themeConfig.darkTheme"
 	}
 	name, _ := a.settingAt(path).(string)
-	if t := tcThemes[name]; t != nil && !tcTypeMatchesMode(t.Type, dark) {
-		return "" // its colours are not worn, so its style is not either
-	}
+	name = tcAvailableScheme(name, dark) // no stale chrome or background for a removed scheme
 	if id, ok := strings.CutPrefix(name, "custom:"); ok {
 		for _, t := range a.tcStore().customs {
 			if t.Name == id && !tcTypeMatchesMode(t.Type, dark) {

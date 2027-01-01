@@ -454,15 +454,15 @@ func TestE2EW2Base46Code(t *testing.T) {
 	shotBoth("code-default")
 	kwDefault := a.md.Theme.CodeColors.Tokens[editor.TokenKeyword].Color
 	if err := a.client.UpdateSettings(context.Background(), map[string]any{
-		"themeConfig": map[string]any{"darkTheme": "gruvbox", "lightTheme": "gruvbox_light"},
+		"themeConfig": map[string]any{"darkTheme": "tori-orbit", "lightTheme": "tori-glacier"},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	p.until(t, "theme config", 10*time.Second, tt, func() bool {
 		cfg := a.tcConfig()
-		return cfg != nil && cfg["darkTheme"] == "gruvbox"
+		return cfg != nil && cfg["darkTheme"] == "tori-orbit"
 	})
-	shotBoth("code-gruvbox")
+	shotBoth("code-tori-orbit")
 	for _, dark := range []bool{false, true} {
 		tt.SetDark(dark)
 		tt.Frame()
@@ -480,7 +480,7 @@ func TestE2EW2Base46Code(t *testing.T) {
 			t.Errorf("dark=%v keyword = %v, want base0E %v", dark, got, want)
 		}
 		if dark && want == kwDefault {
-			t.Errorf("gruvbox keyword equals the default")
+			t.Errorf("Tori Orbit keyword equals the default")
 		}
 	}
 }

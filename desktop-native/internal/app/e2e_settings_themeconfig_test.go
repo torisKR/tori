@@ -25,7 +25,7 @@ func init() {
 		done := func() { tt.Advance(600 * ms); tt.Frame(); x.settle(50 * ms) }
 		off := func(d time.Duration) { tt.Move(1, 1); x.settle(d) }
 		x.shot("tc-rest")
-		if r, ok := tt.Find("Paper"); ok {
+		if r, ok := tt.Find("Tori Daybreak"); ok {
 			tt.Move(r.X+r.W/2, r.Y+r.H/2)
 		}
 		x.settle(400 * ms)
@@ -39,15 +39,15 @@ func init() {
 		tt.Scroll(600, 400, 0, -8000)
 		x.settle(600 * ms)
 		tt.ClickAt(596, 84) // the search input
-		tt.Type("nord")
+		tt.Type("harbor")
 		off(500 * ms)
 		x.shot("tc-search")
 		tt.ClickAt(596, 84)
-		for range 4 {
+		for range 6 {
 			tt.Key(0, ui.KeyBackspace)
 		}
 		x.settle(300 * ms)
-		click("Paper")
+		click("Tori Daybreak")
 		off(500 * ms)
 		x.shot("tc-select")
 		click("Default")
@@ -90,10 +90,10 @@ func init() {
 		x.settle(600 * ms)
 		done()
 
-		nord, paper := tcThemes["nord"], tcThemes["paper"]
+		harbor, daybreak := tcThemes["tori-harbor"], tcThemes["tori-daybreak"]
 		for _, body := range []map[string]any{
-			{"name": "my-theme", "displayName": "My Theme", "type": "dark", "base30": nord.Base30, "base16": nord.Base16, "basedOn": "nord"},
-			{"name": "paper-two", "displayName": "Paper Two", "type": "light", "base30": paper.Base30, "base16": map[string]string{}},
+			{"name": "my-theme", "displayName": "My Theme", "type": "dark", "base30": harbor.Base30, "base16": harbor.Base16, "basedOn": "tori-harbor"},
+			{"name": "paper-two", "displayName": "Paper Two", "type": "light", "base30": daybreak.Base30, "base16": map[string]string{}},
 		} {
 			b, _ := json.Marshal(body)
 			if r, err := http.Post(x.base+"/api/custom-themes", "application/json", bytes.NewReader(b)); err == nil {

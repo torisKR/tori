@@ -1755,7 +1755,7 @@ export const MODULE_CATALOG: ModuleCatalogEntry[] = [
         id: 'themes',
         title: 'Themes',
         keywords: '配色方案 主题 颜色 外观 深色 浅色 暗色 亮色 换肤 切换主题 color scheme theme appearance dark light 随机 random',
-        description: 'Color schemes (74 bundled base46 themes, dark + light). Can list them, switch to a named theme, or pick one at random.',
+        description: 'Shared color schemes (four original Tori palettes, two dark and two light). Can list them, switch to a named theme, or pick one at random.',
         actions: ['alma theme list', 'alma theme random', 'alma theme set <id> [--light]', 'alma theme current'],
         settingsSection: 'themeConfig',
     },

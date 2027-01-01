@@ -10,9 +10,9 @@ func TestCtThemesCatalog(t *testing.T) {
 	b := c.get("/api/themes").Want(200).Obj()
 	assertShape(t, "themes", b, obj{"themes": arr{obj{"id": "string", "name": "string", "type": "string"}}})
 	themes := b["themes"].([]any)
-	// The bundled base46 catalog: 74 themes, 18 of them light.
-	if len(themes) != 74 {
-		t.Fatalf("got %d themes, want the 74 bundled base46 themes", len(themes))
+	// The bundled base46 catalog: four original Tori themes, two of them light.
+	if len(themes) != 4 {
+		t.Fatalf("got %d themes, want the four original Tori themes", len(themes))
 	}
 	seen := map[string]map[string]any{}
 	light := 0
@@ -29,11 +29,12 @@ func TestCtThemesCatalog(t *testing.T) {
 		}
 		seen[str(m["id"])] = m
 	}
-	if light != 18 {
-		t.Fatalf("got %d light themes, want 18", light)
+	if light != 2 {
+		t.Fatalf("got %d light themes, want 2", light)
 	}
-	assertShape(t, "onedark", seen["onedark"], obj{"id": "onedark", "name": "onedark", "type": "dark"})
-	assertShape(t, "one_light", seen["one_light"], obj{"id": "one_light", "name": "one_light", "type": "light"})
+	for id, typ := range map[string]string{"tori-harbor": "dark", "tori-orbit": "dark", "tori-daybreak": "light", "tori-glacier": "light"} {
+		assertShape(t, id, seen[id], obj{"id": id, "name": id, "type": typ})
+	}
 	// Custom themes are not part of the catalog.
 	th := ctCreateCustomTheme(t, c, ctCustomThemeBody(uniq("ct-catalog")))
 	for _, x := range c.get("/api/themes").Want(200).Obj()["themes"].([]any) {

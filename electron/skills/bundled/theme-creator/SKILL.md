@@ -16,7 +16,7 @@ Guide the user from a natural-language mood, palette, or reference theme to a po
 
 If the user's request is still open-ended, ask **2–4 concise questions** (skip anything they already answered):
 1. **Mode:** Dark theme, Light theme, or a matching Dark + Light pair?
-2. **Vibe / inspiration:** Aesthetic, mood, or reference palette (e.g., warm paper, midnight ocean, matcha forest, monochrome minimalist, or a twist on an existing theme like `tokyonight`, `nord`, `catppuccin`, `rosepine-dawn`, `paper`)?
+2. **Vibe / inspiration:** Aesthetic, mood, or reference palette (e.g., warm paper, midnight ocean, matcha forest, monochrome minimalist, or a twist on an existing theme like `tori-harbor`, `tori-orbit`, `tori-daybreak`, `tori-glacier`)?
 3. **Accent & contrast:** High-contrast crisp or soft/muted, and any favorite accent color (blue, sage, amber, rose, neutral)?
 4. **Optional desktop style:** Standard rounded UI (default), square corners, custom UI font, or retro window chrome (`win98`, `winxp`, `longhorn`, `longhorn-dark`)?
 
@@ -59,7 +59,7 @@ Alma custom themes use the **NvChad Base46** structure (`base30` for UI surfaces
 - `type` (**required**, `"dark"` | `"light"`): controls how Alma maps `base30` tokens to UI surfaces and which mode grid displays the theme.
 - `base30` (**required**, object): all 30 standard UI color tokens (+ 4 optional tokens: chat bubble and inline code).
 - `base16` (**required**, object): all 16 syntax & terminal tokens (`base00`–`base0F`).
-- `basedOn` (optional, string): built-in theme ID this theme was inspired by or cloned from (e.g. `"everforest"`, `"paper"`).
+- `basedOn` (optional, string): built-in theme ID this theme was inspired by or cloned from (e.g. `"tori-harbor"`, `"tori-daybreak"`).
 
 ### Strict Color Format Rule
 - **ALWAYS use 6-digit `#rrggbb` hex strings** (e.g. `"#1e222a"`) for every standard `base30` and `base16` key.
@@ -157,7 +157,6 @@ curl -fsS -X POST "$BASE/api/custom-themes" \
     "name": "kyoto-matcha-dark",
     "displayName": "Kyoto Matcha Dark",
     "type": "dark",
-    "basedOn": "everforest",
     "base30": {
       "white": "#d8dfd0",
       "darker_black": "#171c19",
