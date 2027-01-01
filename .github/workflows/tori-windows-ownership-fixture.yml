@@ -55,7 +55,6 @@ jobs:
       GIT_CONFIG_KEY_1: core.eol
       GIT_CONFIG_VALUE_1: lf
       FIXTURE_SOURCE_COMMIT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-      TORI_WINDOWS_OWNERSHIP_FIXTURE: ${{ runner.temp }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -80,6 +79,8 @@ jobs:
           go mod download golang.org/x/sys@v0.48.0
           git diff --exit-code -- go.mod go.sum
       - name: Observe exact synthetic Windows ownership inventory
+        env:
+          TORI_WINDOWS_OWNERSHIP_FIXTURE: ${{ runner.temp }}
         shell: bash
         working-directory: desktop-native
         run: |
