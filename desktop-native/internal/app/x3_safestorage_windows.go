@@ -26,6 +26,10 @@ type x3DataBlob struct {
 
 // x3DPAPIOpen is CryptUnprotectData for the current user.
 func x3DPAPIOpen(b []byte) ([]byte, error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
+
 	if len(b) == 0 {
 		return nil, errors.New("empty DPAPI blob")
 	}
@@ -42,6 +46,10 @@ func x3DPAPIOpen(b []byte) ([]byte, error) {
 // x3SafeStorageUnsealer opens Electron's safeStorage with the key in
 // <userData>/Local State, unsealed by DPAPI.
 func x3SafeStorageUnsealer(dir string) (func(string) (string, error), error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
+
 	key, err := x3SafeStorageGCMKey(dir)
 	if err != nil {
 		return nil, err
@@ -52,6 +60,10 @@ func x3SafeStorageUnsealer(dir string) (func(string) (string, error), error) {
 // x3SafeStorageGCMKey is Electron's safeStorage key: <userData>/Local
 // State's os_crypt.encrypted_key, unsealed by DPAPI (no prompt).
 func x3SafeStorageGCMKey(dir string) ([]byte, error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
+
 	b, err := os.ReadFile(filepath.Join(dir, "Local State"))
 	if err != nil {
 		return nil, err

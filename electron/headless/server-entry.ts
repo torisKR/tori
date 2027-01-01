@@ -21,9 +21,10 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs, runPair, runStatus, runUnpair, runUpdate, type CliOptions } from './cli';
 import { dropStrayGoGates } from './go-gates';
 import { hardExit } from './hard-exit';
+import { discardPreviewSecureStoreEnvironment } from './preview-credentials';
 import { RELAUNCH_EXIT_CODE, setRelaunchHandler } from './self-update';
 
-// Mark as headless BEFORE any other imports
+// Set headless and preview flags before loading the dynamic server graph.
 process.env.ALMA_HEADLESS = '1';
 // Tori's actual entrypoint never enables inherited remote/publish features.
 process.env.TORI_SOURCE_PREVIEW = '1';
@@ -31,8 +32,7 @@ process.env.ALMA_AUTO_UPDATE = '0';
 process.env.ALMA_TOOL_APPROVAL = 'ask';
 delete process.env.ALMA_SERVER_VERSIONS;
 delete process.env.ALMA_SERVER_HOME;
-delete process.env.ALMA_SAFE_STORAGE_ELECTRON_KEY;
-delete process.env.ALMA_SAFE_STORAGE_ELECTRON_CBC_KEY;
+discardPreviewSecureStoreEnvironment(process.env);
 delete process.env.SENTRY_DSN;
 if (process.env.TORI_DATA_DIR) process.env.ALMA_DATA_DIR = process.env.TORI_DATA_DIR;
 else delete process.env.ALMA_DATA_DIR;

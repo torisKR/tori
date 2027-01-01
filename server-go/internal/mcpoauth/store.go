@@ -8,6 +8,7 @@ import (
 
 	"github.com/yetone/alma/server-go/internal/dbrow"
 	"github.com/yetone/alma/server-go/internal/jsonx"
+	"github.com/yetone/alma/server-go/internal/secrets"
 )
 
 // The mcp_oauth_tokens rows, as databaseService's getMCPOAuthTokenByServerId,
@@ -77,6 +78,9 @@ func text(v any) string {
 
 // get is getMCPOAuthTokenByServerId: nil when there is none.
 func (s store) get(serverID string) (*row, error) {
+	if secrets.CredentialsDisabled() {
+		return nil, nil
+	}
 	var cid, cs, at, rt, sc, cv, le, exp any
 	err := s.db().QueryRow(`SELECT client_id, client_secret, access_token, refresh_token, scope, code_verifier, last_error, expires_at FROM mcp_oauth_tokens WHERE server_id = ? LIMIT 1`, serverID).
 		Scan(&cid, &cs, &at, &rt, &sc, &cv, &le, &exp)
@@ -124,6 +128,9 @@ func setClause(cols []col) (string, []any) {
 
 // save is saveMCPOAuthToken: an update of the server's rows, or a new row.
 func (s store) save(serverID string, cols []col) error {
+	if secrets.CredentialsDisabled() {
+		return secrets.ErrPreviewCredentials
+	}
 	db := s.db()
 	var one int
 	err := db.QueryRow(`SELECT 1 FROM mcp_oauth_tokens WHERE server_id = ? LIMIT 1`, serverID).Scan(&one)
@@ -150,6 +157,9 @@ func (s store) save(serverID string, cols []col) error {
 
 // update is updateMCPOAuthToken: nothing when there is no row.
 func (s store) update(serverID string, cols []col) error {
+	if secrets.CredentialsDisabled() {
+		return secrets.ErrPreviewCredentials
+	}
 	set, args := setClause(cols)
 	_, err := s.db().Exec(`UPDATE mcp_oauth_tokens SET `+set+` WHERE server_id = ?`, append(args, serverID)...)
 	return err
@@ -157,6 +167,9 @@ func (s store) update(serverID string, cols []col) error {
 
 // remove is deleteMCPOAuthToken.
 func (s store) remove(serverID string) error {
+	if secrets.CredentialsDisabled() {
+		return secrets.ErrPreviewCredentials
+	}
 	_, err := s.db().Exec(`DELETE FROM mcp_oauth_tokens WHERE server_id = ?`, serverID)
 	return err
 }

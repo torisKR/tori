@@ -81,6 +81,9 @@ var z6wKWNoKey = errors.New("no safe storage password in the wallet")
 // except that it never creates anything: a wallet without the folder is
 // left unopened, so no wallet-creation prompt appears.
 func z6wKWalletPassword() (string, error) {
+	if toriPreviewCredentialsBlocked() {
+		return "", errToriPreviewCredentials
+	}
 	dest, path, ok := z6wKWalletService()
 	if !ok {
 		return "", z6wKWNoKey
@@ -120,6 +123,9 @@ func z6wKWalletPassword() (string, error) {
 
 // z6wKWalletKey is the v11 key of the wallet's password, or nil.
 func z6wKWalletKey() []byte {
+	if toriPreviewCredentialsBlocked() {
+		return nil
+	}
 	pw, err := z6wKWalletPassword()
 	if err != nil {
 		return nil

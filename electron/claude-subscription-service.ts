@@ -1,3 +1,4 @@
+import { previewCredentialsDisabled, requireCredentialStorage } from './headless/preview-credentials';
 import { app, safeStorage, shell } from './headless/electron-shim';
 import fs from 'fs';
 import os from 'os';
@@ -288,6 +289,7 @@ class ClaudeSubscriptionService {
     }
 
     private async goCall<T>(op: string, extra?: Record<string, unknown>): Promise<T> {
+        requireCredentialStorage();
         const res = await this.goPost!({ op, ...extra });
         if (res && typeof res.error === 'string') throw new ClaudeSubscriptionServiceError(res.error);
         return res?.value as T;
@@ -303,6 +305,7 @@ class ClaudeSubscriptionService {
 
     /** Re-probe the installed CLI version if the cached probe is stale. Deduplicated; never throws. */
     private refreshClaimedCliVersion(): Promise<void> {
+        if (previewCredentialsDisabled()) return Promise.resolve();
         if (Date.now() - this.cliVersionProbedAt < CONFIG.CLI_VERSION_PROBE_TTL_MS) return Promise.resolve();
         if (this.cliVersionProbe) return this.cliVersionProbe;
         this.cliVersionProbe = (async () => {
@@ -343,6 +346,7 @@ class ClaudeSubscriptionService {
      * generated on first use and persisted to disk.
      */
     getDeviceId(): string {
+        requireCredentialStorage();
         if (this.cachedDeviceId) return this.cachedDeviceId;
 
         try {
@@ -390,6 +394,7 @@ class ClaudeSubscriptionService {
 
     /** Get account UUID from stored tokens (returns empty string if not authenticated yet). */
     async getAccountUuid(): Promise<string> {
+        if (previewCredentialsDisabled()) return '';
         if (this.goPost) return this.goCall('getAccountUuid');
         const tokens = this.cachedTokens || (await this.getStoredTokens());
         return tokens?.account_uuid || '';
@@ -575,6 +580,7 @@ class ClaudeSubscriptionService {
      * Exactly matches opencode-anthropic-auth implementation
      */
     async getAuthorizationUrl(): Promise<{ authUrl: string; codeVerifier: string; state: string }> {
+        requireCredentialStorage();
         const codeVerifier = generateCodeVerifier();
         const codeChallenge = generateCodeChallenge(codeVerifier);
 
@@ -602,6 +608,7 @@ class ClaudeSubscriptionService {
      * The frontend will display the input field for the authorization code
      */
     async startAuthorization(): Promise<{ codeVerifier: string }> {
+        requireCredentialStorage();
         const { authUrl, codeVerifier } = await this.getAuthorizationUrl();
 
         // Store the code verifier for later use
@@ -617,6 +624,7 @@ class ClaudeSubscriptionService {
      * Complete the OAuth flow with the authorization code from the user
      */
     async completeAuthorization(fullCode: string, codeVerifier?: string): Promise<ClaudeOAuthTokens> {
+        requireCredentialStorage();
         // Use provided codeVerifier or the pending one
         const verifier = codeVerifier || this.pendingCodeVerifier;
         if (!verifier) {
@@ -640,6 +648,7 @@ class ClaudeSubscriptionService {
      * Now requires the code to be passed in
      */
     async authorize(): Promise<ClaudeOAuthTokens> {
+        requireCredentialStorage();
         throw new ClaudeSubscriptionServiceError('Direct authorize() is deprecated. Use startAuthorization() and completeAuthorization() instead.');
     }
 
@@ -656,6 +665,7 @@ class ClaudeSubscriptionService {
      * Exactly matches opencode-anthropic-auth implementation
      */
     private async exchangeCodeForTokens(fullCode: string, codeVerifier: string): Promise<ClaudeOAuthTokens> {
+        requireCredentialStorage();
         // Split code and state (format: "code#state")
         const splits = fullCode.split('#');
         const code = splits[0];
@@ -717,6 +727,7 @@ class ClaudeSubscriptionService {
      * Exactly matches opencode-anthropic-auth implementation
      */
     async refreshTokens(): Promise<ClaudeOAuthTokens> {
+        requireCredentialStorage();
         if (this.goPost) return this.goCall('refreshTokens');
         const currentTokens = await this.getStoredTokens();
         if (!currentTokens || !currentTokens.refresh_token) {
@@ -778,6 +789,7 @@ class ClaudeSubscriptionService {
      * Get valid access token, refreshing if necessary
      */
     async getAccessToken(): Promise<string> {
+        requireCredentialStorage();
         if (this.goPost) return this.goCall('getAccessToken');
         // Check cache first
         if (this.cachedTokens) {
@@ -812,6 +824,7 @@ class ClaudeSubscriptionService {
      * itself and posts the result here).
      */
     async importTokens(tokens: ClaudeOAuthTokens): Promise<void> {
+        requireCredentialStorage();
         await this.saveTokens(tokens);
         this.pendingCodeVerifier = null;
     }
@@ -820,6 +833,7 @@ class ClaudeSubscriptionService {
      * Save tokens securely
      */
     private async saveTokens(tokens: ClaudeOAuthTokens): Promise<void> {
+        requireCredentialStorage();
         if (this.goPost) {
             await this.goCall('saveTokens', { tokens });
             return;
@@ -852,6 +866,7 @@ class ClaudeSubscriptionService {
      * Get stored tokens
      */
     private async getStoredTokens(): Promise<ClaudeOAuthTokens | null> {
+        if (previewCredentialsDisabled()) return null;
         try {
             await fs.promises.access(this.tokenFilePath);
             const data = await fs.promises.readFile(this.tokenFilePath);
@@ -874,6 +889,7 @@ class ClaudeSubscriptionService {
      * Check if user is authenticated
      */
     async isAuthenticated(): Promise<boolean> {
+        if (previewCredentialsDisabled()) return false;
         if (this.goPost) return this.goCall('isAuthenticated');
         try {
             const tokens = await this.getStoredTokens();
@@ -887,6 +903,7 @@ class ClaudeSubscriptionService {
      * Check if token is valid (not expired)
      */
     async isTokenValid(): Promise<boolean> {
+        if (previewCredentialsDisabled()) return false;
         if (this.goPost) return this.goCall('isTokenValid');
         try {
             const tokens = await this.getStoredTokens();
@@ -904,6 +921,7 @@ class ClaudeSubscriptionService {
      * Logout - clear stored tokens
      */
     async logout(): Promise<void> {
+        requireCredentialStorage();
         if (this.goPost) {
             this.pendingCodeVerifier = null;
             await this.goCall('logout');
@@ -930,6 +948,7 @@ class ClaudeSubscriptionService {
      * provider, so account endpoints (profile/usage) should use its token.
      */
     private async getCliOAuthCredentials(): Promise<{ accessToken: string; subscriptionType?: string } | null> {
+        if (previewCredentialsDisabled()) return null;
         const parse = (raw: string): { accessToken: string; subscriptionType?: string } | null => {
             try {
                 const json = JSON.parse(raw) as {
@@ -972,6 +991,7 @@ class ClaudeSubscriptionService {
      * the CLI's credentials first, then Alma's own stored OAuth tokens.
      */
     private async getAccountAccessToken(): Promise<{ token: string; subscriptionType: string | null }> {
+        requireCredentialStorage();
         const cli = await this.getCliOAuthCredentials();
         if (cli) return { token: cli.accessToken, subscriptionType: cli.subscriptionType ?? null };
         return { token: await this.getAccessToken(), subscriptionType: null };
@@ -996,6 +1016,7 @@ class ClaudeSubscriptionService {
      * Requires user:profile scope.
      */
     async getUserProfile(): Promise<{ email?: string; name?: string }> {
+        requireCredentialStorage();
         if (this.goPost) return this.goCall('getUserProfile');
         try {
             const headers = await this.buildOAuthHeaders();
@@ -1042,6 +1063,7 @@ class ClaudeSubscriptionService {
      * Returns five_hour and seven_day utilization percentages.
      */
     async getUsageQuota(): Promise<ClaudeUsageQuota> {
+        requireCredentialStorage();
         if (this.goPost) return this.goCall('getUsageQuota');
         try {
             const { token, subscriptionType } = await this.getAccountAccessToken();
@@ -1123,6 +1145,7 @@ class ClaudeSubscriptionService {
      * requests above always present the Claude Code version installed here.
      */
     async getCliStatus(): Promise<ClaudeCliStatus> {
+        requireCredentialStorage();
         const binaryPath = findClaudeBinary();
         if (!binaryPath) {
             return { installed: false, binaryPath: null, loggedIn: false, version: null };
@@ -1141,6 +1164,7 @@ class ClaudeSubscriptionService {
 
     /** Best-effort check for stored Claude Code credentials across platforms. */
     private async detectCliLogin(): Promise<boolean> {
+        if (previewCredentialsDisabled()) return false;
         // macOS stores credentials in the login keychain.
         if (process.platform === 'darwin') {
             try {
@@ -1214,6 +1238,7 @@ class ClaudeSubscriptionService {
      * network error, non-200) so the UI never ends up empty.
      */
     async fetchAvailableModels(opts?: { force?: boolean }): Promise<ClaudeModel[]> {
+        requireCredentialStorage();
         if (this.goPost) return this.goCall('fetchAvailableModels', { force: !!opts?.force });
         if (!opts?.force && this.modelsCache && Date.now() - this.modelsCache.fetchedAt < ClaudeSubscriptionService.MODELS_CACHE_TTL_MS) {
             return this.modelsCache.models;

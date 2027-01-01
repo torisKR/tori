@@ -1,3 +1,4 @@
+import { previewCredentialsDisabled, requireCredentialStorage, PREVIEW_CREDENTIAL_STORAGE_ERROR } from '../headless/preview-credentials';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as http from 'http';
@@ -1208,6 +1209,14 @@ const SECRETS_FORMAT = 'alma-safestorage-v1';
 const NATIVE_SEAL = Buffer.from([0x00, 0x61, 0x6e, 0x31]); // safe-storage.ts MAGIC
 
 export function createPluginSecretStorage(basePath: string, pluginId: string, safeStorage: SafeStorageLike): SecretStorage {
+    if (previewCredentialsDisabled()) {
+        // Never read, migrate, rename or write an inherited secrets.json.
+        return {
+            async get() { return undefined; },
+            async set() { throw new Error(PREVIEW_CREDENTIAL_STORAGE_ERROR); },
+            async delete() { throw new Error(PREVIEW_CREDENTIAL_STORAGE_ERROR); },
+        };
+    }
     const secretsFile = path.join(basePath, 'secrets.json');
     let secrets: Record<string, string> = {};
     let unreadable = false;
@@ -1221,6 +1230,7 @@ export function createPluginSecretStorage(basePath: string, pluginId: string, sa
     };
 
     const save = () => {
+        requireCredentialStorage();
         if (unreadable) {
             unreadable = false;
             const aside = `${secretsFile}.unreadable`;
@@ -1277,13 +1287,16 @@ export function createPluginSecretStorage(basePath: string, pluginId: string, sa
 
     return {
         async get(key: string): Promise<string | undefined> {
+            if (previewCredentialsDisabled()) return undefined;
             return secrets[key];
         },
         async set(key: string, value: string): Promise<void> {
+            requireCredentialStorage();
             secrets[key] = value;
             save();
         },
         async delete(key: string): Promise<void> {
+            requireCredentialStorage();
             delete secrets[key];
             save();
         },

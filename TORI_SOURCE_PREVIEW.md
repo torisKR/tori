@@ -53,6 +53,21 @@ scoped denials, not authorization or evidence that the remaining startup,
 local WebSocket/IPC, bridge, OS key storage, provider execution, or direct
 store access is isolated. See the [specific limitations](docs/TORI-PREVIEW-PREFLIGHT.md).
 
+A subsequent source-only step removes native secure-store startup prewarming
+and refuses selected inherited keychain/mirror, remembered-host and server-side
+credential storage paths. The source-preview child and direct server entry
+must not receive the original secure-store keys. The selected Go and Node
+storage methods do not fall back to reversible or plaintext credentials when
+a key is missing, and the preview denies access even if a key is present.
+Selected automatic Node email, provider catalog, capability and MCP
+initializations are also suppressed. These restrictions deliberately make the
+affected account, provider, OAuth, and persisted remote-host features
+unavailable in the source preview; the configured model list is intentionally
+empty while credential storage is disabled; a real credential-bearing workflow has not
+been validated. No real keychain, account, full application runtime, installer,
+or external service was exercised. Other storage, tool, background execution,
+and network paths are still release blockers.
+
 Next gates: review all remaining inherited app/server endpoints, plugin
 installers/providers, notification and platform push integrations, process and
 daemon ownership, OS credentials, runtime asset downloads, file paths/symlinks,

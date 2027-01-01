@@ -125,12 +125,16 @@ type hoStore struct {
 }
 
 var (
-	hoStoreOnce sync.Once
-	hoStoreInst *hoStore
+	hoStoreOnce    sync.Once
+	hoStoreInst    *hoStore
+	hoPreviewStore = &hoStore{} // inert: no path, encryption or fallback location
 )
 
 // hoHosts is the app's store, in PathUserData, sealed by the keychain.
 func hoHosts() *hoStore {
+	if toriPreviewCredentialsBlocked() {
+		return hoPreviewStore
+	}
 	hoStoreOnce.Do(func() {
 		dir, err := mygo.App.Path(mygo.PathUserData)
 		if err != nil {
@@ -145,9 +149,21 @@ func hoHosts() *hoStore {
 
 func hoStamp(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000Z") }
 
-func (s *hoStore) canRemember() bool { return s.sealer.available() }
+func (s *hoStore) credentialsBlocked() bool {
+	return toriPreviewCredentialsBlocked() || s == nil || s.path == "" || s.sealer == nil
+}
+
+func (s *hoStore) canRemember() bool {
+	if s.credentialsBlocked() {
+		return false
+	}
+	return s.sealer.available()
+}
 
 func (s *hoStore) load() []hoHost {
+	if s.credentialsBlocked() {
+		return nil
+	}
 	b, err := os.ReadFile(s.path)
 	if err != nil || len(b) == 0 {
 		return nil
@@ -174,6 +190,9 @@ func (s *hoStore) load() []hoHost {
 }
 
 func (s *hoStore) save(hosts []hoHost) error {
+	if s.credentialsBlocked() {
+		return errToriPreviewCredentials
+	}
 	if hosts == nil {
 		hosts = []hoHost{}
 	}
@@ -218,6 +237,9 @@ func hoHostID(code string) string {
 
 // remember saves (or refreshes) a host; one pairing code is one entry.
 func (s *hoStore) remember(link, label string) (hoHost, error) {
+	if s.credentialsBlocked() {
+		return hoHost{}, errToriPreviewCredentials
+	}
 	p, ok := hoParsePairing(link)
 	if !ok {
 		return hoHost{}, errors.New("Not an end-to-end encrypted Alma pairing link.")
@@ -273,6 +295,9 @@ func (s *hoStore) remember(link, label string) (hoHost, error) {
 
 // open is the pairing link of a saved host, marked as just opened.
 func (s *hoStore) open(id string) (string, error) {
+	if s.credentialsBlocked() {
+		return "", errToriPreviewCredentials
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	hosts := s.load()
@@ -295,6 +320,9 @@ func (s *hoStore) open(id string) (string, error) {
 }
 
 func (s *hoStore) forget(id string) error {
+	if s.credentialsBlocked() {
+		return errToriPreviewCredentials
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var next []hoHost
@@ -335,6 +363,9 @@ type hoKeychainSealer struct {
 }
 
 func (k *hoKeychainSealer) aead(create bool) (cipher.AEAD, error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	if k.key == nil {
@@ -369,6 +400,9 @@ func (k *hoKeychainSealer) aead(create bool) (cipher.AEAD, error) {
 // available is safeStorage.isEncryptionAvailable: a credential store
 // answers (with the key or "not found").
 func (k *hoKeychainSealer) available() bool {
+	if toriPreviewCredentialsBlocked() {
+		return false
+	}
 	k.mu.Lock()
 	if k.known {
 		ok := k.ok

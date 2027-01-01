@@ -13,6 +13,7 @@ import (
 
 	"github.com/yetone/alma/server-go/internal/dbrow"
 	"github.com/yetone/alma/server-go/internal/jsonx"
+	"github.com/yetone/alma/server-go/internal/secrets"
 )
 
 // authTimeout is AUTH_TIMEOUT_MS. 15 minutes, not 5: signing in to the
@@ -308,6 +309,9 @@ func (m *Manager) reconnect(ctx context.Context, serverID string) {
 // startOAuth is mcpOAuthManager.startOAuth(serverId, serverUrl): it
 // returns success and, on failure, the error message.
 func (m *Manager) startOAuth(ctx context.Context, serverID string, serverURL wurl, retry bool) (bool, string) {
+	if secrets.CredentialsDisabled() {
+		return false, secrets.ErrPreviewCredentials.Error()
+	}
 	p := m.provider(serverID)
 	if !retry {
 		if st, err := m.status(serverID); err == nil {

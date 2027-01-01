@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/yetone/alma/server-go/internal/jsonx"
+	"github.com/yetone/alma/server-go/internal/secrets"
 )
 
 // headersKey carries a connection's configured headers to fetch.
@@ -44,6 +45,9 @@ func (m *Manager) clearError(serverID string) error {
 // "needs_reauth" with Node's logs; ok=false for a URL Go does not read
 // as WHATWG does (Node's, then).
 func (m *Manager) Refresh(ctx context.Context, serverID, serverURL string) (string, bool) {
+	if secrets.CredentialsDisabled() {
+		return "needs_reauth", true // no refresh or Node fallback in preview
+	}
 	u, ok := parseURL(serverURL)
 	if !ok {
 		return "", false
@@ -92,6 +96,9 @@ func (m *Manager) Refresh(ctx context.Context, serverID, serverURL string) (stri
 // or the error auth threw (a REDIRECT throws: not interactive). ok=false
 // for a URL Go does not read as WHATWG does.
 func (m *Manager) ConnAuth(ctx context.Context, serverID, serverURL string, headers *jsonx.Object, resourceMetadataURL, scope string) (res string, ok bool, err error) {
+	if secrets.CredentialsDisabled() {
+		return "", true, secrets.ErrPreviewCredentials
+	}
 	u, ok := parseURL(serverURL)
 	if !ok {
 		return "", false, nil

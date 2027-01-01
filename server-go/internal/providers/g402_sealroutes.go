@@ -36,6 +36,9 @@ func keyRoutesColumn(raw any) (any, bool) {
 // nil (NULL) for no routes, else Drizzle's JSON text. ok=false leaves the
 // write to Node (no key source, or a key that is not UTF-8).
 func sealedKeyRoutes(posted, stored any) (any, bool) {
+	if secrets.CredentialsDisabled() {
+		return nil, false // Create and Update reject explicitly before reaching here
+	}
 	if posted == nil {
 		return nil, true
 	}

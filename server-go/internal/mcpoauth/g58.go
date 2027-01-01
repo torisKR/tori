@@ -14,12 +14,17 @@ import (
 	"log"
 	"strconv"
 	"time"
+
+	"github.com/yetone/alma/server-go/internal/secrets"
 )
 
 // tokenRow is the part of getMCPOAuthTokenByServerId refreshTokenIfNeeded
 // reads; ok=false for a column type the drizzle row would carry that Go
 // does not reproduce (a number for a token, text for expires_at).
 func tokenRow(db *sql.DB, serverID string) (at, rt string, exp float64, ok bool, err error) {
+	if secrets.CredentialsDisabled() {
+		return "", "", 0, true, nil // no token; do not defer to Node
+	}
 	var a, r, e any
 	err = db.QueryRow(`SELECT access_token, refresh_token, expires_at FROM mcp_oauth_tokens WHERE server_id = ? LIMIT 1`, serverID).Scan(&a, &r, &e)
 	if err == sql.ErrNoRows {
@@ -100,6 +105,9 @@ func AccessToken(db *sql.DB, serverID string) (string, bool) {
 // migrateMCPOAuthToken(serverID, …) returns false having done nothing.
 // ok=false when the table cannot be read.
 func HasRow(db *sql.DB, serverID string) (has, ok bool) {
+	if secrets.CredentialsDisabled() {
+		return false, true
+	}
 	var one int
 	err := db.QueryRow(`SELECT 1 FROM mcp_oauth_tokens WHERE server_id = ? LIMIT 1`, serverID).Scan(&one)
 	if err == sql.ErrNoRows {

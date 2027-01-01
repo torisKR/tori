@@ -12,6 +12,7 @@
  *  - Anything a command prints is redacted before it reaches the model or
  *    the UI (`redactSecretValues`) — `echo $TOKEN` shows a placeholder.
  */
+import { previewCredentialsDisabled, requireCredentialStorage } from '../headless/preview-credentials';
 import * as electron from '../headless/electron-shim';
 import type { SafeStorageLike } from '../headless/safe-storage';
 import { databaseService } from '../database-sqlite';
@@ -67,6 +68,7 @@ class SecretsService {
     }
 
     list(): SecretMeta[] {
+        if (previewCredentialsDisabled()) return [];
         return databaseService.listSecrets().map(r => ({
             name: r.name,
             note: r.note,
@@ -78,6 +80,7 @@ class SecretsService {
     }
 
     set(name: string, value: string, opts: { note?: string | null; env?: boolean } = {}): SecretMeta {
+        requireCredentialStorage();
         const nameError = this.validateName(name);
         if (nameError) throw new Error(nameError);
         if (!value) throw new Error('Secret value must not be empty.');
@@ -101,6 +104,7 @@ class SecretsService {
     }
 
     updateMeta(name: string, patch: { note?: string | null; env?: boolean }): SecretMeta {
+        requireCredentialStorage();
         const existing = databaseService.getSecret(name);
         if (!existing) throw new Error(`No secret named ${name}`);
         databaseService.upsertSecret({
@@ -116,6 +120,7 @@ class SecretsService {
     }
 
     remove(name: string): boolean {
+        requireCredentialStorage();
         const removed = databaseService.deleteSecret(name);
         this.cache = null;
         return removed;
@@ -126,6 +131,7 @@ class SecretsService {
      * without it). Run once at startup; loadCache does it as it reads.
      */
     encryptStoredSecrets(): void {
+        if (previewCredentialsDisabled()) { this.cache = null; return; }
         if (!safeStorage.isEncryptionAvailable()) return;
         this.cache = null;
         this.loadCache();
@@ -137,6 +143,7 @@ class SecretsService {
     }
 
     private decrypt(stored: string): string | null {
+        if (previewCredentialsDisabled()) return null;
         try {
             if (stored.startsWith(ENC_PREFIX)) {
                 if (!safeStorage.isEncryptionAvailable()) return null;
@@ -160,12 +167,14 @@ class SecretsService {
      * so a secret is never traded for one that can't be read back.
      */
     private encryptValue(value: string): string | null {
+        requireCredentialStorage();
         if (!safeStorage.isEncryptionAvailable()) return null;
         const sealed = ENC_PREFIX + safeStorage.encryptString(value).toString('base64');
         return this.decrypt(sealed) === value ? sealed : null;
     }
 
     private migratePlain(row: { name: string; note: string | null; env: number }, value: string): void {
+        requireCredentialStorage();
         try {
             const sealed = this.encryptValue(value);
             if (!sealed) return;
@@ -176,6 +185,7 @@ class SecretsService {
     }
 
     private loadCache(): Map<string, { value: string; env: boolean }> {
+        if (previewCredentialsDisabled()) { this.cache = null; return new Map(); }
         if (this.cache) return this.cache;
         const map = new Map<string, { value: string; env: boolean }>();
         try {

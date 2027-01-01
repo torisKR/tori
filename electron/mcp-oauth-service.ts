@@ -12,6 +12,7 @@
  * - Handles OAuth callback via local HTTP server
  */
 
+import { previewCredentialsDisabled, requireCredentialStorage } from './headless/preview-credentials';
 import { shell, safeStorage, BrowserWindow } from './headless/electron-shim';
 import crypto from 'crypto';
 import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js';
@@ -88,6 +89,7 @@ interface PendingCallback {
  * Encrypt a string using safeStorage if available
  */
 function encryptString(value: string): string {
+    requireCredentialStorage();
     if (!safeStorage.isEncryptionAvailable()) {
         // Fallback: base64 encode (not secure, but better than nothing)
         return Buffer.from(value).toString('base64');
@@ -99,6 +101,7 @@ function encryptString(value: string): string {
  * Decrypt a string using safeStorage if available
  */
 function decryptString(encrypted: string): string {
+    requireCredentialStorage();
     if (!safeStorage.isEncryptionAvailable()) {
         // Fallback: base64 decode
         return Buffer.from(encrypted, 'base64').toString('utf8');
@@ -169,6 +172,7 @@ export class MCPServerOAuthProvider implements OAuthClientProvider {
     }
 
     async clientInformation(): Promise<OAuthClientInformationMixed | undefined> {
+        if (previewCredentialsDisabled()) return undefined;
         const tokenData = db.getMCPOAuthTokenByServerId(this.serverId);
         if (!tokenData?.clientId) {
             return undefined;
@@ -181,6 +185,7 @@ export class MCPServerOAuthProvider implements OAuthClientProvider {
     }
 
     async saveClientInformation(info: OAuthClientInformationMixed): Promise<void> {
+        requireCredentialStorage();
         db.saveMCPOAuthToken(this.serverId, {
             clientId: info.client_id,
             clientSecret: info.client_secret ? encryptString(info.client_secret) : null,
@@ -190,6 +195,7 @@ export class MCPServerOAuthProvider implements OAuthClientProvider {
     }
 
     async tokens(): Promise<OAuthTokens | undefined> {
+        if (previewCredentialsDisabled()) return undefined;
         const tokenData = db.getMCPOAuthTokenByServerId(this.serverId);
         if (!tokenData?.accessToken) {
             return undefined;
@@ -205,6 +211,7 @@ export class MCPServerOAuthProvider implements OAuthClientProvider {
     }
 
     async saveTokens(tokens: OAuthTokens): Promise<void> {
+        requireCredentialStorage();
         const now = Math.floor(Date.now() / 1000);
         db.saveMCPOAuthToken(this.serverId, {
             accessToken: encryptString(tokens.access_token),
@@ -219,6 +226,7 @@ export class MCPServerOAuthProvider implements OAuthClientProvider {
     }
 
     async redirectToAuthorization(authorizationUrl: URL): Promise<void> {
+        requireCredentialStorage();
         // Only open browser in interactive mode (when user explicitly clicked "Authorize")
         if (!this.interactiveMode) {
             console.log(`[MCP OAuth:${this.serverId}] Skipping browser redirect (non-interactive mode)`);
@@ -239,6 +247,7 @@ export class MCPServerOAuthProvider implements OAuthClientProvider {
     }
 
     async saveCodeVerifier(codeVerifier: string): Promise<void> {
+        requireCredentialStorage();
         this.pendingCodeVerifier = codeVerifier;
         // Also persist to database for recovery
         db.saveMCPOAuthToken(this.serverId, {
@@ -247,6 +256,7 @@ export class MCPServerOAuthProvider implements OAuthClientProvider {
     }
 
     async codeVerifier(): Promise<string> {
+        requireCredentialStorage();
         if (this.pendingCodeVerifier) {
             return this.pendingCodeVerifier;
         }
@@ -258,6 +268,7 @@ export class MCPServerOAuthProvider implements OAuthClientProvider {
     }
 
     async invalidateCredentials(scope: 'all' | 'client' | 'tokens' | 'verifier'): Promise<void> {
+        requireCredentialStorage();
         console.log(`[MCP OAuth:${this.serverId}] Invalidating credentials:`, scope);
 
         switch (scope) {
@@ -326,6 +337,7 @@ class MCPOAuthManager {
      * This checks all OAuth tokens every 5 minutes and refreshes any that are expiring soon
      */
     startPeriodicRefresh(): void {
+        if (previewCredentialsDisabled()) return;
         if (this.refreshInterval) {
             console.log('[MCP OAuth] Periodic refresh already running');
             return;
@@ -360,6 +372,7 @@ class MCPOAuthManager {
      * This iterates through all stored tokens and refreshes any that are within 10 minutes of expiring
      */
     async refreshAllTokens(): Promise<void> {
+        if (previewCredentialsDisabled()) return;
         const allTokens = db.getAllMCPOAuthTokens();
         const now = Math.floor(Date.now() / 1000);
 
@@ -433,6 +446,7 @@ class MCPOAuthManager {
      * Called by the Express server when /mcp/oauth/callback is hit
      */
     handleOAuthCallback(state: string, code: string | null, error: string | null): boolean {
+        if (previewCredentialsDisabled()) return false;
         const callback = this.pendingCallbacks.get(state);
         if (!callback) {
             console.warn('[MCP OAuth] No pending callback for state:', state);
@@ -482,6 +496,7 @@ class MCPOAuthManager {
      * Register a pending callback for OAuth flow
      */
     registerPendingCallback(state: string, serverId: string): Promise<{ code: string | null; error: string | null }> {
+        requireCredentialStorage();
         return new Promise((resolve, reject) => {
             // Set timeout
             const timeout = setTimeout(() => {
@@ -521,6 +536,7 @@ class MCPOAuthManager {
      * This actively triggers the OAuth flow (opens browser for authorization)
      */
     async startOAuth(serverId: string, serverUrl: string, retryAfterClientClear = false): Promise<{ success: boolean; error?: string }> {
+        requireCredentialStorage();
         console.log(`[MCP OAuth] Starting OAuth for server ${serverId} at ${serverUrl}${retryAfterClientClear ? ' (retry after client clear)' : ''}`);
         const { auth } = await loadMcpSdk();
 
@@ -673,6 +689,7 @@ class MCPOAuthManager {
      * Get OAuth status for a server
      */
     getOAuthStatus(serverId: string): MCPOAuthStatus {
+        if (previewCredentialsDisabled()) return { isAuthorized: false, needsReauth: false };
         const tokenData = db.getMCPOAuthTokenByServerId(serverId);
 
         if (!tokenData) {
@@ -699,6 +716,7 @@ class MCPOAuthManager {
      * Revoke OAuth for a server
      */
     revokeOAuth(serverId: string): void {
+        requireCredentialStorage();
         const provider = this.providers.get(serverId);
         if (provider) {
             provider.invalidateCredentials('all');
@@ -712,6 +730,7 @@ class MCPOAuthManager {
      * Record an OAuth error for a server
      */
     recordError(serverId: string, error: string): void {
+        requireCredentialStorage();
         db.updateMCPOAuthToken(serverId, {
             lastError: error,
             lastErrorAt: new Date().toISOString(),
@@ -722,6 +741,7 @@ class MCPOAuthManager {
      * Clear OAuth error for a server
      */
     clearError(serverId: string): void {
+        requireCredentialStorage();
         db.updateMCPOAuthToken(serverId, {
             lastError: null,
             lastErrorAt: null,
@@ -732,6 +752,7 @@ class MCPOAuthManager {
      * Check if a server has OAuth configured
      */
     hasOAuthConfig(serverId: string): boolean {
+        if (previewCredentialsDisabled()) return false;
         const tokenData = db.getMCPOAuthTokenByServerId(serverId);
         return !!tokenData;
     }
@@ -776,6 +797,7 @@ class MCPOAuthManager {
      * - 'needs_reauth': Token refresh failed, user needs to re-authorize
      */
     async refreshTokenIfNeeded(serverId: string, serverUrl: string): Promise<'refreshed' | 'valid' | 'no_token' | 'needs_reauth'> {
+        if (previewCredentialsDisabled()) return 'no_token';
         const tokenData = db.getMCPOAuthTokenByServerId(serverId);
 
         // No token exists

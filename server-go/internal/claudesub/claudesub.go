@@ -36,6 +36,7 @@ import (
 	"github.com/yetone/alma/server-go/internal/lazyre"
 	"github.com/yetone/alma/server-go/internal/providers"
 	"github.com/yetone/alma/server-go/internal/router"
+	"github.com/yetone/alma/server-go/internal/secrets"
 )
 
 // Group is the kill-switch name.
@@ -171,6 +172,9 @@ func (s *Service) startProbe() { s.probeOnce.Do(func() { s.maybeProbe() }) }
 // probe is older than the TTL (Node re-probes before each cloaked request;
 // here every user-agent read may start one).
 func (s *Service) maybeProbe() {
+	if secrets.CredentialsDisabled() {
+		return
+	}
 	s.verMu.Lock()
 	if s.probing || (!s.probedAt.IsZero() && s.now().Sub(s.probedAt) < probeTTL) {
 		s.verMu.Unlock()
@@ -224,6 +228,9 @@ func (s *Service) UserAgent() string {
 // stored is getStoredTokens(): the parsed file, or nil (null) when it is
 // missing or not JSON.
 func (s *Service) stored() any {
+	if secrets.CredentialsDisabled() {
+		return nil
+	}
 	data, err := os.ReadFile(s.tokenPath())
 	if err != nil {
 		return nil
@@ -238,6 +245,9 @@ func (s *Service) stored() any {
 
 // save is saveTokens(): plaintext, as safeStorage is unavailable headless.
 func (s *Service) save(tokens any) error {
+	if secrets.CredentialsDisabled() {
+		return secrets.ErrPreviewCredentials
+	}
 	if err := authbase.WriteSecret(s.tokenPath(), jsonx.Marshal(tokens)); err != nil {
 		log.Printf("[ClaudeSubscription] Failed to save tokens: %v", err)
 		return errors.New("Failed to save tokens")
@@ -250,6 +260,9 @@ func (s *Service) save(tokens any) error {
 
 // Logout is logout(): the cache and the file go; a missing file is fine.
 func (s *Service) Logout() {
+	if secrets.CredentialsDisabled() {
+		return
+	}
 	s.mu.Lock()
 	s.cached = nil
 	s.mu.Unlock()
@@ -257,6 +270,9 @@ func (s *Service) Logout() {
 }
 
 func (s *Service) cachedTokens() any {
+	if secrets.CredentialsDisabled() {
+		return nil
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.cached
@@ -393,6 +409,9 @@ type cliCreds struct {
 
 // cliCredentials is getCliOAuthCredentials().
 func (s *Service) cliCredentials() *cliCreds {
+	if secrets.CredentialsDisabled() {
+		return nil
+	}
 	parse := func(raw string) *cliCreds {
 		v, err := jsonx.Parse([]byte(raw))
 		if err != nil {

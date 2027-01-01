@@ -130,11 +130,11 @@ func StartWith(ctx context.Context, opts Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	if opts.EnvLater != nil {
-		opts.Env = append(opts.Env[:len(opts.Env):len(opts.Env)], opts.EnvLater()...)
-		opts.EnvLater = nil
-	}
-	opts.Env = append(opts.Env[:len(opts.Env):len(opts.Env)], "TORI_INSTANCE_ID="+instance)
+	// Preview never acquires a legacy credential by running EnvLater.
+	// Carry the generated instance marker separately from caller-controlled
+	// environment inputs, including across supervised restarts.
+	opts.EnvLater = nil
+	opts.previewInstance = instance
 	s := &Server{BaseURL: base, Port: port, Owned: true, toriInstance: instance}
 	exited, err := s.fa6Spawn(l, opts)
 	if err != nil {
@@ -169,9 +169,9 @@ func sidecarEnv(base []string) []string {
 	return out
 }
 
-// command is the server's process for l.
-// Drop only inherited product-specific wiring/legacy secrets. New Tori key
-// supplied by opts.Env is added afterwards; credentials are never logged.
+// Drop inherited product-specific wiring and legacy secrets. The bundled
+// runtime paths are supplied separately by Resolve; preview's final child
+// environment must additionally discard credential inputs from all sources.
 func toriInheritedEnv(kv string) bool {
 	key, _, _ := strings.Cut(kv, "=")
 	key = strings.ToUpper(key)
@@ -180,6 +180,32 @@ func toriInheritedEnv(kv string) bool {
 	}
 	return key == "TORI_INSTANCE_ID" || key == "TORI_SOURCE_PREVIEW"
 }
+
+// previewChildEnv removes credential-store inputs, daemon activation,
+// and duplicate preview-policy variables from the fully assembled
+// environment (not only os.Environ). Fold case on every platform so an
+// alias cannot survive a platform's case-insensitive environment handling.
+func previewChildEnv(env []string, instance string) []string {
+	out := env[:0]
+	for _, kv := range env {
+		key, _, _ := strings.Cut(kv, "=")
+		switch strings.ToUpper(key) {
+		case "ALMA_SAFE_STORAGE_KEY", "ALMA_SAFE_STORAGE_ELECTRON_KEY",
+			"ALMA_SAFE_STORAGE_ELECTRON_CBC_KEY", "ALMA_KEYCHAIN_SERVICE",
+			"ALMA_NATIVE_IDENTIFIER", "__CFBUNDLEIDENTIFIER", "ALMA_DAEMON",
+			"TORI_INSTANCE_ID", "TORI_SOURCE_PREVIEW", "ALMA_AUTO_UPDATE",
+			"ALMA_TOOL_APPROVAL", "ALMA_DAEMON_NO_KEYCHAIN":
+			continue
+		}
+		out = append(out, kv)
+	}
+	if instance != "" {
+		out = append(out, "TORI_INSTANCE_ID="+instance)
+	}
+	return append(out, "TORI_SOURCE_PREVIEW=1", "ALMA_AUTO_UPDATE=0", "ALMA_TOOL_APPROVAL=ask", "ALMA_DAEMON_NO_KEYCHAIN=1")
+}
+
+// command is the server's process for l.
 func command(l *Launch, port int, opts Options) *exec.Cmd {
 	cmd := exec.Command(l.Name, l.Args...)
 	cmd.Dir = workDir()
@@ -190,8 +216,7 @@ func command(l *Launch, port int, opts Options) *exec.Cmd {
 		cmd.Env = append(cmd.Env, "ALMA_DATA_DIR="+d, "TORI_DATA_DIR="+d)
 	}
 	cmd.Env = append(cmd.Env, opts.Env...)
-	// Local preview: never inherit permissive tool approval or upstream updater.
-	cmd.Env = append(cmd.Env, "TORI_SOURCE_PREVIEW=1", "ALMA_AUTO_UPDATE=0", "ALMA_TOOL_APPROVAL=ask", "ALMA_DAEMON_NO_KEYCHAIN=1")
+	cmd.Env = previewChildEnv(cmd.Env, opts.previewInstance)
 	cmd.Env = previewBotProfileEnv(cmd.Env)
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr

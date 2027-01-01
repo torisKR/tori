@@ -13,6 +13,10 @@ var ksCryptProtect = x3Crypt32.NewProc("CryptProtectData")
 // ksSealKeyFile is CryptProtectData for the current user: only this user
 // on this computer opens the key file, as with the Credential Manager.
 func ksSealKeyFile(b []byte) ([]byte, error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
+
 	if len(b) == 0 {
 		return nil, errors.New("empty key")
 	}
@@ -28,4 +32,9 @@ func ksSealKeyFile(b []byte) ([]byte, error) {
 }
 
 // ksOpenKeyFile is CryptUnprotectData.
-func ksOpenKeyFile(b []byte) ([]byte, error) { return x3DPAPIOpen(b) }
+func ksOpenKeyFile(b []byte) ([]byte, error) {
+	if toriPreviewCredentialsBlocked() {
+		return nil, errToriPreviewCredentials
+	}
+	return x3DPAPIOpen(b)
+}

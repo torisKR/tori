@@ -138,6 +138,9 @@ func keyRouteFor(v any, modelID string) *keyRoute {
 // KeyRoutesOf is the provider's key_routes column (null when it cannot be
 // read: a database from before the column).
 func KeyRoutesOf(db *sql.DB, providerID string) sql.NullString {
+	if secrets.CredentialsDisabled() {
+		return sql.NullString{}
+	}
 	var v sql.NullString
 	if db == nil || db.QueryRow(`SELECT key_routes FROM providers WHERE id = ?`, providerID).Scan(&v) != nil {
 		return sql.NullString{}
@@ -150,6 +153,9 @@ func KeyRoutesOf(db *sql.DB, providerID string) sql.NullString {
 // column. An error is ErrKeyRouteNodeOnly, or the column's JSON not
 // parsing (drizzle's read throws in Node).
 func ModelAPIKey(apiKey string, keyRoutes sql.NullString, modelID string) (string, error) {
+	if secrets.CredentialsDisabled() {
+		return "", secrets.ErrPreviewCredentials
+	}
 	if !keyRoutes.Valid || keyRoutes.String == "" {
 		return apiKey, nil
 	}

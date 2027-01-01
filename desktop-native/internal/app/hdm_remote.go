@@ -66,6 +66,9 @@ func hdmForget(id string) { hdmRemote().Forget(id) }
 // hdmAdd is herdr-remote-add: prove the link reaches an Alma with herdr
 // before keeping it.
 func hdmAdd(ctx context.Context, link, label string) (hoHost, error) {
+	if toriPreviewCredentialsBlocked() {
+		return hoHost{}, errToriPreviewCredentials
+	}
 	info, err := hdmRemote().Check(ctx, link)
 	if err != nil {
 		return hoHost{}, err
@@ -85,6 +88,9 @@ func hdmAdd(ctx context.Context, link, label string) (hoHost, error) {
 // hdmKnows reports whether link's computer is saved already, under this
 // link or an older one with another relay.
 func (s *hoStore) hdmKnows(link string) bool {
+	if s.credentialsBlocked() {
+		return false
+	}
 	p, ok := hoParsePairing(link)
 	if !ok {
 		return false
@@ -97,6 +103,9 @@ func (s *hoStore) hdmKnows(link string) bool {
 // hdmLink is RemoteHostStore.link: a saved host's pairing link, without
 // marking it opened (a tunnel redialling).
 func (s *hoStore) hdmLink(id string) (string, error) {
+	if s.credentialsBlocked() {
+		return "", errToriPreviewCredentials
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, h := range s.load() {
@@ -109,6 +118,9 @@ func (s *hoStore) hdmLink(id string) (string, error) {
 
 // hdmRename is RemoteHostStore.rename.
 func (s *hoStore) hdmRename(id, label string) error {
+	if s.credentialsBlocked() {
+		return errToriPreviewCredentials
+	}
 	clean := hoTruncate(strings.TrimSpace(label), hoMaxLabel)
 	if clean == "" {
 		return nil

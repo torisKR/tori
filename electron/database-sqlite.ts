@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable no-empty */
+import { previewCredentialsDisabled, requireCredentialStorage } from './headless/preview-credentials';
 import { windowActivePath, type ThreadWindowRequest } from './threadWindow';
 import { threadTurns, type ThreadTurn } from './threadTurns';
 import { dedupeDuplicateRepliesInDb, findRecentDuplicateNoticeInDb, type DedupeRepliesResult } from './dedupeReplies';
@@ -2349,6 +2350,8 @@ export class DatabaseService {
     }
 
     private migrateProvidersTableRemoveTypeConstraint(): void {
+        // Do not migrate inherited credential records in Source Preview.
+        if (previewCredentialsDisabled()) return;
         if (!this.sqlite) return;
 
         try {
@@ -2509,6 +2512,8 @@ export class DatabaseService {
     }
 
     private migrateDuplicatePredefinedProviders(): void {
+        // Do not migrate inherited credential records in Source Preview.
+        if (previewCredentialsDisabled()) return;
         if (!this.sqlite) return;
 
         const MIGRATION_NAME = 'duplicate_predefined_providers_v1';
@@ -2843,6 +2848,8 @@ export class DatabaseService {
      * Servers can come from config file (not just database), so we can't enforce referential integrity.
      */
     private migrateMCPOAuthTokensRemoveForeignKey(): void {
+        // Do not migrate inherited credential records in Source Preview.
+        if (previewCredentialsDisabled()) return;
         if (!this.sqlite) return;
 
         const MIGRATION_NAME = 'mcp_oauth_tokens_remove_fk_v1';
@@ -7312,6 +7319,7 @@ export class DatabaseService {
 
     // Providers CRUD
     getAllProviders(): Provider[] {
+        if (previewCredentialsDisabled()) return [];
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -7330,6 +7338,7 @@ export class DatabaseService {
      * (e.g., updating provider config, importing settings).
      */
     getProviderByIdFromDatabaseOnly(id: string): Provider | undefined {
+        if (previewCredentialsDisabled()) return undefined;
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -7341,6 +7350,7 @@ export class DatabaseService {
     }
 
     getEnabledProviders(): Provider[] {
+        if (previewCredentialsDisabled()) return [];
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -7349,6 +7359,7 @@ export class DatabaseService {
     }
 
     createProvider(name: string, type: DatabaseProviderType, apiKey: string, baseURL?: string, customId?: string): Provider {
+        requireCredentialStorage();
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -7373,6 +7384,7 @@ export class DatabaseService {
     }
 
     updateProvider(id: string, updates: Partial<Omit<Provider, 'id' | 'createdAt'>>): Provider | undefined {
+        requireCredentialStorage();
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -7393,6 +7405,7 @@ export class DatabaseService {
     }
 
     deleteProvider(id: string): boolean {
+        requireCredentialStorage();
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -7660,6 +7673,7 @@ export class DatabaseService {
 
     // Migration and maintenance
     clearAllData(): void {
+        requireCredentialStorage();
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -7896,16 +7910,19 @@ export class DatabaseService {
     // --- Secrets (encrypted third-party tokens; see secretsService) ---
 
     listSecrets(): SecretRow[] {
+        if (previewCredentialsDisabled()) return [];
         if (!this.db) throw new Error('Database not initialized');
         return this.db.select().from(secrets).all();
     }
 
     getSecret(name: string): SecretRow | undefined {
+        if (previewCredentialsDisabled()) return undefined;
         if (!this.db) throw new Error('Database not initialized');
         return this.db.select().from(secrets).where(eq(secrets.name, name)).get();
     }
 
     upsertSecret(entry: { name: string; encryptedValue: string; note: string | null; env: number }): SecretRow {
+        requireCredentialStorage();
         if (!this.db) throw new Error('Database not initialized');
         const now = new Date().toISOString();
         const existing = this.getSecret(entry.name);
@@ -7925,6 +7942,7 @@ export class DatabaseService {
     }
 
     deleteSecret(name: string): boolean {
+        requireCredentialStorage();
         if (!this.db) throw new Error('Database not initialized');
         const result = this.db.delete(secrets).where(eq(secrets.name, name)).run();
         return result.changes > 0;
@@ -8705,6 +8723,7 @@ export class DatabaseService {
 
     // MCP OAuth Token CRUD operations
     getMCPOAuthTokenByServerId(serverId: string): MCPOAuthToken | undefined {
+        if (previewCredentialsDisabled()) return undefined;
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -8712,6 +8731,7 @@ export class DatabaseService {
     }
 
     getAllMCPOAuthTokens(): MCPOAuthToken[] {
+        if (previewCredentialsDisabled()) return [];
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -8719,6 +8739,7 @@ export class DatabaseService {
     }
 
     saveMCPOAuthToken(serverId: string, data: Partial<Omit<MCPOAuthToken, 'id' | 'serverId' | 'createdAt' | 'updatedAt'>>): MCPOAuthToken {
+        requireCredentialStorage();
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -8752,6 +8773,7 @@ export class DatabaseService {
     }
 
     updateMCPOAuthToken(serverId: string, updates: Partial<Omit<MCPOAuthToken, 'id' | 'serverId' | 'createdAt'>>): MCPOAuthToken | undefined {
+        requireCredentialStorage();
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -8769,6 +8791,7 @@ export class DatabaseService {
     }
 
     deleteMCPOAuthToken(serverId: string): boolean {
+        requireCredentialStorage();
         if (!this.db) {
             throw new Error('Database not initialized');
         }
@@ -8783,6 +8806,7 @@ export class DatabaseService {
      * If target already has a partial record, merge the tokens from source
      */
     migrateMCPOAuthToken(fromServerId: string, toServerId: string): boolean {
+        requireCredentialStorage();
         if (!this.db) {
             throw new Error('Database not initialized');
         }
