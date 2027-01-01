@@ -13,6 +13,7 @@ from pathlib import Path
 import platform
 import re
 import stat
+import struct
 import sys
 import tempfile
 import types
@@ -46,6 +47,7 @@ SOURCE_BLOBS = {
     "node-addon-api/napi-inl.h": "a5ae7af72408c6f19de4b43c6b521e17d45cd52b",
     "node-addon-api/napi-inl.deprecated.h": "3ddbb2efa41ba40993bf7271b8b2361256eb986f",
 }
+MAX_BINARY = 16 * 1024**2
 PE_EXPORTS = ["napi_register_module_v1", "node_api_module_get_api_version_v1"]
 CRT_DLLS = {"kernel32.dll", "node.exe", "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll",
             "vcruntime140.dll", "vcruntime140_1.dll", "ucrtbase.dll"}
@@ -176,37 +178,217 @@ def compile_plan(tools,headers,source,out,node_lib,kernel32,shlwapi):
         ("link-console-list",link("conpty_console_list",["conpty_console_list.obj"],[])),
     ]
 
-def pe_exports(text):
-    need(re.search(r"(?m)^\s*8664 machine \(x64\)\s*$",text,re.I) and re.search(r"(?m)^\s*(?:2000\s+)?DLL\s*$",text),"not observed AMD64 DLL")
-    heading=r"(?m)^\s*ordinal\s+hint\s+RVA\s+name\s*$"
-    pieces=re.split(heading,text)
-    need(len(pieces)==2 and "Section contains the following exports" in pieces[0],"unexpected PE export table heading")
-    rest=re.split(r"(?m)^\s*Summary\s*$",pieces[1])
-    need(len(rest)==2,"unexpected PE export table termination")
-    rows=[];ordinals=set()
-    for line in rest[0].splitlines():
-        if not line.strip():continue
-        row=re.fullmatch(r"\s*([1-9][0-9]{0,4})\s+([0-9A-Fa-f]+)\s+([0-9A-Fa-f]{8})\s+([A-Za-z_][A-Za-z0-9_]*)\s*",line)
-        need(row is not None and 0<int(row[1])<=65535 and int(row[3],16)!=0 and row[1] not in ordinals,"unknown or forwarded PE export")
-        ordinals.add(row[1]);rows.append(row[4])
-    need(sorted(rows)==PE_EXPORTS,"unexpected or duplicate Node-API PE export")
-    return sorted(rows)
+# The strict bounded PE RVA/section and import layout derives from the
+# previously hosted-verified sqlite-vec fixture's direct parser. This local
+# parser accepts exactly the reviewed Node executable import and two named
+# Node-API code exports; no text diagnostic or loader fallback.
+class PELayout:
+    """Bounded static x64 PE32+ raw-backed layout shared by both observations."""
+    @staticmethod
+    def need(ok,reason):
+        if not ok:
+            raise Refused("PE image: "+reason)
 
-def pe_dependencies(text,kind):
-    need(kind in ("conpty","conpty_console_list"),"unexpected component")
-    pieces=re.split(r"(?m)^\s*Image has the following dependencies:\s*$",text)
-    need(len(pieces)==2,"missing dependency observation")
-    rest=re.split(r"(?m)^\s*Summary\s*$",pieces[1])
-    need(len(rest)==2,"unexpected dependency table termination")
-    libs=[]
-    for line in rest[0].splitlines():
-        name=line.strip().lower()
-        if not name:continue
-        need(name in CRT_DLLS or CRT_API.fullmatch(name) or (kind=="conpty" and name=="shlwapi.dll"),"unknown/imported vendor or delay-load dependency")
-        need(name not in libs,"duplicate dependency")
-        libs.append(name)
-    need({"kernel32.dll","node.exe"}<=set(libs) and (kind!="conpty" or "shlwapi.dll" in libs),"required direct system and Node imports absent")
-    return sorted(libs)
+    def at(self,off,size):
+        self.need(0<=off<=self.n and 0<=size<=self.n-off,"raw range exceeds file")
+        return off
+
+    def unpack(self,fmt,off):
+        return struct.unpack_from(fmt,self.raw,self.at(off,struct.calcsize(fmt)))
+
+    def __init__(self,raw:bytes,dll:bool):
+        self.raw=raw;self.n=len(raw)
+        need=self.need;unpack=self.unpack;at=self.at;n=self.n
+        need(type(raw) is bytes and 64<=n<=MAX_BINARY and raw[:2]==b"MZ","not bounded DOS/PE bytes")
+        pe=unpack("<I",60)[0]
+        need(pe>=64 and raw[at(pe,24):pe+4]==b"PE\0\0","invalid PE signature")
+        machine,count,_,_,_,opt_size,flags=unpack("<HHIIIHH",pe+4)
+        need(machine==0x8664 and 1<=count<=96 and flags&2 and bool(flags&0x2000)==dll,
+             "not expected x64 DLL/EXE image")
+        opt=pe+24;self.opt=opt
+        need(120<=opt_size<=4096 and unpack("<H",opt)[0]==0x20b,"not PE32+ optional header")
+        section_table=opt+opt_size
+        end_headers=section_table+count*40
+        at(opt,opt_size+count*40)
+        image_size,headers_size=unpack("<II",opt+56)
+        need(end_headers<=headers_size<=n and headers_size<=image_size,"incoherent image/header sizes")
+        self.image_size=image_size;self.headers_size=headers_size
+        directories=unpack("<I",opt+108)[0]
+        need(1<=directories<=(opt_size-112)//8,"directory outside optional header")
+        self.directories=directories
+        self.sections=[]; raw_ranges=[]; virtual_ranges=[]
+        for i in range(count):
+            off=section_table+i*40
+            vs,va,rs,fo=unpack("<IIII",off+8)
+            characteristics=unpack("<I",off+36)[0]
+            extent=max(vs,rs)
+            if extent:
+                need(headers_size<=va<=image_size-extent,"section outside virtual image")
+                self.disjoint(virtual_ranges,va,va+extent)
+            if rs:
+                need(fo>=headers_size,"section aliases PE headers")
+                at(fo,rs);self.disjoint(raw_ranges,fo,fo+rs)
+                self.sections.append((va,min(vs or rs,rs),fo,characteristics))
+
+    def disjoint(self,ranges,begin,end):
+        self.need(not any(begin<b and a<end for a,b in ranges),"overlapping section/data ranges")
+        ranges.append((begin,end))
+
+    def directory(self,index):
+        if index>=self.directories:
+            return (0,0)
+        rva,size=self.unpack("<II",self.opt+112+index*8)
+        self.need(bool(rva)==bool(size),"incomplete data directory")
+        if rva:
+            self.need(self.headers_size<=rva<=self.image_size-size,"data directory outside image")
+        return rva,size
+
+    def map_span(self,rva,size):
+        self.need(size>0,"zero-length RVA")
+        hits=[(fo+rva-va,characteristics,extent-(rva-va))
+              for va,extent,fo,characteristics in self.sections if va<=rva and size<=extent-(rva-va)]
+        self.need(len(hits)==1,"RVA missing, truncated or ambiguous")
+        off,characteristics,span=hits[0]
+        return self.at(off,size),characteristics,span
+
+    def map_rva(self,rva,size):
+        off,characteristics,_=self.map_span(rva,size)
+        return off,characteristics
+
+
+def pe_exports(raw:bytes,kind)->list[str]:
+    """Require exactly two distinct named code exports from held AMD64 DLL bytes."""
+    PELayout.need(kind in ("conpty","conpty_console_list"),"unexpected component")
+    layout=PELayout(raw,True)
+    need=layout.need;unpack=layout.unpack;map_rva=layout.map_rva;disjoint=layout.disjoint
+    export_rva,export_size=layout.directory(0)
+    need(40<=export_size<=1<<20,"invalid export directory range")
+    end=export_rva+export_size
+    export_off,_=map_rva(export_rva,export_size)
+    _,_,_,_,dll_name,base,nfunc,nnames,func_table,name_table,ordinal_table=unpack("<IIHHIIIIIII",export_off)
+    need(nfunc==nnames==len(PE_EXPORTS) and 1<=base<=0xffffffff-nfunc+1,
+         "unexpected named or ordinal-only export count/base")
+    claimed=[]
+    def claim(rva,size):
+        need(export_rva<=rva and 0<size<=end-rva,"export data outside declared directory")
+        disjoint(claimed,rva,rva+size)
+        return map_rva(rva,size)[0]
+    claim(export_rva,40)
+    functions=claim(func_table,nfunc*4);names=claim(name_table,nnames*4);ordinals=claim(ordinal_table,nnames*2)
+    def ascii_string(rva):
+        need(export_rva<=rva<end,"export string outside directory")
+        off=map_rva(rva,1)[0]
+        stop=raw.find(b"\0",off,off+min(1024,end-rva))
+        need(stop>off,"unterminated or empty export string")
+        data=raw[off:stop];need(all(0x21<=b<=0x7e for b in data),"non-ASCII export string")
+        claim(rva,len(data)+1)
+        return data.decode("ascii")
+    need(ascii_string(dll_name).lower()==kind+".node","PE export module basename differs")
+    seen=set(); seen_ordinals=set(); entrypoints=set()
+    for i in range(nnames):
+        name=ascii_string(unpack("<I",names+i*4)[0])
+        ordinal=unpack("<H",ordinals+i*2)[0]
+        need(name in PE_EXPORTS and name not in seen and ordinal<nfunc and ordinal not in seen_ordinals,
+             "unexpected or duplicate export name or ordinal")
+        entry=unpack("<I",functions+ordinal*4)[0]
+        need(entry and entry not in entrypoints and not export_rva<=entry<end,"missing, aliased or forwarded code export")
+        _,flags=map_rva(entry,1);need(flags&0x20000000,"export not in executable raw section")
+        seen.add(name);seen_ordinals.add(ordinal);entrypoints.add(entry)
+    need(seen==set(PE_EXPORTS) and seen_ordinals==set(range(nfunc)),"required export names or ordinals absent")
+    return sorted(seen)
+
+
+def pe_dependencies(raw:bytes,kind)->list[str]:
+    """Observe every ordinary import DLL and its bounded 64-bit thunks.
+
+    Refuse unobserved delay/bound imports, malformed descriptor/lookup/IAT
+    tables, paths, aliases and reserved ordinal bits. This is static import
+    evidence, not a Windows loader or complete transitive DLL audit.
+    """
+    PELayout.need(kind in ("conpty","conpty_console_list"),"unexpected component")
+    layout=PELayout(raw,True);need=layout.need;unpack=layout.unpack
+    need(layout.directory(11)==(0,0) and layout.directory(13)==(0,0),
+         "bound or delay import directory not supported")
+    table,size=layout.directory(1)
+    need(40<=size<=1<<20,"invalid import directory range")
+    offset,_=layout.map_rva(table,size)
+    descriptors=[];end=None
+    for i in range(min(size//20,129)):
+        fields=unpack("<IIIII",offset+i*20)
+        if not any(fields):
+            end=table+(i+1)*20;break
+        original,stamp,chain,name,iat=fields
+        need(name and iat and stamp==0 and chain in (0,0xffffffff),"malformed or bound import descriptor")
+        descriptors.append((original,name,iat))
+    need(end is not None and 1<=len(descriptors)<=128,"missing bounded null import descriptor")
+    # The declared import directory can encompass descriptors alone or also
+    # the name/thunk data. Only the exact descriptor array is claimed here.
+    claimed=[(table,end,"descriptor")]
+    def claim(rva,length,kind,share=False):
+        layout.map_rva(rva,length)
+        for a,b,k in claimed:
+            if rva<b and a<rva+length:
+                if share and (a,b,k)==(rva,rva+length,kind):
+                    return
+                raise Refused("PE import: overlapping descriptor/name/thunk ranges")
+        claimed.append((rva,rva+length,kind))
+    def ascii_name(rva,prefix,kind):
+        off,_,span=layout.map_span(rva,prefix+1)
+        begin=off+prefix
+        stop=raw.find(b"\0",begin,begin+min(1024,span-prefix))
+        need(stop>begin,"unterminated/empty import name")
+        data=raw[begin:stop]
+        need(all(0x21<=x<=0x7e for x in data),"non-ASCII import name")
+        claim(rva,stop-off+1,kind,share=True)
+        return data.decode("ascii")
+    def thunk_table(rva,kind):
+        need(rva and rva%8==0,"invalid 64-bit thunk alignment")
+        off,_,span=layout.map_span(rva,8)
+        result=[]
+        for i in range(min(span//8,2049)):
+            value=unpack("<Q",off+i*8)[0]
+            if value==0:
+                need(result,"empty import thunk table")
+                claim(rva,(i+1)*8,kind)
+                return tuple(result)
+            result.append(value)
+        raise Refused("PE import: missing bounded null thunk")
+    dependencies=[];seen=set();symbols=0
+    claimed_iat,iat_size=layout.directory(12)
+    if claimed_iat:
+        need(0<iat_size<=1<<20,"declared IAT exceeds fixture bound")
+        layout.map_rva(claimed_iat,iat_size)
+    for original,name,iat in descriptors:
+        library=ascii_name(name,0,"dll-name")
+        folded=library.lower()
+        # The reviewed official Node import library targets node.exe. No
+        # other executable, vendor DLL, path, or alternate loader is allowed.
+        need(re.fullmatch(r"[A-Za-z0-9_.-]{1,100}\.dll",library,re.IGNORECASE) is not None or folded=="node.exe",
+             "invalid simple import library basename")
+        need(folded not in seen,"duplicate import library descriptor")
+        if not (folded in CRT_DLLS or CRT_API.fullmatch(folded) or (kind=="conpty" and folded=="shlwapi.dll")):
+            # Only a bounded simple library basename taken from the reviewed
+            # source-built image, never its path, raw bytes or tool output.
+            raise Refused("unexpected direct import library: "+folded)
+        seen.add(folded);dependencies.append(folded)
+        iat_values=thunk_table(iat,"iat")
+        if claimed_iat:
+            need(claimed_iat<=iat and (len(iat_values)+1)*8<=claimed_iat+iat_size-iat,
+                 "IAT outside declared address table")
+        lookup=thunk_table(original,"lookup") if original and original!=iat else iat_values
+        need(lookup==iat_values,"lookup and initial IAT disagree")
+        symbols+=len(lookup)
+        need(symbols<=2048,"import symbol count exceeds fixture bound")
+        for value in lookup:
+            if value&(1<<63):
+                need(value&~((1<<63)|0xffff)==0 and value&0xffff,"reserved ordinal import bits")
+            else:
+                need(0<value<=0xffffffff,"import-by-name RVA exceeds 32 bits")
+                ascii_name(value,2,"hint-name")
+    need({"kernel32.dll","node.exe"}<=seen and (kind!="conpty" or "shlwapi.dll" in seen),
+         "required direct system and Node imports absent")
+    return sorted(dependencies)
+
 
 def expected_export_observation():
     return {"target":"windows-x64","nodeVersion":"v24.24.0","moduleABI":137,"napiVersion":10,
@@ -255,14 +437,21 @@ def run_fixture(state):
         for label,argv in compile_plan(tools,headers,source,out,node_lib,kernel32,shlwapi):
             state["phase"]=label
             driver.run(label,argv,env,root,commands,timeout=600)
-        state["phase"]="inspect-two-native-amd64-node-api-dlls"
         addons={}
         for kind in ("conpty","conpty_console_list"):
+            state["phase"]="inspect-"+kind+"-held-pe-bytes"
             addon=out/(kind+".node")
-            observed=driver.file_row(addon)
-            exports=pe_exports(driver.run("inspect-"+kind+"-headers-exports",[tools["dumpbin"],"/HEADERS","/EXPORTS",addon],env,root,commands))
-            imports=pe_dependencies(driver.run("inspect-"+kind+"-dependencies",[tools["dumpbin"],"/DEPENDENTS",addon],env,root,commands),kind)
-            addons[kind]={**observed,"pe_required_exports":exports,"observed_direct_dependencies":imports}
+            size=addon.lstat().st_size
+            need(type(size) is int and 0<size<=MAX_BINARY,"native PE image exceeds component bound")
+            raw=reader.read_file(addon,size)
+            need(len(raw)==size,"held addon byte size differs")
+            observed={"size":size,"sha256":sha(raw)}
+            state["phase"]="inspect-"+kind+"-pe32plus-exports"
+            exports=pe_exports(raw,kind)
+            state["phase"]="inspect-"+kind+"-pe32plus-imports"
+            imports=pe_dependencies(raw,kind)
+            addons[kind]={**observed,"pe_required_exports":exports,"observed_direct_dependencies":imports,
+                          "pe_observation":"held-pe32plus-code-exports-and-import-descriptors"}
         recheck_sources(reader,source,rows)
         need(libs=={x.name:driver.file_row(x) for x in (kernel32,shlwapi)},"SDK input changed")
         state["phase"]="load-exact-addons-to-observe-exports-only"
@@ -303,7 +492,12 @@ def main(argv=None):
         print(json.dumps(run_fixture(state),sort_keys=True))
         return 0
     except Exception as exc:
-        print(json.dumps({"status":"blocked","phase":state["phase"],"error_type":type(exc).__name__,"release_ready":False},sort_keys=True))
+        blocked={"status":"blocked","phase":state["phase"],"error_type":type(exc).__name__,"release_ready":False}
+        # Only this module's controlled validation reasons are emitted;
+        # external helper/tool/network errors may contain paths or data.
+        if type(exc) is Refused and len(str(exc))<=180 and re.fullmatch(r"[A-Za-z0-9 :._-]+",str(exc)):
+            blocked["reason"]=str(exc)
+        print(json.dumps(blocked,sort_keys=True))
         return 2
 
 if __name__=="__main__":

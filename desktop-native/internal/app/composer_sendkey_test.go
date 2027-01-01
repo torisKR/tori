@@ -43,7 +43,7 @@ func TestComposerSendKey(t *testing.T) {
 			// Not connected, a submit says so in a toast and keeps the text.
 			sent := false
 			for _, it := range a.toasts {
-				sent = sent || it.title == "Not connected to the Alma server yet"
+				sent = sent || it.title == "Not connected to the Tori server yet"
 			}
 			if sent != (k.name == want) {
 				t.Errorf("binding %q, pressed %s: sent %v, want %v (draft %q)", setting, k.name, sent, k.name == want, a.draft[a.current])
@@ -70,7 +70,7 @@ func TestComposerSendKeyPrimary(t *testing.T) {
 	}
 	tt.Key(ui.Cmd, ui.KeyEnter)
 	tt.Frame()
-	if len(a.toasts) != 1 || a.toasts[0].title != "Not connected to the Alma server yet" {
+	if len(a.toasts) != 1 || a.toasts[0].title != "Not connected to the Tori server yet" {
 		t.Fatalf("%s did not submit: %d toasts", kbSFormat(ui.Cmd, ui.KeyEnter), len(a.toasts))
 	}
 }

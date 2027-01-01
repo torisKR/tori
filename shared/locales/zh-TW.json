@@ -157,7 +157,7 @@
         "partialCoverage": "對話時間僅覆蓋已開啟的 Thread，舊的未讀 Thread 尚未建立索引。"
     },
     "app": {
-        "name": "Alma",
+        "name": "Tori",
         "description": "優雅的 AI 供應商編排桌面應用程式",
         "updateBadge": {
             "label": "有可用更新",
@@ -233,7 +233,7 @@
             "show": "詳情 ▸",
             "hide": "收起詳情 ▾"
         },
-        "notConnectedYet": "還沒連上 Alma 服務",
+        "notConnectedYet": "還沒連上 Tori 服務",
         "startedInBackground": "已在背景開始",
         "noWorkspaceToOpen": "這個對話沒有可開啟的工作區",
         "workspaceNotHere": "這個工作區不在這台電腦上",
@@ -246,9 +246,9 @@
         "windowTitleNeedsInput": "等待你回覆",
         "settled": "已標記為完成",
         "unsettled": "已移回{{status}}",
-        "serverDidNotStart": "Alma 服務沒能啟動",
-        "serverStarting": "正在啟動 Alma 服務…",
-        "serverNotAnswering": "Alma 服務沒有回應",
+        "serverDidNotStart": "Tori 服務沒能啟動",
+        "serverStarting": "正在啟動 Tori 服務…",
+        "serverNotAnswering": "Tori 服務沒有回應",
         "continueTurn": "繼續",
         "retryTurn": "重試",
         "checkApiKey": "檢查 API Key",
@@ -323,8 +323,8 @@
         "enterToContinue": "按 Enter 繼續，或輸入新訊息",
         "loadSlow": "對話仍在載入…",
         "loadFailed": "無法載入這個對話",
-        "loadTimedOut": "Alma 服務沒有及時回應。",
-        "loadNoServer": "Alma 服務沒有回應，可能正在重啟。",
+        "loadTimedOut": "Tori 服務沒有及時回應。",
+        "loadNoServer": "Tori 服務沒有回應，可能正在重啟。",
         "loadRetry": "重試",
         "longMessage": "訊息過長，僅顯示前 {{shown}}（共 {{total}}）。",
         "openFullText": "開啟全文",
@@ -3841,7 +3841,7 @@
             "noModels": "這個供應商沒有可用的模型。"
         },
         "heroTitle": "今天聊點什麼？",
-        "heroSubtitle": "一個想法、半句話、一段貼上的文字——剩下交給 Alma。",
+        "heroSubtitle": "一個想法、半句話、一段貼上的文字——剩下交給 Tori。",
         "inputPlaceholder": "隨便說點什麼…",
         "send": "傳送",
         "suggestionsLoading": "正在讀取你的近期活動…",

@@ -157,7 +157,7 @@
         "partialCoverage": "Ngày của cuộc trò chuyện chỉ bao gồm các luồng đã mở; các luồng chưa đọc cũ hơn chưa được lập chỉ mục."
     },
     "app": {
-        "name": "Alma",
+        "name": "Tori",
         "description": "Giao diện desktop thanh lịch để điều phối nhà cung cấp AI",
         "updateBadge": {
             "label": "Có bản cập nhật",
@@ -233,7 +233,7 @@
             "show": "Chi tiết ▸",
             "hide": "Ẩn chi tiết ▾"
         },
-        "notConnectedYet": "Chưa kết nối với máy chủ Alma",
+        "notConnectedYet": "Chưa kết nối với máy chủ Tori",
         "startedInBackground": "Đã bắt đầu chạy nền",
         "noWorkspaceToOpen": "Cuộc trò chuyện này không có không gian làm việc để mở",
         "workspaceNotHere": "Không gian làm việc này không có trên máy tính này",
@@ -246,9 +246,9 @@
         "windowTitleNeedsInput": "Cần nhập liệu",
         "settled": "Đã đánh dấu hoàn tất",
         "unsettled": "Đã chuyển lại về {{status}}",
-        "serverDidNotStart": "Máy chủ Alma không khởi động được",
-        "serverStarting": "Đang khởi động máy chủ Alma…",
-        "serverNotAnswering": "Máy chủ Alma không phản hồi",
+        "serverDidNotStart": "Máy chủ Tori không khởi động được",
+        "serverStarting": "Đang khởi động máy chủ Tori…",
+        "serverNotAnswering": "Máy chủ Tori không phản hồi",
         "continueTurn": "Tiếp tục",
         "retryTurn": "Thử lại",
         "checkApiKey": "Kiểm tra khoá API",
@@ -323,8 +323,8 @@
         "enterToContinue": "Nhấn Enter để tiếp tục, hoặc gõ tin nhắn",
         "loadSlow": "Vẫn đang tải cuộc trò chuyện này…",
         "loadFailed": "Không thể tải cuộc trò chuyện này",
-        "loadTimedOut": "Máy chủ Alma không phản hồi kịp.",
-        "loadNoServer": "Máy chủ Alma không phản hồi. Có thể máy chủ đang khởi động lại.",
+        "loadTimedOut": "Máy chủ Tori không phản hồi kịp.",
+        "loadNoServer": "Máy chủ Tori không phản hồi. Có thể máy chủ đang khởi động lại.",
         "loadRetry": "Thử lại",
         "longMessage": "Tin nhắn này dài; đang hiển thị {{shown}} trong {{total}}.",
         "openFullText": "Mở toàn bộ văn bản",
@@ -3846,7 +3846,7 @@
             "noModels": "Không tìm thấy mô hình nào cho nhà cung cấp này."
         },
         "heroTitle": "Bắt đầu từ đâu nhỉ?",
-        "heroSubtitle": "Một ý tưởng, một ý chưa trọn, một đoạn dán — Alma lo phần còn lại.",
+        "heroSubtitle": "Một ý tưởng, một ý chưa trọn, một đoạn dán — Tori lo phần còn lại.",
         "inputPlaceholder": "Nhập gì đó. Bất cứ điều gì.",
         "send": "Gửi",
         "suggestionsLoading": "Đang xem bối cảnh…",

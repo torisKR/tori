@@ -299,7 +299,7 @@ func (a *App) a1SuggPill(c *ui.Context, p *theme.Palette, text string, delay tim
 // a1SubmitSuggestion is handlePillClick: submit(text, {attachments: []}).
 func (a *App) a1SubmitSuggestion(text string) {
 	if a.client == nil || a.socket == nil {
-		a.showToast("Not connected to the Alma server yet")
+		a.showToast(i18n.T("chat.notConnectedYet", "Not connected to the Tori server yet"))
 		return
 	}
 	if a.cmp.submitting || a.pickModel() == "" || strings.TrimSpace(text) == "" {

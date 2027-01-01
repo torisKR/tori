@@ -600,7 +600,7 @@ func (a *App) bdDockRun(st *bdState, cd bdCard) {
 		return
 	}
 	if a.client == nil || a.socket == nil {
-		a.showToast(i18n.T("chat.notConnectedYet", "Not connected to the Alma server yet"))
+		a.showToast(i18n.T("chat.notConnectedYet", "Not connected to the Tori server yet"))
 		return
 	}
 	if a.pickModelFor(key) == "" {

@@ -30,17 +30,27 @@ Neither the source-only gate nor full release admission is changed.
   attestation.
 - Build precisely `conpty.node` from `conpty.cc` + `path_util.cc` and
   `conpty_console_list.node` from its one translation unit. No `binding.gyp`
-  execution. Assert expressions are retained (`/UNDEBUG`). Observe two
-  AMD64 PE DLL export inventories and bounded direct import names; only
-  then load the exact two privately built files through the exact official
-  Node process. The owned probe observes only exported function names and
+  execution. Assert expressions are retained (`/UNDEBUG`). Read the two
+  exact held AMD64 PE32+ DLL images without a display-text or loader
+  fallback. Validate section/RVA ranges, exactly two distinct named
+  executable non-forwarded Node-API exports, ordinary import descriptors
+  and bounded thunks, including the explicit official `node.exe` import.
+  Reject malformed/aliased/bound/delay imports and unexpected library
+  basenames. Only then load the same exact two privately built files
+  through the exact official Node process. The owned probe observes only exported function names and
   JS function types: no function invocation, published wrapper, child
   console/process, pipe operation, resize, clear, kill, attach, shell command
   or application. The workflow writes no uploaded artifacts or releases.
 - Read-only owned-repository PR/push/dispatch jobs, exact source checkout,
   pinned Actions, old worktree line endings preserved. The actual runner
-  must produce a fresh success receipt. No local native compilation,
-  Windows process or artifact creation is claimed by this private candidate.
+  must produce a fresh success receipt. The first hosted Windows fixture
+  reached native PE inspection after all five compile/link commands, then
+  refused the grouped display-text observation (run 53197798208/job
+  164737738412). The exact failing export/import sub-check was not logged.
+  This correction observes the raw held PE bytes and reports separate,
+  bounded component/inspection phases; it is not a claim that a subsequent
+  hosted run has succeeded. No local native compilation, Windows process
+  or artifact creation is claimed by this private candidate.
 
 ## Why terminal runtime remains on HOLD
 

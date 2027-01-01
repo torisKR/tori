@@ -37,10 +37,10 @@ func (a *App) bkStuck() bool {
 func (a *App) bkPanel(c *ui.Context, p *theme.Palette) {
 	ui.Column(c).Grow(1).Gap(8).Padding(32).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 		if a.backendErr != "" {
-			ui.Text(c, i18n.T("chat.serverDidNotStart", "The Alma server didn't start")).FontWeight(600).FontSize(textBody)
+			ui.Text(c, i18n.T("chat.serverDidNotStart", "The Tori server didn't start")).FontWeight(600).FontSize(textBody)
 			ui.Text(c, a.backendErr).Selectable().FontSize(textSm).LineHeight(lhSm).TextColor(p.MutedForeground).MaxWidth(560)
 		} else {
-			ui.Text(c, i18n.T("chat.serverNotAnswering", "The Alma server isn't answering")).FontWeight(600).FontSize(textBody)
+			ui.Text(c, i18n.T("chat.serverNotAnswering", "The Tori server isn't answering")).FontWeight(600).FontSize(textBody)
 		}
 		ui.Row(c.Key("bk-actions")).Gap(8).Margin(8, 0, 0, 0).AlignItems(ui.Center).Children(func() {
 			if sButton(c.Key("bk-retry"), p, btnPrimary, i18n.T("chat.loadRetry", "Retry"), false).Shrink(0).Clicked() {

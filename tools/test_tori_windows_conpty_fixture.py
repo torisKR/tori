@@ -1,7 +1,34 @@
 import hashlib
+import struct
 from pathlib import Path, PurePosixPath
 import unittest
 import tori_windows_conpty_fixture as m
+
+def inert_pe(kind,names=None):
+    # Inert zero-filled sections are ONLY parser fixtures, never executable.
+    names=names if names is not None else [b'KERNEL32.dll',b'node.exe',b'SHLWAPI.dll']
+    raw=bytearray(0xe00);raw[:2]=b"MZ";struct.pack_into("<I",raw,60,0x80);raw[0x80:0x84]=b"PE\0\0"
+    struct.pack_into("<HHIIIHH",raw,0x84,0x8664,3,0,0,0,0xf0,0x2002)
+    opt=0x98;struct.pack_into("<H",raw,opt,0x20b)
+    struct.pack_into("<II",raw,opt+56,0x4000,0x200);struct.pack_into("<I",raw,opt+108,16)
+    struct.pack_into("<II",raw,opt+112,0x2000,0x180)
+    struct.pack_into("<II",raw,opt+120,0x3000,20*(len(names)+1))
+    struct.pack_into("<II",raw,opt+112+12*8,0x3200,len(names)*16)
+    for off,name,va,fo,size,flags in ((0x188,b".text",0x1000,0x200,0x200,0x60000020),(0x1b0,b".edata",0x2000,0x400,0x200,0x40000040),(0x1d8,b".idata",0x3000,0x600,0x800,0xc0000040)):
+        raw[off:off+len(name)]=name
+        struct.pack_into("<IIII",raw,off+8,size,va,size,fo);struct.pack_into("<I",raw,off+36,flags)
+    struct.pack_into("<IIHHIIIIIII",raw,0x400,0,0,0,0,0x2070,1,2,2,0x2040,0x2050,0x2060)
+    struct.pack_into("<II",raw,0x440,0x1010,0x1020);struct.pack_into("<II",raw,0x450,0x2090,0x20c0);struct.pack_into("<HH",raw,0x460,0,1)
+    for off,text in ((0x470,kind.encode()+b".node\0"),(0x490,b"napi_register_module_v1\0"),(0x4c0,b"node_api_module_get_api_version_v1\0")):
+        raw[off:off+len(text)]=text
+    # Alias offset used in wrong-name test below is inside actual name.
+    for i,name in enumerate(names):
+        lookup=0x3100+i*16;iat=0x3200+i*16;library=0x3300+i*64;symbol=0x3500+i*48
+        struct.pack_into("<IIIII",raw,0x600+i*20,lookup,0,0,library,iat)
+        for rva in (lookup,iat):struct.pack_into("<QQ",raw,0x600+rva-0x3000,symbol,0)
+        raw[0x600+library-0x3000:0x600+library-0x3000+len(name)+1]=name+b"\0"
+        text=b"synthetic_symbol\0";off=0x600+symbol-0x3000+2;raw[off:off+len(text)]=text
+    return raw
 
 class Contract(unittest.TestCase):
     def test_source_scope_exact_and_no_vendor(self):
@@ -42,17 +69,42 @@ class Contract(unittest.TestCase):
         self.assertTrue(all(not any(s in x.lower() for s in ('winpty.','openconsole','conpty.dll','npm','node-gyp')) for a in argv for x in a))
 
     def test_exports_parser_strict_named_pe_exports(self):
-        good='''8664 machine (x64)\n2000 DLL\n  Section contains the following exports for test.node\n\n   ordinal hint RVA      name\n\n         1    0 00001000 napi_register_module_v1\n         2    1 00001020 node_api_module_get_api_version_v1\n\n  Summary\n'''
-        self.assertEqual(m.pe_exports(good),['napi_register_module_v1','node_api_module_get_api_version_v1'])
-        for bad in (good.replace('8664','14C'),good.replace('00001020','00000000'),good.replace('node_api_module_get_api_version_v1','other'),good.replace('  Summary','         3    2 00001030 unexpected\n  Summary'),good.replace('napi_register_module_v1','napi_register_module_v1 = other.dll.x'),good.replace('ordinal hint RVA      name','ordinal hint RVA explanation')):
-            with self.assertRaises(m.Refused):m.pe_exports(bad)
+        good=inert_pe('conpty')
+        self.assertEqual(m.pe_exports(bytes(good),'conpty'),['napi_register_module_v1','node_api_module_get_api_version_v1'])
+        for off,fmt,value in ((0x84,'<H',0x14c),(0x96,'<H',2),(0x444,'<I',0),
+                              (0x444,'<I',0x2090),(0x444,'<I',0x3010),
+                              (0x460,'<H',1),(0x414,'<I',3),(0x1b0+12,'<I',0x1000),
+                              (0x1b0+20,'<I',0x200)):
+            bad=bytearray(good);struct.pack_into(fmt,bad,off,value)
+            with self.assertRaises(m.Refused):m.pe_exports(bytes(bad),'conpty')
+        for off,value in ((0x490,b'not_expected_export_name\0'),(0x470,b'wrong.node\0')):
+            bad=bytearray(good);bad[off:off+len(value)]=value
+            with self.assertRaises(m.Refused):m.pe_exports(bytes(bad),'conpty')
+        with self.assertRaises(m.Refused):m.pe_exports(bytes(good[:0x450]),'conpty')
+        with self.assertRaises(m.Refused):m.pe_exports('dumpbin fake text','conpty')
 
-    def test_dependencies_fail_closed(self):
-        good='''Image has the following dependencies:\n\n    KERNEL32.dll\n    node.exe\n    VCRUNTIME140.dll\n    MSVCP140.dll\n    api-ms-win-crt-runtime-l1-1-0.dll\n    SHLWAPI.dll\n\n  Summary\n'''
-        self.assertEqual(m.pe_dependencies(good,'conpty'),sorted(['kernel32.dll','node.exe','vcruntime140.dll','msvcp140.dll','api-ms-win-crt-runtime-l1-1-0.dll','shlwapi.dll']))
-        for bad in (good.replace('node.exe','other.exe'),good.replace('SHLWAPI.dll','conpty.dll'),good.replace('KERNEL32.dll','OpenConsole.exe'),good.replace('SHLWAPI.dll','node.exe')):
-            with self.assertRaises(m.Refused):m.pe_dependencies(bad,'conpty')
-        with self.assertRaises(m.Refused):m.pe_dependencies(good,'conpty_console_list')
+    def test_direct_pe_import_dependencies(self):
+        names=[b'KERNEL32.dll',b'node.exe',b'VCRUNTIME140.dll',b'MSVCP140.dll',
+               b'api-ms-win-crt-runtime-l1-1-0.dll',b'SHLWAPI.dll']
+        good=inert_pe('conpty',names)
+        self.assertEqual(m.pe_dependencies(bytes(good),'conpty'),sorted(x.decode().lower() for x in names))
+        self.assertEqual(m.pe_dependencies(bytes(inert_pe('conpty_console_list',names[:-1])),'conpty_console_list'),
+                         sorted(x.decode().lower() for x in names[:-1]))
+        for bad_names in ([b'KERNEL32.dll',b'other.exe',b'SHLWAPI.dll'],[b'KERNEL32.dll',b'node.exe',b'conpty.dll',b'SHLWAPI.dll'],
+                          [b'KERNEL32.dll',b'node.exe',b'OpenConsole.exe',b'SHLWAPI.dll'],
+                          [b'KERNEL32.dll',b'node.exe',b'node.exe',b'SHLWAPI.dll'],[b'KERNEL32.dll',b'node.exe'],
+                          [b'KERNEL32.dll',b'node.exe',b'../SHLWAPI.dll']):
+            with self.assertRaises(m.Refused):m.pe_dependencies(bytes(inert_pe('conpty',bad_names)),'conpty')
+        with self.assertRaises(m.Refused):m.pe_dependencies(bytes(good),'conpty_console_list')
+
+    def test_pe_import_rejects_bound_delay_thunks_and_rva_aliases(self):
+        good=inert_pe('conpty')
+        for off,fmt,value in ((0x98+112+13*8,'<Q',0x2800003000),(0x98+112+11*8,'<Q',0x2800003000),
+                              (0x604,'<I',1),(0x600,'<I',0x3000),(0x610,'<I',0x3208),
+                              (0x800,'<Q',0x3530),(0x700,'<Q',0x3530),
+                              (0x98+112+8,'<I',0x5000),(0x98+112+12*8+4,'<I',8)):
+            bad=bytearray(good);struct.pack_into(fmt,bad,off,value)
+            with self.assertRaises(m.Refused):m.pe_dependencies(bytes(bad),'conpty')
 
     def test_fixture_authority_remains_false_and_probe_exports_only(self):
         want=m.expected_export_observation()
