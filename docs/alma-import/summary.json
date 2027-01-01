@@ -980,7 +980,7 @@
     {
       "path": "desktop-native/third_party/mygo/plugins/terminal/README.md",
       "original_blob": "027825e879ec6f92564821a634ddcd922f21c6af",
-      "candidate_blob": "e06820feed80d66547c0b9de0acb1a987f120a25"
+      "candidate_blob": "0b848beabec274a40aae1b3218bf409c43e059f8"
     },
     {
       "path": "desktop-native/third_party/mygo/plugins/terminal/ghostty.go",
@@ -1005,7 +1005,7 @@
     {
       "path": "desktop-native/third_party/mygo/plugins/terminal/theme.go",
       "original_blob": "08a57df3bc7c6a1fd20d90819444716ffa780c95",
-      "candidate_blob": "98ef9124acc734d43e2d93398780dae2408ce1a1"
+      "candidate_blob": "228edd74749925c4bcdf864154d37d7ec89f2f96"
     },
     {
       "path": "electron/api-spec-generator.ts",

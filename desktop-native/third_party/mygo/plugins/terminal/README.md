@@ -36,5 +36,9 @@ the local generated data. The same command with `--write`, or the
 existing `go run ./internal/libbuild -themes` in this directory (Python
 3 required), regenerates only the four original palettes without Zig or
 a theme archive. The historical collection notice is retained.
-Existing default palettes, native library assets and other inherited
+The stock dark and light ANSI tables also use the original Tori Harbor and
+Tori Daybreak records directly, retaining the host window's background and
+text and the existing optional role defaults. Partial user palettes fill
+missing ANSI slots from those original stock roles without changing explicit
+values or local-file precedence. Native library assets and other inherited
 distribution prerequisites still require separate review.
