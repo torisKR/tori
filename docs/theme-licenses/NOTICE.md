@@ -225,13 +225,16 @@ check the catalog.
 
 This removes the former 617-row generated payload from the current
 tracked optional catalog, not from project history or any external
-copy. Remaining unreviewed application-wide colors and assets described
-above, including the native custom-theme editor seeds and auxiliary
-window backgrounds, mobile launcher colors, other dependency resource
-and notice obligations, the optional plugin's inherited VS Code-style
-default colors, and vendored terminal library assets remain separate
-HOLD items. Native dependency/linking and distribution rights still
-require separate review. Source parity or compile-only
+copy. Subsequent PR #45 replaced the named native custom-theme editor
+seed tables, the dedicated share-window background, and Android light
+and dark launcher background resources with original roles. This is
+limited to the reviewed named source paths, not all auxiliary windows,
+launcher or widget resources. Remaining unreviewed application-wide
+colors and assets, other dependency resource and notice obligations,
+the optional plugin's inherited VS Code-style default colors, and
+vendored terminal library assets remain separate HOLD items. Native
+dependency/linking and distribution rights still require separate
+review. Source parity or compile-only
 tests do not authorize actual runtime launch, packaging, signing,
 installation or any binary release. All prior distribution HOLD
 conditions remain in force.

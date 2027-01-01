@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13285,
+  "unchanged_original_paths": 13283,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -71,6 +71,11 @@
       "path": "android-native/app/src/main/res/values-zh/strings.xml",
       "original_blob": "4babfb8ec7a3ff28b55786288c77a31451a36e1c",
       "candidate_blob": "81837ac236a736bb860cf3b6ad4625449d30b50f"
+    },
+    {
+      "path": "android-native/app/src/main/res/values/colors.xml",
+      "original_blob": "d9b2c7b50c19bed48a10e92597252b936790d736",
+      "candidate_blob": "b50518689ade22ffe98abbfb6ef595db07be1260"
     },
     {
       "path": "android-native/app/src/main/res/values/strings.xml",
@@ -563,6 +568,11 @@
       "candidate_blob": "8b8ad48fd6931248dece701bd0deacd3b7564aab"
     },
     {
+      "path": "desktop-native/internal/app/qw_share.go",
+      "original_blob": "c0cc6fa1b9656299ebd149267f846aece2c1b157",
+      "candidate_blob": "c4f685e5a9027252e3a238a885c92154ed6e897b"
+    },
+    {
       "path": "desktop-native/internal/app/rc_clientonly_ui_test.go",
       "original_blob": "d7bc33d2eb0e6b906bb540e2558e887f1f2e2158",
       "candidate_blob": "9167d21c8ceb8e93b3475927eb55da68432002a8"
@@ -630,7 +640,7 @@
     {
       "path": "desktop-native/internal/app/settings_themeconfig_data.go",
       "original_blob": "9afd49b584c275fe920975963a0e98072626f96e",
-      "candidate_blob": "953afb775a4010cb794002f8f6f22c84c91006a9"
+      "candidate_blob": "2f381ca163117f6b1a91e687afe9e11c70595483"
     },
     {
       "path": "desktop-native/internal/app/settings_themeconfig_editor.go",
@@ -1135,12 +1145,12 @@
     {
       "path": "package.json",
       "original_blob": "7a4943019508c79d77178d3f77b3aa3ae9393846",
-      "candidate_blob": "0322d6b49d9a07814e789ac622bd72c8a80f1f3b"
+      "candidate_blob": "c3263e55ecd7f13f0b2f0fdfc642dcaa62d869d8"
     },
     {
       "path": "pnpm-lock.yaml",
       "original_blob": "2ad7db51a7d273a09e5a375e1e52676aa72b0e7e",
-      "candidate_blob": "c322501f731bf6be2c87cd80ca80f9b8ab0628db"
+      "candidate_blob": "762201c369b79f3c4a5cdc1168bd623f4df32b55"
     },
     {
       "path": "scripts/build-server-package.ts",

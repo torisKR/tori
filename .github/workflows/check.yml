@@ -68,6 +68,7 @@ jobs:
           python3 tools/generate_tori_mygo_terminal_catalog.py --check
           python3 -B -m unittest discover -s tools -p test_tori_mygo_terminal_catalog.py -v
           python3 -B -m unittest discover -s tools -p test_tori_default_palettes.py -v
+          python3 -B -m unittest discover -s tools -p test_tori_seed_palettes.py -v
           node --experimental-transform-types --test tools/test_tori_genui_palettes.mjs
           sh server-go/scripts/gen-genui-template.sh --check
       - name: Held import report synthetic tests
@@ -83,7 +84,7 @@ jobs:
       - name: Test Node preview data-root selection before server imports
         run: node --test tools/test_tori_node_data_root.mjs
       - name: Test source-only Node speech and background execution boundaries
-        run: node --test tools/test_tori_node_speech_preview.mjs tools/test_tori_node_background_preview.mjs tools/test_tori_raft_exclusion.mjs
+        run: node --test tools/test_tori_node_speech_preview.mjs tools/test_tori_node_background_preview.mjs tools/test_tori_raft_exclusion.mjs tools/test_tori_direct_dependency_pins.mjs
       - name: Test private Go component stage builder and independent verifier
         env:
           GO111MODULE: 'off'
@@ -114,6 +115,7 @@ jobs:
           node --experimental-vm-modules --test scripts/test_tori_stage_node_compile_audit.mjs
           python3 -B -m unittest discover -s scripts -p test_tori_stage_v2.py -v
           python3 -B -m unittest discover -s scripts -p test_tori_sqlite_runtime_component.py -v
+          python3 -B -m unittest discover -s scripts -p test_tori_lock_snapshot_materializer.py -v
           python3 -B -m unittest discover -s scripts -p test_tori_release_gate.py -v
       - name: Test offline blocked distribution drafts
         run: python -B -m unittest discover -s tools -p test_prepare_tori_distribution.py -v
@@ -212,6 +214,8 @@ jobs:
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-schema-preview.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
           env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/schema -run '^(TestToriPreviewSchema.*|TestPendingLeavesDataToNode|TestInGoKillSwitch|TestOldProvidersTableKeepsLaterColumns|TestG444RemoveNoOutputNotices)$' -count=1 -v -timeout=120s
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -p 2 -count=3 ./internal/torifts
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" vet -mod=readonly -p 2 ./internal/torifts
       - name: Test cached quota freshness using synthetic observations
         working-directory: server-go
         env:
@@ -416,7 +420,7 @@ jobs:
           files_text=$(go list -mod=readonly -f '{{join .GoFiles "\n"}}' .)
           test -n "$files_text"
           mapfile -t files <<< "$files_text"
-          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go tori_kiro_quota_test.go menus_recorder_poll_test.go menus_tray_test.go quota_glance_test.go hdt_sidebar_layout_test.go tori_quota_freshness_test.go tori_quota_cockpit_test.go tori_room_sidebar_state_test.go tori_room_sidebar_presentation_test.go tori_room_sidebar_integration_test.go tori_palette_migration_test.go tori_default_palette_test.go artifacts_term_vt_test.go poi_theme_test.go sidebar_personal_test.go gl_composer_glow_test.go tori_bots_refresh_cancel_test.go app_test.go composer_perm_test.go settings_search_test.go settings_bots_slow_test.go bots_picture_test.go sidebar_personal_picture_test.go tori_bot_picture_admission_test.go tori_bot_picture_fairness_test.go tori_bot_picture_lifecycle_test.go settings_daemon_test.go settings_daemon_preview_test.go -run '^(TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)|TestToriBotsRefresh.*|TestToriBotPicture.*|TestBotPicture|TestSidebarPersonalPicture|TestTori(KiroTerminalObservation|PairedQuotaStatusOnly|QuotaFailureAndLateHostResponse|QuotaCockpitPresentation|RoomSidebar(Projection|EventAndInvalidation|Presentation|LabelsAndContrast|Integration(Offscreen|Epoch|ReadRecovery)))|TestToriPreviewDaemon(EntryPoints|MarkerExact)|TestToriPaletteMigration(Fallback|HeldExclusion)|TestToriDefaultPaletteParity|TestVTColorQueries|TestToriStudio(Themes|ComposerSquare|ButtonIsFlat)|TestSidebarPersonal(StaysUnderStudio|Grows)|TestGlComposerEdge(PaintsOnly)?|TestMenusRecorder.*|TestMenusTray.*|TestQuota(Left|Chosen|Fit|WindowsChosen|Glance|NoRoom|ResetTime|OldServer))$' -count=1 -v
+          go test -mod=readonly -p 2 "${files[@]}" bots_room_queue_test.go bots_room_concurrent_test.go tori_kiro_quota_test.go menus_recorder_poll_test.go menus_tray_test.go quota_glance_test.go hdt_sidebar_layout_test.go tori_quota_freshness_test.go tori_quota_cockpit_test.go tori_room_sidebar_state_test.go tori_room_sidebar_presentation_test.go tori_room_sidebar_integration_test.go tori_palette_migration_test.go tori_default_palette_test.go tori_seed_palette_test.go settings_themeconfig_edit_test.go artifacts_term_vt_test.go poi_theme_test.go sidebar_personal_test.go gl_composer_glow_test.go tori_bots_refresh_cancel_test.go app_test.go composer_perm_test.go settings_search_test.go settings_bots_slow_test.go bots_picture_test.go sidebar_personal_picture_test.go tori_bot_picture_admission_test.go tori_bot_picture_fairness_test.go tori_bot_picture_lifecycle_test.go settings_daemon_test.go settings_daemon_preview_test.go -run '^(TestBotRoom(QueueStatusIsSeparateFromThinking|QueueLabelLocales|EveryThinkerLightsUp|CapsuleOutlivesASnapshot|SendsWhileItsMembersThink)|TestToriBotsRefresh.*|TestToriBotPicture.*|TestBotPicture|TestSidebarPersonalPicture|TestTori(KiroTerminalObservation|PairedQuotaStatusOnly|QuotaFailureAndLateHostResponse|QuotaCockpitPresentation|RoomSidebar(Projection|EventAndInvalidation|Presentation|LabelsAndContrast|Integration(Offscreen|Epoch|ReadRecovery)))|TestToriPreviewDaemon(EntryPoints|MarkerExact)|TestToriPaletteMigration(Fallback|HeldExclusion)|TestToriDefaultPaletteParity|TestToriSeed(DefaultMaps|PresetRoles|GenerateUsesOriginalModeAccent)|TestThemeEditor(OpensWithSavedSimpleColors|OpensTunedThemeInAdvanced|NewThemeStartsSimpleWithDefaults)|TestVTColorQueries|TestToriStudio(Themes|ComposerSquare|ButtonIsFlat)|TestSidebarPersonal(StaysUnderStudio|Grows)|TestGlComposerEdge(PaintsOnly)?|TestMenusRecorder.*|TestMenusTray.*|TestQuota(Left|Chosen|Fit|WindowsChosen|Glance|NoRoom|ResetTime|OldServer))$' -count=1 -v
       - name: Test metadata and pure desktop account guards without GUI
         working-directory: desktop-native
         env:

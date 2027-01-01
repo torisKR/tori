@@ -136,7 +136,7 @@ func (a *App) qwShareOpen(id string) {
 		opts := mygo.WindowOptions{
 			Title: i18n.T("share.title", "Share Conversation"), Width: 900, Height: 700, MinWidth: 600, MinHeight: 500,
 			TitleBarStyle:   mygo.TitleBarHidden,
-			BackgroundColor: "light-dark(#ffffff, #282c34)",
+			BackgroundColor: fmt.Sprintf("light-dark(%s, %s)", tcThemes["tori-daybreak"].Base30["black"], tcThemes["tori-harbor"].Base30["one_bg"]),
 			Content:         ui.View(a.qwShareView),
 		}
 		if runtime.GOOS == "darwin" {
