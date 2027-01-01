@@ -37,6 +37,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Only superseded same-PR or same-main-ref fixture runs are obsolete.
+# Do not share concurrency with unrelated workflows or another PR number.
+concurrency:
+  group: tori-native-vec-fixture-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('ref-{0}', github.ref) }}
+  cancel-in-progress: true
 jobs:
   standalone-sqlite-vec:
     # Deliberately not pull_request_target; do not run fork PRs or manual

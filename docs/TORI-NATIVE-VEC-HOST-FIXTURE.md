@@ -145,3 +145,26 @@ Node 24.24.0 Windows `node.exe` and `node.lib` name/size/SHA256 tuples under
 a 128 MiB cap. No generic caller-selected larger read is available; Node's
 signed manifest must still be verified independently. This fixture does not
 call that method. No actual Node link member was read by these tests.
+
+### Windows PE export observation
+
+The next exact hosted run 53170152163 at commit
+`b481f5bc96dcd6510b6631700f30b131c3f7d8e5` passed all 23 pure/held-file
+fixture checks on Windows and reached native extension inspection. It refused
+with `missing or ambiguous PE named export table`: the actual `objdump`
+display heading was not captured, so it is not a verified export failure or
+a reason to weaken the required entrypoint.
+
+The replacement reads the exact already observed DLL size/SHA through the
+existing held-file reader, parses the x64 PE32+ export directory from those
+immutable bytes, requires a unique exact `sqlite3_vec_init` named export with
+a valid ordinal and nonforwarded, raw-backed executable section address, and
+refuses truncated, overlapping, out-of-range or inconsistent headers, sections,
+arrays and strings. Dynamic import observations from `objdump` still apply,
+as do the pre/post-load artifact SHA, architecture, and real standalone
+in-memory loader/operation tests. No display-heading fallback is used.
+Synthetic parser fixtures are inert and never executed.
+
+Only superseded runs of the same PR number or main ref cancel each other;
+this workflow has its own concurrency namespace. This is not a release or
+installer readiness change.

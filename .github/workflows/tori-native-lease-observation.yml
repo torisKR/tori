@@ -25,6 +25,12 @@ on:
 permissions:
   contents: read
 
+# Only a newer run in this workflow's same PR or push-ref group supersedes
+# the previous one. A PR never cancels main, another PR, or another workflow.
+concurrency:
+  group: ${{ format('tori-native-lease-observation-{0}-{1}', github.repository_id, github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('ref-{0}', github.ref)) }}
+  cancel-in-progress: true
+
 jobs:
   observe-native-lease:
     # Owned branch PR only. Do not execute a fork's head or a privileged

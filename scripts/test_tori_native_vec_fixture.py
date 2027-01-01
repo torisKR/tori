@@ -41,6 +41,26 @@ class Opener:
         return self.response
 
 
+def inert_pe_vector_export():
+    # Two synthetic sections; zero-filled code is NOT an executable program.
+    # Only parser fields are populated. No actual DLL or loader is involved.
+    raw=bytearray(0x600);raw[:2]=b"MZ";struct.pack_into("<I",raw,60,0x80);raw[0x80:0x84]=b"PE\0\0"
+    struct.pack_into("<HHIIIHH",raw,0x84,0x8664,2,0,0,0,0xf0,0x2002)
+    opt=0x98;struct.pack_into("<H",raw,opt,0x20b)
+    struct.pack_into("<II",raw,opt+56,0x3000,0x200)
+    struct.pack_into("<I",raw,opt+108,16);struct.pack_into("<II",raw,opt+112,0x2000,0x100)
+    for off,name,va,fo,flags in ((0x188,b".text",0x1000,0x200,0x60000020),(0x1b0,b".edata",0x2000,0x400,0x40000040)):
+        raw[off:off+len(name)]=name
+        struct.pack_into("<IIII",raw,off+8,0x200,va,0x200,fo)
+        struct.pack_into("<I",raw,off+36,flags)
+    struct.pack_into("<IIHHIIIIIII",raw,0x400,0,0,0,0,0x2080,1,2,2,0x2040,0x2050,0x2060)
+    struct.pack_into("<II",raw,0x440,0x1010,0x1020);struct.pack_into("<II",raw,0x450,0x2090,0x20b0)
+    struct.pack_into("<HH",raw,0x460,0,1)
+    for off,text in ((0x480,b"vec0.dll\0"),(0x490,b"sqlite3_vec_init\0"),(0x4b0,b"sqlite3_vec_numpy_init\0")):
+        raw[off:off+len(text)]=text
+    return raw
+
+
 class NativeFixtureTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -354,25 +374,54 @@ class NativeFixtureTests(unittest.TestCase):
             self.assertEqual(call.call_count,2)
         with patch.object(m,"command",side_effect=["000000 T _sqlite3_vec_init\n",f"{ext}:\n\t/tmp/foreign.dylib (version 1)\n"]),self.assertRaises(m.Refused):
             m.inspect_extension(self.root,{},"macos-arm64",tools,ext)
-        with patch.object(m,"command",return_value="DLL Name: KERNEL32.dll\n[Ordinal/Name Pointer] Table\n[   0] sqlite3_vec_init\n"):
-            self.assertEqual(m.inspect_extension(self.root,{},"windows-x64",tools,self.root/"vec0.dll")["export"],"sqlite3_vec_init")
-        with patch.object(m,"command",return_value="DLL Name: sqlite3.dll\n[Ordinal/Name Pointer] Table\n[   0] sqlite3_vec_init\n"),self.assertRaises(m.Refused):
-            m.inspect_extension(self.root,{},"windows-x64",tools,self.root/"vec0.dll")
+        win_ext=self.root/"vec0.dll";win_ext.write_bytes(inert_pe_vector_export())
+        info=m.binary_digest(win_ext,"windows-x64",True)
+        # The independently observed dynamic imports still matter, but the
+        # exact PE bytes, not any objdump display heading, prove the export.
+        with patch.object(m,"command",return_value="DLL Name: KERNEL32.dll\nDifferent output heading\n"):
+            got=m.inspect_extension(self.root,{},"windows-x64",tools,win_ext,info)
+            self.assertEqual(got["export"],"sqlite3_vec_init")
+            self.assertEqual(got["export_rva"],0x1010)
+        with patch.object(m,"command",return_value="DLL Name: sqlite3.dll\n"),self.assertRaises(m.Refused):
+            m.inspect_extension(self.root,{},"windows-x64",tools,win_ext,info)
+        changed=inert_pe_vector_export();changed[-1]=1;win_ext.write_bytes(changed)
+        with patch.object(m,"command") as executed,self.assertRaises(m.Refused):
+            m.inspect_extension(self.root,{},"windows-x64",tools,win_ext,info)
+        executed.assert_not_called()
 
-    def test_pe_export_old_and_new_binutils_formats(self):
-        for rows in ("[   0] sqlite3_vec_init\n[   1] sqlite3_vec_numpy_init",
-                     "[   0] +base[   1]  0000 sqlite3_vec_init\n[   1] +base[   2]  0001 sqlite3_vec_numpy_init"):
-            text="DLL Name: KERNEL32.dll\n[Ordinal/Name Pointer] Table\n"+rows+"\n\nThe Function Table"
-            self.assertIn("sqlite3_vec_init",m.pe_named_exports(text))
-        for text in (
-            "[0] sqlite3_vec_init", # outside named table
-            "[Ordinal/Name Pointer] Table\n[0] nonsense sqlite3_vec_init",
-            "[Ordinal/Name Pointer] Table\n[0] sqlite3_vec_init\n[1] sqlite3_vec_init",
-            "[Ordinal/Name Pointer] Table\n[0] sqlite3_vec_init\n[0] another",
-            "[Ordinal/Name Pointer] Table\n[0] sqlite3_vec_init\n\n[Ordinal/Name Pointer] Table\n[0] sqlite3_vec_init",
-        ):
-            with self.subTest(text=text),self.assertRaises(m.Refused):
-                m.pe_named_exports(text)
+    def test_pe_export_exact_named_code_from_bytes(self):
+        raw=bytes(inert_pe_vector_export())
+        got=m.pe_vector_entrypoint(raw)
+        self.assertEqual(got,{"export":"sqlite3_vec_init","export_rva":0x1010,"export_ordinal":1})
+        # A printable matching name in unrelated bytes cannot supply proof.
+        bad=bytearray(raw);bad[0x490]=ord("X");bad[0x250:0x250+len(b"sqlite3_vec_init\0")]=b"sqlite3_vec_init\0"
+        with self.assertRaises(m.Refused): m.pe_vector_entrypoint(bytes(bad))
+        for bad in (raw[:70],raw[:0x19f],raw[:0x4b0],raw[:0x5ff]):
+            with self.subTest(n=len(bad)),self.assertRaises(m.Refused): m.pe_vector_entrypoint(bad)
+
+    def test_pe_export_refuses_forwarded_noncode_bad_ordinals_and_overlapping_sections(self):
+        # Every change corrupts exactly one synthetic field. No output is
+        # executed, and no text-output parser supplies a fallback.
+        changes=((0x440,"<I",0x2080), # forwarded or export-directory target
+                 (0x440,"<I",0),      # null address table entry
+                 (0x440,"<I",0x3100), # unmapped RVA
+                 (0x188+36,"<I",0x40000020), # named target non-executable
+                 (0x460,"<H",2),       # ordinal index outside function table
+                 (0x454,"<I",0x2090), # duplicate name
+                 (0x418,"<I",0xffffffff), # excessive name count
+                 (0x400+32,"<I",0x2040), # overlapping name/function table
+                 (0x450,"<I",0x20ff), # unterminated / invalid name
+                 (0x1b0+12,"<I",0x1000), # overlapping virtual sections
+                 (0x1b0+20,"<I",0x200), # overlapping raw sections
+                 (0x1b0+20,"<I",0x180), # raw region aliases headers
+                 (0x98+112,"<I",0x2800), # unmapped export directory
+                 (0x98+116,"<I",0x10000000), # invalid export range
+                 (0x84,"<H",0x14c), # wrong machine
+                 (0x98,"<H",0x10b)) # PE32, not PE32+
+        for offset,fmt,value in changes:
+            bad=inert_pe_vector_export();struct.pack_into(fmt,bad,offset,value)
+            with self.subTest(offset=hex(offset),value=value),self.assertRaises(m.Refused):
+                m.pe_vector_entrypoint(bytes(bad))
 
     def test_standalone_host_no_system_sqlite(self):
         tools={"tools":{"otool":{"path":"/fake/otool"},"objdump":{"path":"/fake/objdump"}}}
@@ -426,6 +475,8 @@ class NativeFixtureTests(unittest.TestCase):
                          "github.ref == 'refs/heads/main'","github.repository_id == '1518362903'","GIT_CONFIG_KEY_0: core.autocrlf","GIT_CONFIG_VALUE_0: 'false'","GIT_CONFIG_KEY_1: core.eol","GIT_CONFIG_VALUE_1: lf"):
             self.assertIn(expected,workflow)
         self.assertEqual(workflow.count("scripts/tori_hosted_windows_file.py"),2)
+        self.assertIn("group: tori-native-vec-fixture-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('ref-{0}', github.ref) }}",workflow)
+        self.assertIn("cancel-in-progress: true",workflow)
         for prohibited in ("contents: write","pull_request_target:","upload-artifact","secrets.","macos-15-xlarge"):
             self.assertNotIn(prohibited,workflow)
 

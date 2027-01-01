@@ -32,9 +32,11 @@ on:
 permissions:
   contents: read
 
+# Scope replacement to the same PR or non-PR ref. An unrelated PR or
+# main run cannot hold this workflow's later corrected head in its queue.
 concurrency:
-  group: tori-node-native-abi-fixture
-  cancel-in-progress: false
+  group: tori-node-native-abi-fixture-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   synthetic-node-abi:

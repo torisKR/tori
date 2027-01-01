@@ -470,38 +470,109 @@ def binary_digest(path: Path, target: str, dll: bool) -> dict:
     return {"path": path.name, "bytes": info.st_size, "sha256": reviewed.sha256(raw)}
 
 
-def pe_named_exports(data:str)->set[str]:
-    # GNU objdump -p uses the exact named-export table heading. Older
-    # binutils print "[ 0] name"; newer builds include "+base[ 1] 0000".
-    # Do not accept a coincidental symbol-shaped line in another table.
-    lines=data.splitlines()
-    headings=[i for i,line in enumerate(lines) if line.strip()=="[Ordinal/Name Pointer] Table"]
-    if len(headings)!=1:
-        raise Refused("missing or ambiguous PE named export table")
-    pattern=re.compile(r"\s*\[\s*([0-9]+)\]\s+(?:\+base\[\s*([0-9]+)\]\s+[0-9A-Fa-f]{1,16}\s+)?([A-Za-z_][A-Za-z0-9_@$?]*)\s*")
-    names=set()
-    indices=set()
-    began=False
-    for line in lines[headings[0]+1:]:
-        if not line.strip():
-            if began:
-                break
-            continue
-        match=pattern.fullmatch(line)
-        if match is None:
-            raise Refused("malformed PE named export row")
-        began=True
-        idx,name=match.group(1),match.group(3)
-        if idx in indices or name in names:
-            raise Refused("duplicate PE named export row")
-        indices.add(idx)
-        names.add(name)
-    if not names:
-        raise Refused("empty PE named export table")
-    return names
+def pe_vector_entrypoint(raw:bytes)->dict:
+    """Strict named PE32+ export observation, no loader or display parsing.
+
+    Only already observed exact Vec fixture DLL bytes reach this parser. All
+    ranges are bounded raw-backed RVAs; headers, section intervals, named
+    export arrays and strings must be coherent. No forwarder can prove the
+    required original C entrypoint.
+    """
+    def need(ok,reason):
+        if not ok:
+            raise Refused("PE export: "+reason)
+    n=len(raw)
+    def at(off,size):
+        need(0<=off<=n and 0<=size<=n-off,"raw range exceeds file")
+        return off
+    def unpack(fmt,off):
+        return struct.unpack_from(fmt,raw,at(off,struct.calcsize(fmt)))
+    need(64<=n<=MAX_BINARY and raw[:2]==b"MZ","not bounded DOS/PE bytes")
+    pe=unpack("<I",60)[0]
+    need(pe>=64 and raw[at(pe,24):pe+4]==b"PE\0\0","invalid PE signature")
+    machine,count,_,_,_,opt_size,flags=unpack("<HHIIIHH",pe+4)
+    need(machine==0x8664 and 1<=count<=96 and flags&2 and flags&0x2000,
+         "not x64 DLL executable image")
+    opt=pe+24
+    need(120<=opt_size<=4096 and unpack("<H",opt)[0]==0x20b,"not PE32+ optional header")
+    section_table=opt+opt_size
+    end_headers=section_table+count*40
+    at(opt,opt_size+count*40)
+    image_size,headers_size=unpack("<II",opt+56)
+    need(end_headers<=headers_size<=n and headers_size<=image_size,"incoherent image/header sizes")
+    directories=unpack("<I",opt+108)[0]
+    need(1<=directories<=(opt_size-112)//8,"export directory outside optional header")
+    export_rva,export_size=unpack("<II",opt+112)
+    need(40<=export_size<=1<<20 and headers_size<=export_rva<=image_size-export_size,
+         "invalid export directory range")
+    export_end=export_rva+export_size
+
+    sections=[]; raw_ranges=[]; virtual_ranges=[]
+    def disjoint(ranges,begin,end):
+        need(not any(begin<b and a<end for a,b in ranges),"overlapping section/data ranges")
+        ranges.append((begin,end))
+    for i in range(count):
+        off=section_table+i*40
+        vs,va,rs,fo=unpack("<IIII",off+8)
+        characteristics=unpack("<I",off+36)[0]
+        extent=max(vs,rs)
+        if extent:
+            need(headers_size<=va<=image_size-extent,"section outside virtual image")
+            disjoint(virtual_ranges,va,va+extent)
+        if rs:
+            need(fo>=headers_size,"section aliases PE headers")
+            at(fo,rs);disjoint(raw_ranges,fo,fo+rs)
+            # No RVA evidence from raw alignment padding beyond VirtualSize.
+            sections.append((va,min(vs or rs,rs),fo,characteristics))
+    def map_rva(rva,size):
+        need(size>0,"zero-length RVA")
+        hits=[(fo+rva-va,characteristics) for va,extent,fo,characteristics in sections
+              if va<=rva and size<=extent-(rva-va)]
+        need(len(hits)==1,"RVA missing, truncated or ambiguous")
+        off,characteristics=hits[0]
+        return at(off,size),characteristics
+    export_off,_=map_rva(export_rva,export_size)
+    _,_,_,_,dll_name,base,nfunc,nnames,func_table,name_table,ordinal_table=unpack("<IIHHIIIIIII",export_off)
+    need(1<=nnames<=nfunc<=4096 and 1<=base<=0xffffffff-nfunc+1,
+         "invalid named export counts/ordinal base")
+    claimed=[]
+    def claim(rva,size):
+        need(export_rva<=rva and 0<size<=export_end-rva,"export data outside declared directory")
+        disjoint(claimed,rva,rva+size)
+        return map_rva(rva,size)[0]
+    claim(export_rva,40)
+    functions=claim(func_table,nfunc*4)
+    names=claim(name_table,nnames*4)
+    ordinals=claim(ordinal_table,nnames*2)
+    def ascii_string(rva):
+        need(export_rva<=rva<export_end,"export string outside directory")
+        off=map_rva(rva,1)[0]
+        stop=raw.find(b"\0",off,off+min(1024,export_end-rva))
+        need(stop>off,"unterminated/empty export string")
+        data=raw[off:stop]
+        need(all(0x21<=b<=0x7e for b in data),"non-ASCII export string")
+        claim(rva,len(data)+1)
+        return data.decode("ascii")
+    ascii_string(dll_name)
+    seen=set(); found=None
+    for i in range(nnames):
+        name=ascii_string(unpack("<I",names+i*4)[0])
+        need(name not in seen,"duplicate named export")
+        seen.add(name)
+        ordinal=unpack("<H",ordinals+i*2)[0]
+        need(ordinal<nfunc,"named export ordinal outside table")
+        entry_rva=unpack("<I",functions+ordinal*4)[0]
+        need(entry_rva and not export_rva<=entry_rva<export_end,
+             "named export missing or forwarded")
+        _,characteristics=map_rva(entry_rva,1)
+        if name=="sqlite3_vec_init":
+            need(characteristics&0x20000000,"sqlite3_vec_init not in executable raw section")
+            found={"export":name,"export_rva":entry_rva,"export_ordinal":base+ordinal}
+    need(found is not None,"exact sqlite3_vec_init named export absent")
+    return found
 
 
-def inspect_extension(root: Path, env: dict[str, str], target: str, tools: dict, ext: Path) -> dict:
+def inspect_extension(root: Path, env: dict[str, str], target: str, tools: dict, ext: Path, ext_info:dict|None=None) -> dict:
     if target == "macos-arm64":
         nm = tools["tools"]["nm"]["path"]
         otool = tools["tools"]["otool"]["path"]
@@ -515,10 +586,20 @@ def inspect_extension(root: Path, env: dict[str, str], target: str, tools: dict,
         if not libraries or any(lib not in allowed for lib in libraries):
             raise Refused("unexpected Mach-O dynamic dependency")
         return {"export": "_sqlite3_vec_init", "dependencies": libraries}
+    # Keep exact already observed binary digest binding. Windows tool display
+    # headings vary; PE export evidence comes from raw immutable readback,
+    # while independent objdump dynamic imports are still required below.
+    if (not isinstance(ext_info,dict) or set(ext_info)!={"path","bytes","sha256"}
+            or ext_info["path"]!=ext.name or type(ext_info["bytes"]) is not int
+            or not 0<ext_info["bytes"]<=MAX_BINARY or not isinstance(ext_info["sha256"],str)
+            or re.fullmatch(r"[0-9a-f]{64}",ext_info["sha256"]) is None):
+        raise Refused("missing exact PE binary observation before export parse")
+    raw=read_bounded_file(ext,ext_info["bytes"])
+    if reviewed.sha256(raw)!=ext_info["sha256"]:
+        raise Refused("PE fixture output changed before export parse")
+    export=pe_vector_entrypoint(raw)
     objdump = tools["tools"]["objdump"]["path"]
     data = command([objdump,"-p",str(ext)],root,env,30)
-    if "sqlite3_vec_init" not in pe_named_exports(data):
-        raise Refused("missing exact PE sqlite3_vec_init export")
     libs = re.findall(r"DLL Name:\s*([^\s]+)",data)
     # Standard hosted MinGW/Windows fixture DLLs only; no arbitrary PATH
     # dependency or separate SQLite library. Record any toolchain runtime hash.
@@ -532,7 +613,7 @@ def inspect_extension(root: Path, env: dict[str, str], target: str, tools: dict,
             if not within(p,Path(r"C:\mingw64").resolve(strict=True)):
                 raise Refused("runner MinGW runtime path escaped")
             runtime[lib]=tool_digest(p)
-    return {"export":"sqlite3_vec_init","dependencies":libs,"runner_mingw_runtime_sha256":runtime}
+    return {**export,"dependencies":libs,"runner_mingw_runtime_sha256":runtime}
 
 
 def inspect_host(root: Path,env: dict[str,str],target: str,tools:dict,host:Path)->dict:
@@ -585,7 +666,7 @@ def main() -> int:
         ext,host=root/ext_name,root/host_name
         ext_info=binary_digest(ext,a.target,True)
         host_info=binary_digest(host,a.target,False)
-        imports=inspect_extension(root,env,a.target,tools,ext)
+        imports=inspect_extension(root,env,a.target,tools,ext,ext_info)
         host_imports=inspect_host(root,env,a.target,tools,host)
         if binary_digest(ext,a.target,True)!=ext_info or binary_digest(host,a.target,False)!=host_info:
             raise Refused("native fixture output changed before load")

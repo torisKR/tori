@@ -254,6 +254,17 @@ class ToolPlanTests(unittest.TestCase):
                     else:
                         self.assertIn("-mmacosx-version-min=13.5",argv);self.assertIn("-bundle -undefined dynamic_lookup",argv)
 
+    def test_workflow_concurrency_is_scoped_to_pr_or_ref_not_global(self):
+        text=(fixture.FIXTURES.parent.parent/".github/workflows/tori-node-native-abi-fixture.yml").read_text()
+        # PR number is independent of head SHA, while non-PR refs cannot
+        # collide with that decimal number. A new head replaces only its
+        # own superseded run, not another PR or a main/dispatch run.
+        self.assertIn("concurrency:\n"
+                      "  group: tori-node-native-abi-fixture-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}\n"
+                      "  cancel-in-progress: true\n",text)
+        self.assertNotIn("  group: tori-node-native-abi-fixture\n",text)
+        self.assertEqual(text.count("\nconcurrency:\n"),1)
+
     def test_workflow_owned_pr_main_read_only_exact_targets(self):
         text=(fixture.FIXTURES.parent.parent/".github/workflows/tori-node-native-abi-fixture.yml").read_text()
         self.assertIn("on:\n  pull_request:",text)
