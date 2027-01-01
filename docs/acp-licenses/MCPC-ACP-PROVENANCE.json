@@ -1,0 +1,52 @@
+{
+  "application_executed": false,
+  "dependency_closure_complete": false,
+  "derived_source_notice_receipt_sha256": "95605b0413c3024185fb6208fdf896f279d4c3b57950b075fce00fb2141dec8a",
+  "full_sigstore_trust_verified": false,
+  "go_derivative": {
+    "comparison_evaluated_javascript": false,
+    "derived_runtime_string_bytes": 3133,
+    "exact_upstream_runtime_except_documented_token_member": true,
+    "path": "server-go/ai/acp/runtime_code.go",
+    "sha256": "d2a623f0a259e73c6adf7cd747d0489accdb9dd7e66d3426f6e7478a2f7d661c",
+    "upstream_path": "packages/acp-ai-provider/src/tool-proxy/tool-proxy-runtime.ts",
+    "upstream_runtime_string_bytes": 3099,
+    "upstream_sha256": "602cdf1dbddd51aa8dadf572c7c8c1e654ffa8b09b6008b9e7f4632c84346a56"
+  },
+  "license_bytes": 1066,
+  "license_path": "docs/acp-licenses/MCPC-ACP-AI-PROVIDER-MIT.txt",
+  "license_sha256": "aff38e155e1eeb850cacb4617936c7caba9b4adad0a0e581e68d7af183324505",
+  "npm_archive": {
+    "all_regular_utf8_text_members": true,
+    "archive_bytes": 32240,
+    "archive_sha256": "fb5d9e19ce1a1ad585a90ebf355cbea02992fe387ab6cae8c584eba215a6ab26",
+    "envelope_signature_checked_against_supplied_leaf": true,
+    "file_count": 17,
+    "included_license_matches_source": true,
+    "lock_integrity": "sha512-dO/sAT75JtNCbeIV1u9Wng5CHEdM5mDxmaeiT/JMB4UOkxajj8DNZVaP+Xi+rcBclqfhs58qKoqEI2GU4RzDaw==",
+    "name": "@mcpc-tech/acp-ai-provider",
+    "provenance_statement_source_commit_matches": true,
+    "registry_license_field": null,
+    "registry_signature_verified": true,
+    "unpacked_bytes": 129318,
+    "version": "0.2.8"
+  },
+  "offline_review_receipt_sha256": "2e36c556287b3e22b5bdd615beca04d00ed8fc1ba206483f6b35ae08932d6534",
+  "publisher_bundle_byte_reproduced": false,
+  "release_ready": false,
+  "runtime_verified": false,
+  "schema_version": 1,
+  "source_commit": "abd8d50fef101dd7b930bc612f7131baa8151738",
+  "source_license": "MIT",
+  "source_only_manifest_proposal_sha256": "28f4306ed086172bfb39b9327ac74169fb881f003c39808b1516dbd5fe8b5de4",
+  "source_package": "@mcpc/acp-ai-provider@0.2.8",
+  "source_repository": "https://github.com/mcpc-tech/mcpc",
+  "source_review": {
+    "byte_identical_git_jsr_files": 6,
+    "git_jsr_files_with_only_import_specifier_rewrites": 8,
+    "import_specifier_rewrites": 15,
+    "media_or_models_acquired": false,
+    "selected_text_files": 14
+  },
+  "status": "source-notice-evidence-only"
+}

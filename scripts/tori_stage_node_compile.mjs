@@ -10,6 +10,34 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 const sorted=a=>[...new Set(a)].sort();
 const equal=(a,b)=>JSON.stringify(sorted(a))===JSON.stringify(sorted(b));
 const basename=p=>path.posix.basename(p.split(path.sep).join('/'));
+const reviewedJsonPalette='shared/themes/base46/themes.json';
+const jsonAttributeSuffix=" with { type: 'json' }";
+
+// Node's reviewed pure palette modules use import attributes for JSON.
+// Accept only this one known JSON asset and exactly { type: 'json' }.
+export function verifyImportAttributes(rel,attrs={}){
+ const keys=Object.keys(attrs);
+ if(keys.length && (rel!==reviewedJsonPalette || keys.length!==1 || keys[0]!=='type' || attrs.type!=='json'))
+  throw Error('unreviewed import attribute on '+rel);
+}
+
+// esbuild emits separate metafile input labels for an import-attribute
+// instance of the same file. Normalize only the exact reviewed label; all
+// other decorations, paths and namespace/loader mismatches fail closed.
+export function normalizeVerifiedMetafileInput(input,records){
+ const m=input.match(/^(verified-source|verified-raw):(.+)$/);
+ if(!m)throw Error('unverified compiler input '+input);
+ let rel=m[2];
+ if(rel.includes(' with {')){
+  if(m[1]!=='verified-source'||rel!==reviewedJsonPalette+jsonAttributeSuffix||records[reviewedJsonPalette]?.kind!=='json')
+   throw Error('unreviewed import attribute on '+input);
+  rel=reviewedJsonPalette;
+ }
+ const rec=records[rel];
+ if(!rec||!Object.hasOwn(records,rel)||(m[1]==='verified-raw')!==(rec.kind==='raw'))
+  throw Error('unverified compiler input '+input);
+ return rel;
+}
 
 export function auditStaticBoundary({files,declared,serverDynamic,allowedExternal}){
  const names=Object.keys(files);
@@ -122,19 +150,23 @@ async function run(base){
        const rec=records[rel];
        if(!rec)throw Error('unapproved local dependency '+from+' -> '+spec);
        if(spec.endsWith('?raw')!==(rec.kind==='raw'))throw Error('raw loader mismatch');
+       verifyImportAttributes(rel,args.with);
        return{path:rel,namespace:rec.kind==='raw'?'verified-raw':'verified-source'};
       }
       if(!isBuiltin(spec)&&!externals.has(spec))throw Error('unapproved external import '+spec);
+      verifyImportAttributes(spec,args.with);
       return{path:spec,external:true};
      });
      build.onLoad({filter:/.*/,namespace:'verified-source'},args=>{
       const rel=args.path,loader=loaders[path.extname(rel)];
       if(!loader)throw Error('unreviewed file loader');
+      verifyImportAttributes(rel,args.with);
       return{contents:verified(rel,['source','json']),loader};
      });
      build.onLoad({filter:/.*/,namespace:'verified-raw'},args=>{
       const rel=args.path;
       if(!raw.has(rel))throw Error('unapproved raw path');
+      verifyImportAttributes(rel,args.with);
       return{contents:'export default '+JSON.stringify(new TextDecoder('utf-8',{fatal:true}).decode(verified(rel,['raw'])))+';',loader:'js'};
      });
     },
@@ -168,8 +200,8 @@ async function run(base){
    if(b.errors.length||b.warnings.length)throw Error('compiler errors or warnings: '+JSON.stringify(b.errors.concat(b.warnings)));
    if(main?b.outputFiles.length<2:b.outputFiles.length!==1)throw Error('unexpected output count '+entry);
    for(const n of Object.keys(b.metafile.inputs)){
-    const m=n.match(/^(verified-source|verified-raw):(.+)$/);
-    if(!m||!reads.has(m[2]))throw Error('unverified compiler input '+n);
+    const rel=normalizeVerifiedMetafileInput(n,records);
+    if(!reads.has(rel))throw Error('unverified compiler input '+n);
    }
    const thisPaths=new Set;
    for(const f of b.outputFiles){

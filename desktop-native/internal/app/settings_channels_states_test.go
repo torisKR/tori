@@ -28,7 +28,6 @@ func TestChannelStates(t *testing.T) {
 			"blocked": []any{map[string]any{"kind": "user", "id": "ou_9f2c", "preview": "Is the build out?", "at": ago(time.Minute)}, map[string]any{"kind": "group", "id": "oc_77ab", "preview": "@Alma hello", "at": ago(time.Minute)}}},
 		"/api/weixin/status":   map[string]any{"running": true, "loggedIn": true, "startedAt": ago(5 * time.Hour), "lastEventTime": ago(9 * time.Minute), "logFile": "/tmp/bot.log", "bridgeLogFile": "/tmp/bridge.log"},
 		"/api/dingtalk/status": map[string]any{"running": true, "connected": true, "lastEventTime": ago(2 * time.Minute), "blocked": []any{map[string]any{"kind": "user", "id": "staff-9", "preview": "hi"}}},
-		"/api/raft/status":     map[string]any{"running": true, "connected": true, "agentName": "alma"},
 		"/api/email/accounts": []any{
 			map[string]any{"id": "e1", "name": "Office", "email": "office@example.com", "enabled": true, "notify": true, "status": "connected", "pendingCount": 3, "imapHost": "imap.example.com", "imapPort": 993},
 			map[string]any{"id": "e2", "name": "", "email": "old@example.com", "enabled": true, "status": "error", "statusError": "Invalid credentials (Failure)"}},
@@ -135,7 +134,8 @@ func TestChannelStates(t *testing.T) {
 
 	open("raft")
 	seed("raft", map[string]any{"enabled": true, "credential": "x"})
-	wait("raft", "Agent credential")
+	wait("raft", "Raft is unavailable in this independent Tori build.")
+	hasNot("raft", "Agent credential", "Connecting…")
 	shots("raft")
 
 	open("email")

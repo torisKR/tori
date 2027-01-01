@@ -58,12 +58,16 @@ jobs:
               assert hashlib.sha256(data).hexdigest()==item['sha256']
           PY
       - name: Verify reviewed Alma application source inventory
-        run: python tools/verify_alma_app_import.py
+        run: |
+          python tools/verify_alma_app_import.py
+          python3 -B -m unittest discover -s tools -p test_tori_acp_license_notice.py -v
       - name: Verify original palette sources and generated catalogs offline
         run: |
           python3 ios-native/scripts/gen-terminal-schemes.py --check
           python3 -B -m unittest discover -s tools -p test_tori_palette_generator.py -v
           python3 -B -m unittest discover -s tools -p test_tori_default_palettes.py -v
+          node --experimental-transform-types --test tools/test_tori_genui_palettes.mjs
+          sh server-go/scripts/gen-genui-template.sh --check
       - name: Held import report synthetic tests
         run: python -m unittest discover -s tools -p test_report_held_import.py -v
       - name: Verify actual Node startup guard fragments offline
@@ -77,7 +81,7 @@ jobs:
       - name: Test Node preview data-root selection before server imports
         run: node --test tools/test_tori_node_data_root.mjs
       - name: Test source-only Node speech and background execution boundaries
-        run: node --test tools/test_tori_node_speech_preview.mjs tools/test_tori_node_background_preview.mjs
+        run: node --test tools/test_tori_node_speech_preview.mjs tools/test_tori_node_background_preview.mjs tools/test_tori_raft_exclusion.mjs
       - name: Test private Go component stage builder and independent verifier
         env:
           GO111MODULE: 'off'
@@ -107,6 +111,7 @@ jobs:
           TORI_ESBUILD_EVIDENCE_DIR="$compiler" TORI_REVIEWED_NODE="$node_bin" python3 -B -m unittest discover -s scripts -p test_tori_stage_node_compile.py -v
           node --experimental-vm-modules --test scripts/test_tori_stage_node_compile_audit.mjs
           python3 -B -m unittest discover -s scripts -p test_tori_stage_v2.py -v
+          python3 -B -m unittest discover -s scripts -p test_tori_sqlite_runtime_component.py -v
           python3 -B -m unittest discover -s scripts -p test_tori_release_gate.py -v
       - name: Test offline blocked distribution drafts
         run: python -B -m unittest discover -s tools -p test_prepare_tori_distribution.py -v
@@ -186,7 +191,7 @@ jobs:
           export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-secure-store.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
-          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 1 ./internal/secrets ./internal/providers ./internal/mcpoauth ./internal/claudesub -run '^TestToriPreview' -count=1 -v -timeout=120s
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 1 ./internal/secrets ./internal/providers ./internal/mcpoauth ./internal/claudesub ./internal/mobilerelay -run '^(TestToriPreview.*|TestToriOAuthResultPage|TestRenderCallbackPage)$' -count=1 -v -timeout=120s
       - name: Test backend legacy startup guards with synthetic home
         working-directory: server-go
         env:
@@ -195,7 +200,7 @@ jobs:
           export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-backend-guard.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
-          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/server -run '^(TestToriPreview(UserDataPrecedence|LegacyStoreAdoptionDisabled|LegacyStoreNormalAdoptionPreserved|AppReadySuppressed|AppReadyNormalPlanPreserved|BootNeedSkipsLegacyHooks|CredentialBoot.*|SchemaBoot.*)|TestUserDataStoresWhereNodeKeptThem|TestAdoptConfigStoreMovesAndMerges|TestIdleThreadHooksBootNeed|TestG371EarlyWhy|TestNodeServiceReason|TestG47TeamMemberBootNeed)$' -count=1 -v -timeout=120s
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/server ./internal/channels -run '^(TestToriPreview(UserDataPrecedence|LegacyStoreAdoptionDisabled|LegacyStoreNormalAdoptionPreserved|AppReadySuppressed|AppReadyNormalPlanPreserved|BootNeedSkipsLegacyHooks|CredentialBoot.*|SchemaBoot.*)|TestUserDataStoresWhereNodeKeptThem|TestAdoptConfigStoreMovesAndMerges|TestIdleThreadHooksBootNeed|TestG371EarlyWhy|TestNodeServiceReason|TestG47TeamMemberBootNeed|TestG189RaftStatusIdle|TestG284RaftOwned|TestToriRaftChannelListUnavailableBeforeDatabase)$' -count=1 -v -timeout=120s
       - name: Test preview schema refusal and fresh database migration against synthetic files
         working-directory: server-go
         env:

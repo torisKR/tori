@@ -7,6 +7,7 @@
 // must have been issued by begin() on THIS desktop and not yet consumed/expired.
 
 import { randomBytes } from 'crypto';
+import toriThemes from '../shared/themes/base46/themes.json' with { type: 'json' };
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 
@@ -55,34 +56,28 @@ export function escapeHtml(text: string): string {
 }
 
 /**
- * The page the browser lands on after the loopback callback ran. It is the
- * last thing the person sees in the sign-in flow, so it speaks in the
- * alma.now voice (same fonts, palette and mascot as the community site)
- * instead of a bare system-font notice. Fonts and the mascot are fetched
- * from the community site with plain fallbacks, so the page still reads
- * fine offline.
+ * Browser result page after the existing loopback callback. It uses original
+ * Tori colors and local system fonts, and does not load former brand/font
+ * assets from a third-party host. Keep the input contract unchanged.
  */
 export function renderRelayCallbackPage(input: { ok: boolean; title: string; message: string; communityUrl: string }): string {
-    const base = input.communityUrl.replace(/\/+$/, '');
+    const l = toriThemes['tori-daybreak'].base_30;
+    const d = toriThemes['tori-harbor'].base_30;
     const title = escapeHtml(input.title);
     const message = escapeHtml(input.message);
     return (
         `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
-        `<title>${title} — Alma</title><link rel="icon" href="${base}/alma.png">` +
+        `<title>${title} — Tori</title>` +
         `<style>` +
-        `@font-face{font-family:Classico;src:url(${base}/fonts/classico-regular.otf) format("opentype");font-display:swap}` +
-        `@font-face{font-family:"Slabo 27px";src:url(${base}/fonts/Slabo27px-Regular.ttf) format("truetype");font-display:swap}` +
-        `:root{--bg:#fff;--fg:#1a1a1a;--muted:#64748b;--border:#e2e8f0}` +
-        `@media(prefers-color-scheme:dark){:root{--bg:#282c34;--fg:#dcdfe4;--muted:#9aa3b2;--border:#3e4451}}` +
+        `:root{--bg:${l.black};--fg:${l.white};--muted:${l.grey_fg2};--border:${l.grey_fg2};--card:${l.darker_black}}` +
+        `@media(prefers-color-scheme:dark){:root{--bg:${d.black};--fg:${d.white};--muted:${d.grey_fg2};--border:${d.grey_fg2};--card:${d.black2}}}` +
         `html,body{height:100%}body{margin:0;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);` +
-        `font:17px/1.6 "Slabo 27px",Georgia,"Times New Roman",serif;-webkit-font-smoothing:antialiased}` +
-        `main{text-align:center;max-width:26rem;padding:0 1.5rem 4rem}` +
-        `img{width:72px;height:72px;border-radius:18px;border:1px solid var(--border);display:block;margin:0 auto 1.75rem}` +
-        `h1{margin:0 0 .5rem;font:normal 2rem/1.2 Classico,Georgia,serif;letter-spacing:.02em}` +
+        `font:17px/1.6 system-ui,sans-serif;-webkit-font-smoothing:antialiased}` +
+        `main{text-align:center;max-width:26rem;padding:2rem 1.5rem;background:var(--card);border:1px solid var(--border);border-radius:16px;margin:1rem}` +
+        `h1{margin:0 0 .5rem;font:600 2rem/1.2 system-ui,sans-serif;letter-spacing:.02em}` +
         `p{margin:0;color:var(--muted)}` +
         `.hint{margin-top:2rem;font-size:.9rem}` +
         `</style></head><body><main>` +
-        `<img src="${base}/alma.png" alt="">` +
         `<h1>${title}</h1><p>${message}</p>` +
         (input.ok ? `<p class="hint">You can close this tab.</p>` : '') +
         `</main></body></html>`

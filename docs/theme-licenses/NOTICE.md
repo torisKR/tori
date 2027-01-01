@@ -45,17 +45,33 @@ grammars, while an unsupported grammar displays readable plain code instead
 of invoking the historical named highlight.js themes. This is a source
 change only; native mobile build/rendering has not been established.
 
-Separate shared TypeScript GenUI retro rule sources
-(`shared/components/generative-ui/assemble-document.ts`), remaining
-unreviewed stock GenUI/application colors and other retained graphical or
-service/provider assets, and dependency resource/notice obligations
-(including the iOS Highlightr package's bundled resource inventory)
-remain a **distribution HOLD** pending review. The code paths above no
-longer select the held named syntax themes; this is not a claim those themes
-are absent from all dependency bundles. Removal from the working source
-and the scoped offline tests do not retroactively change previously
-published artifacts, certify a packaged binary, or establish distribution
-rights.
+Shared TypeScript GenUI no longer includes the inherited legacy retro
+CSS or its embedded control SVG payloads. A snapshot with a retired chrome
+flag (or another non-empty unsupported retro ID) falls back to the
+original Tori mode, without mutating the snapshot or its stored IDs. A
+modern host snapshot can override only the declared literal color values;
+it cannot add selectors, stylesheet/markup delimiters, URLs or nested CSS
+functions. Stock widget variables and the nine retained SVG ramp class
+names use original Daybreak/Harbor role colors and locally calculated
+blends. The generated Go HTTP document and native stock CSS/ramp source
+match this shared input. The TypeScript and Go OAuth-result pages likewise
+use the original Tori colors; the relay result page no longer loads the
+former community logo or font resources. Existing OAuth flow state, token
+checks, callback endpoints and result-message escaping are unchanged.
+
+Remaining unreviewed application-wide colors/assets, including the
+native custom-theme editor seed tables (`desktop-native/internal/app/settings_themeconfig_data.go`),
+native auxiliary window backgrounds, mobile launcher/background colors,
+other retained graphical or service/provider assets, and dependency
+resource/notice obligations (including the iOS Highlightr package's bundled
+resource inventory) remain a **distribution HOLD** pending review. The
+named paths above no longer select the held visual/color data; this is
+not a claim those materials are absent from every dependency bundle or
+older release. The embedded widget bridge still has its existing remote
+morphdom script URL and is not an egress/runtime certification. Removal
+from the working source and the scoped offline tests do not retroactively
+change previously published artifacts, certify a packaged binary, or
+establish distribution rights.
 
 Verify the locally authored palette source and all generated catalogs with:
 
@@ -63,6 +79,8 @@ Verify the locally authored palette source and all generated catalogs with:
 python3 ios-native/scripts/gen-terminal-schemes.py --check
 python3 -B -m unittest discover -s tools -p test_tori_palette_generator.py -v
 python3 -B -m unittest discover -s tools -p test_tori_default_palettes.py -v
+node --experimental-transform-types --test tools/test_tori_genui_palettes.mjs
+sh server-go/scripts/gen-genui-template.sh --check
 ```
 
 After an explicitly reviewed local source edit, the same script's

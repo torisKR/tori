@@ -42,6 +42,12 @@ const distinctSQL = `SELECT cm.external_chat_id, ct.title, cm.updated_at
 func list(w http.ResponseWriter, r *http.Request, dbf func() *sql.DB) error {
 	platform := router.Param(r, "platform")
 	switch platform {
+	case "raft":
+		o := jsonx.NewObject()
+		o.Set("error", "Raft is unavailable in this independent Tori build.")
+		o.Set("code", "raft_unavailable")
+		httpx.JSON(w, r, http.StatusServiceUnavailable, o)
+		return nil
 	case "telegram", "discord", "feishu", "lark", "weixin", "dingtalk":
 	default:
 		httpx.Error(w, r, http.StatusBadRequest, "Invalid platform")

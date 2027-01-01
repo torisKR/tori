@@ -85,9 +85,14 @@ func TestOAuthExpiryAndDefers(t *testing.T) {
 
 func TestRenderCallbackPage(t *testing.T) {
 	got := RenderCallbackPage(false, `a<b>&"c'`, "m", "https://x.invalid//")
-	for _, s := range []string{`<title>a&lt;b&gt;&amp;&quot;c&#39; — Alma</title><link rel="icon" href="https://x.invalid/alma.png">`, `<h1>a&lt;b&gt;&amp;&quot;c&#39;</h1><p>m</p></main>`} {
+	for _, s := range []string{`<title>a&lt;b&gt;&amp;&quot;c&#39; — Tori</title>`, "#FAF5EA", "#302B36", "#172432", "#E8F4F5", `<h1>a&lt;b&gt;&amp;&quot;c&#39;</h1><p>m</p></main>`} {
 		if !strings.Contains(got, s) {
 			t.Fatalf("missing %s in %s", s, got)
+		}
+	}
+	for _, old := range []string{"https://x.invalid", "@font-face", "#282c34", "alma.png"} {
+		if strings.Contains(got, old) {
+			t.Errorf("former resource/color retained: %s", old)
 		}
 	}
 	if strings.Contains(got, "hint\">") || !strings.Contains(RenderCallbackPage(true, "t", "m", "u"), `<p>m</p><p class="hint">You can close this tab.</p></main>`) {

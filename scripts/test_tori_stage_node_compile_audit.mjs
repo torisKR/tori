@@ -1,7 +1,7 @@
 // Synthetic strings are parsed, never linked or executed.
 import assert from 'node:assert/strict';
 import{test}from'node:test';
-import{auditStaticBoundary}from'./tori_stage_node_compile.mjs';
+import{auditStaticBoundary,normalizeVerifiedMetafileInput,verifyImportAttributes}from'./tori_stage_node_compile.mjs';
 const input=(entry,chunk,extra={})=>({
  files:{
   'lib/server.mjs':entry,'lib/chunk-AAAA2222.mjs':chunk,...extra,
@@ -35,4 +35,24 @@ test('pre-main parse cannot resolve unlisted local output',()=>{
 });
 test('unreachable extra chunk is rejected',()=>{
  assert.throws(()=>auditStaticBoundary(input('async function held(){return import("./chunk-AAAA2222.mjs")}','',{'lib/chunk-BBBB2222.mjs':''})),/unreachable/);
+});
+
+const palette='shared/themes/base46/themes.json';
+const records={[palette]:{kind:'json'},'electron/server.ts':{kind:'source'},'electron/support/pack.md':{kind:'raw'}};
+test('exact JSON import attribute metafile input canonicalizes to approved palette',()=>{
+ assert.equal(normalizeVerifiedMetafileInput("verified-source:"+palette+" with { type: 'json' }",records),palette);
+ assert.equal(normalizeVerifiedMetafileInput('verified-source:'+palette,records),palette);
+ assert.doesNotThrow(()=>verifyImportAttributes(palette,{type:'json'}));
+});
+test('attribute decorations cannot authorize a different path, loader or type',()=>{
+ for(const input of [
+  "verified-source:electron/server.ts with { type: 'json' }",
+  "verified-raw:"+palette+" with { type: 'json' }",
+  "verified-source:"+palette+" with { type: 'javascript' }",
+  "verified-source:"+palette+" with { type: 'json', unsafe: 'yes' }",
+  "verified-source:unknown.json with { type: 'json' }",
+ ]) assert.throws(()=>normalizeVerifiedMetafileInput(input,records),/unverified compiler input|unreviewed import attribute/);
+ for(const [path,attrs] of [
+  ['electron/server.ts',{type:'json'}],[palette,{type:'javascript'}],[palette,{type:'json',unsafe:'yes'}],
+ ])assert.throws(()=>verifyImportAttributes(path,attrs),/unreviewed import attribute/);
 });

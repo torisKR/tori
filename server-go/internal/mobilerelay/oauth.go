@@ -239,32 +239,13 @@ var escapeHTML = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`
 
 // RenderCallbackPage is renderRelayCallbackPage, byte for byte.
 func RenderCallbackPage(ok bool, title, message, communityURL string) string {
-	base := strings.TrimRight(communityURL, "/")
 	title = escapeHTML(title)
 	message = escapeHTML(message)
 	hint := ""
 	if ok {
 		hint = `<p class="hint">You can close this tab.</p>`
 	}
-	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
-		`<title>` + title + ` — Alma</title><link rel="icon" href="` + base + `/alma.png">` +
-		`<style>` +
-		`@font-face{font-family:Classico;src:url(` + base + `/fonts/classico-regular.otf) format("opentype");font-display:swap}` +
-		`@font-face{font-family:"Slabo 27px";src:url(` + base + `/fonts/Slabo27px-Regular.ttf) format("truetype");font-display:swap}` +
-		`:root{--bg:#fff;--fg:#1a1a1a;--muted:#64748b;--border:#e2e8f0}` +
-		`@media(prefers-color-scheme:dark){:root{--bg:#282c34;--fg:#dcdfe4;--muted:#9aa3b2;--border:#3e4451}}` +
-		`html,body{height:100%}body{margin:0;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);` +
-		`font:17px/1.6 "Slabo 27px",Georgia,"Times New Roman",serif;-webkit-font-smoothing:antialiased}` +
-		`main{text-align:center;max-width:26rem;padding:0 1.5rem 4rem}` +
-		`img{width:72px;height:72px;border-radius:18px;border:1px solid var(--border);display:block;margin:0 auto 1.75rem}` +
-		`h1{margin:0 0 .5rem;font:normal 2rem/1.2 Classico,Georgia,serif;letter-spacing:.02em}` +
-		`p{margin:0;color:var(--muted)}` +
-		`.hint{margin-top:2rem;font-size:.9rem}` +
-		`</style></head><body><main>` +
-		`<img src="` + base + `/alma.png" alt="">` +
-		`<h1>` + title + `</h1><p>` + message + `</p>` +
-		hint +
-		`</main></body></html>`
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>` + title + ` — Tori</title><style>:root{--bg:#FAF5EA;--fg:#302B36;--muted:#615A69;--border:#615A69;--card:#EEE7D9}@media(prefers-color-scheme:dark){:root{--bg:#172432;--fg:#E8F4F5;--muted:#AFC3CC;--border:#AFC3CC;--card:#1D2C3D}}html,body{height:100%}body{margin:0;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,sans-serif;-webkit-font-smoothing:antialiased}main{text-align:center;max-width:26rem;padding:2rem 1.5rem;background:var(--card);border:1px solid var(--border);border-radius:16px;margin:1rem}h1{margin:0 0 .5rem;font:600 2rem/1.2 system-ui,sans-serif;letter-spacing:.02em}p{margin:0;color:var(--muted)}.hint{margin-top:2rem;font-size:.9rem}</style></head><body><main><h1>` + title + `</h1><p>` + message + `</p>` + hint + `</main></body></html>`
 }
 
 // query is req.query under Express 5's "simple" parser (querystring).

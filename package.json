@@ -55,7 +55,6 @@
     "@ai-sdk/openai": "^4.0.15",
     "@ai-sdk/openai-compatible": "^3.0.11",
     "@ai-sdk/provider": "^4.0.3",
-    "@botiverse/raft-sdk": "^0.42.0",
     "@fugood/node-whisper-darwin-arm64": "1.1.3",
     "@fugood/whisper.node": "1.1.3",
     "@grpc/grpc-js": "^1.14.7",

@@ -12,3 +12,18 @@ docs/UPSTREAM-IMPORT.md. The original mention parser and excerpts retain the
 original copyright notice. Tori-specific reduced profile, bounded planning
 entry point, new tests and import verifier are MIT-licensed project additions.
 Do not apply the root MIT notice to any future separately licensed assets.
+
+Third-party ACP implementation: MCPC ACP AI Provider
+Upstream: https://github.com/mcpc-tech/mcpc
+Reviewed source commit: abd8d50fef101dd7b930bc612f7131baa8151738
+Reviewed npm package: @mcpc-tech/acp-ai-provider@0.2.8
+Original copyright: Copyright (c) 2025 mcpc.tech
+Original license: MIT; the exact original license is preserved in
+docs/acp-licenses/MCPC-ACP-AI-PROVIDER-MIT.txt.
+Tori inherits a Go ACP adaptation of this implementation through Alma,
+including the tool-proxy runtime in server-go/ai/acp/runtime_code.go.
+The runtime adds a token field to the upstream code. Preserve the original
+MCPC copyright and license with any distribution of this derived material,
+including a distribution that omits the separate npm package. See
+docs/TORI-ACP-LICENSE.md for the bounded source/package review and remaining
+transitive dependency, runtime and release checks.

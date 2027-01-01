@@ -120,7 +120,7 @@ test('ordinary model response and plugin projection still use existing collabora
 const { stripTypeScriptTypes } = await import('node:module');
 const bridgeMethods = [
     'initializeTelegramBot', 'initializeDiscordBot', 'initializeFeishuBot',
-    'initializeWeixinBot', 'initializeRaftBot', 'initializeHeartbeatService',
+    'initializeWeixinBot', 'initializeHeartbeatService',
 ].map(name => {
     const marker = '    private ' + name + '(';
     const i = source.indexOf(marker);
@@ -129,7 +129,7 @@ const bridgeMethods = [
     assert.ok(j > i);
     return source.slice(i, j + '\n    }'.length);
 });
-const messagingSteps = ['telegram', 'discord', 'feishu', 'weixin', 'raft', 'team', 'heartbeatService'].map(name => {
+const messagingSteps = ['telegram', 'discord', 'feishu', 'weixin', 'team', 'heartbeatService'].map(name => {
     const marker = "                    [\n                        '" + name + "',";
     const i = source.indexOf(marker);
     assert.ok(i >= 0 && source.indexOf(marker, i + marker.length) < 0);
@@ -164,7 +164,7 @@ async function runMessagingBoot(env, options = {}) {
         GO_HEARTBEAT_URL: options.goHeartbeat ? 'synthetic-url' : undefined,
         databaseService: { getSettings: () => { record('settings'); return {settingsData:JSON.stringify(settings)}; } },
         MessageBridge: mockBridge('telegram'), DiscordBridge: mockBridge('discord'),
-        FeishuBridge: mockBridge('feishu'), WeixinBridge: mockBridge('weixin'), RaftBridge: mockBridge('raft'),
+        FeishuBridge: mockBridge('feishu'), WeixinBridge: mockBridge('weixin'),
         HeartbeatService: SyntheticHeartbeat,
         goBridgePost: () => { record('go-heartbeat-start'); return Promise.resolve(); },
         console: { log: () => {}, error: name => record(name) },
@@ -185,7 +185,7 @@ async function runMessagingBoot(env, options = {}) {
         // must not get past the source-preview boundary either.
         instance.initializeTelegramBot(); instance.initializeDiscordBot();
         instance.initializeFeishuBot('feishu'); instance.initializeFeishuBot('lark');
-        instance.initializeWeixinBot(); instance.initializeRaftBot(); instance.initializeHeartbeatService();
+        instance.initializeWeixinBot(); instance.initializeHeartbeatService();
     }
     await new Promise(resolve => setImmediate(resolve));
     return calls;
@@ -208,7 +208,6 @@ const ordinaryBoot = [
     'go-owner:feishu','settings','construct:feishu','start:feishu',
     'go-owner:feishu','settings','construct:lark','start:lark',
     'go-owner:weixin','settings','construct:weixin','start:weixin',
-    'settings','construct:raft','start:raft',
     'team:tables','team:host','team:member',
     'heartbeat:construct','settings','heartbeat:telegram','heartbeat:group-status','heartbeat:clear-skipped','heartbeat:start',
 ];
@@ -227,7 +226,7 @@ test('non-preview retains Go ownership and team membership synchronization', asy
 test('non-preview disabled channels still avoid bridge construction', async () => {
     assert.deepEqual(await runMessagingBoot({}, {enabled:false,goHeartbeat:true}), [
         'go-owner:telegram','settings','go-owner:discord','settings','go-owner:feishu','settings',
-        'go-owner:feishu','settings','go-owner:weixin','settings','settings',
+        'go-owner:feishu','settings','go-owner:weixin','settings',
         'team:tables','team:host','team:member',
         'heartbeat:construct','settings','heartbeat:telegram','heartbeat:group-status','heartbeat:clear-skipped','heartbeat:start','go-heartbeat-start',
     ]);

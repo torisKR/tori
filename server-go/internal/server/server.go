@@ -131,7 +131,6 @@ import (
 	"github.com/yetone/alma/server-go/internal/proxy"
 	"github.com/yetone/alma/server-go/internal/ptchost"
 	"github.com/yetone/alma/server-go/internal/ptcstats"
-	"github.com/yetone/alma/server-go/internal/raftbridge"
 	"github.com/yetone/alma/server-go/internal/rearview"
 	"github.com/yetone/alma/server-go/internal/refs"
 	"github.com/yetone/alma/server-go/internal/remotehosts"
@@ -263,7 +262,6 @@ type Server struct {
 	DiscordBrain  *discordbridge.Service          // the Discord bot's DiscordBridge, unless ALMA_NODE_DISCORD=1
 	FeishuBrain   *feishubridge.Service           // the Feishu / Lark bot's FeishuBridge, unless ALMA_NODE_FEISHU=1
 	WeixinBrain   *weixinbridge.Service           // the WeChat bot's WeixinBridge, unless ALMA_NODE_WEIXIN=1
-	Raft          *raftbridge.Service             // the raft.build agent's RaftBridge (G284), unless ALMA_NODE_RAFT_BOT=1
 	PluginChats   *pluginchannels.Service         // chats that plugins carry in (#382)
 	Dingtalk      *dingtalk.Service               // the DingTalk robot (yetone/alma-releases#960): Go's alone
 	Crystal       *crystal.Service                // 结晶 routes and turn-end extractor (B21)
@@ -2166,28 +2164,6 @@ func New(cfg Config) *Server {
 		}
 	}
 	s.PluginChats = s.newPluginChannels()
-	// G284: the raft.build agent (RaftBridge) is Go's; Node makes none.
-	if raftOwned(r) {
-		home, _ := os.UserHomeDir()
-		s.Raft = raftbridge.New(raftbridge.Config{
-			DB:       s.DB,
-			Settings: s.Settings.Stored,
-			DataDir:  s.cfg.DataDir,
-			WSURL:    func() string { return "ws://127.0.0.1:" + strconv.Itoa(cfg.PublicPort) + "/ws/threads" },
-			Home:     home,
-			Logf:     log.Printf,
-			Owned:    true,
-		})
-		prev := s.Settings.AfterWrite
-		s.Settings.AfterWrite = func(previous, current *jsonx.Object) {
-			if prev != nil {
-				prev(previous, current)
-			}
-			if !secrets.CredentialsDisabled() {
-				s.Raft.SettingsWritten(previous, current)
-			}
-		}
-	}
 	wx := &weixin.Service{DataDir: s.cfg.DataDir, Node: s.Bridge.Weixin, NodeUp: nodeUp}
 	if s.WeixinBrain != nil && s.WeixinBrain.BotInGo() {
 		wx.Bot = s.WeixinBrain
@@ -3078,13 +3054,6 @@ func (s *Server) Run(ctx context.Context) error {
 			}
 		}()
 	}
-	if !secrets.CredentialsDisabled() && s.raftGo() {
-		go func() { // G284: the boot's initializeRaftBot
-			if s.goReady(ctx) == nil {
-				s.Raft.Boot()
-			}
-		}()
-	}
 	if !secrets.CredentialsDisabled() && s.DiscordBrain != nil && s.DiscordBrain.BotInGo() {
 		go func() { // G21b: the boot's initializeDiscordBot
 			if s.goReady(ctx) == nil {
@@ -3245,9 +3214,6 @@ func (s *Server) stopServices(budget time.Duration) {
 	}
 	if s.PluginChats != nil {
 		stop("plugin-channels", s.PluginChats.Close)
-	}
-	if s.Raft != nil {
-		stop("raft", s.Raft.Close)
 	}
 	if s.Dingtalk != nil {
 		stop("dingtalk", s.Dingtalk.Close)
