@@ -54,7 +54,10 @@ const (
 
 type LocalBuild struct {
 	ProductName, AppID, Version, Target string
-	NativeIdentityVerified, Preview     bool
+	NativeIdentityVerified              bool
+	// Explicit manual opt-in for the already signed installed preview channel.
+	// False selects stable only; true never changes a stable installation channel.
+	PreviewOptIn bool
 	// The future reviewed packager must bind the separate signed pre-package
 	// build identity to the actual native executable. The final release
 	// envelope includes post-build installer hashes/GitHub IDs and cannot
@@ -182,7 +185,7 @@ func CheckOfficial(ctx context.Context, local LocalBuild) Result {
 func supported(l LocalBuild) bool {
 	_, ok := version(l.Version)
 	_, _, targetOK := platform(l.Target)
-	return l.NativeIdentityVerified && !l.Preview && l.ProductName == productName && l.AppID == appID && ok && targetOK
+	return l.NativeIdentityVerified && l.ProductName == productName && l.AppID == appID && ok && targetOK
 }
 func check(ctx context.Context, l LocalBuild, key ed25519.PublicKey, tr http.RoundTripper) Result {
 	fail := Result{Status: VerificationFailed}
@@ -210,77 +213,27 @@ func check(ctx context.Context, l LocalBuild, key ed25519.PublicKey, tr http.Rou
 	if !ok || idNumber(repo["id"]) != repositoryID || str(repo, "full_name") != repository || str(repo, "url") != api {
 		return fail
 	}
-	rel, ok := getJSON(ctx, client, api+"/releases/latest")
-	if !ok {
-		return fail
-	}
-	releaseID := idNumber(rel["id"])
-	tag := str(rel, "tag_name")
-	if releaseID == "" || str(rel, "url") != api+"/releases/"+releaseID || !exactFalse(rel["draft"]) || !exactFalse(rel["prerelease"]) || !strings.HasPrefix(tag, "v") {
-		return fail
-	}
-	if _, ok := version(strings.TrimPrefix(tag, "v")); !ok {
-		return fail
-	}
-	rows, ok := releaseAssets(rel["assets"], tag)
-	if !ok {
-		return fail
-	}
-	m, ok := rows[manifestName]
-	if !ok || m.size > maxManifest {
-		return fail
-	}
-	raw, ok := getBytes(ctx, client, m.releaseURL, maxManifest, true)
-	if !ok || int64(len(raw)) != m.size || digestBytes(raw) != m.digest {
-		return fail
-	}
-	p, payloadSHA, ok := verifyEnvelope(raw, key)
-	if !ok || str(p, "tag") != tag || str(p, "release_id") != releaseID {
-		return fail
-	}
-	// Verify the repository-owned tag resolves to the exact signed commit.
-	ref, ok := getJSON(ctx, client, api+"/git/ref/tags/"+tag)
-	if !ok || str(ref, "ref") != "refs/tags/"+tag || str(ref, "url") != api+"/git/refs/tags/"+tag {
-		return fail
-	}
-	obj, ok := ref["object"].(map[string]any)
-	if !ok || str(obj, "type") != "commit" || str(obj, "sha") != str(p, "source_commit") || str(obj, "url") != api+"/git/commits/"+str(p, "source_commit") {
-		return fail
-	}
-	// This initial checker accepts lightweight tags only. An annotated tag
-	// requires exact tag-object verification and is not silently accepted.
-	// Bind the claimed source tree to the same exact repository commit object.
-	sha := str(p, "source_commit")
-	commit, ok := getJSON(ctx, client, api+"/git/commits/"+sha)
-	if !ok || str(commit, "sha") != sha || str(commit, "url") != api+"/git/commits/"+sha {
-		return fail
-	}
-	tree, ok := commit["tree"].(map[string]any)
-	if !ok || str(tree, "sha") != str(p, "source_tree") || str(tree, "url") != api+"/git/trees/"+str(p, "source_tree") {
-		return fail
-	}
-	assets, ok := signedAssets(p["assets"], tag)
-	if !ok || len(rows) != len(assets)+1 {
-		return fail
-	}
-	var selected *asset
-	for i := range assets {
-		a := assets[i]
-		r, ok := rows[a.name]
-		if !ok || r.id != a.id || r.size != a.size || r.digest != a.digest || r.releaseURL != a.releaseURL {
+	var found publishedCandidate
+	if installed.Channel == "preview" {
+		found, ok = discoverPreview(ctx, client, l.Target, key)
+	} else {
+		rel, seen := getJSON(ctx, client, api+"/releases/latest")
+		if !seen {
 			return fail
 		}
-		if a.target == l.Target {
-			selected = &a
-		}
+		found, ok = verifyPublishedMetadata(ctx, client, rel, "stable", l.Target, key)
 	}
-	if selected == nil {
+	if !ok || found.selected == nil || found.identity.Channel != installed.Channel {
 		return fail
 	}
-	remote := identityFrom(p, payloadSHA)
+	if !verifyOfficialSource(ctx, client, found.payload, found.identity.Tag) {
+		return fail
+	}
+	remote := found.identity
+	selected := found.selected
 	// Equal/current means the exact signed installed release, not merely a
-	// matching native numeric version. A candidate must advance both signed
-	// sequence and numeric base, and come from a different source commit.
+	// matching native numeric version. Stable advances base and sequence;
+	// preview may keep its base, but must advance sequence and source.
 	status := SignedCandidate
 	if sameInstalledBuild(remote, installed) {
 		status = Current
@@ -293,7 +246,7 @@ func check(ctx context.Context, l LocalBuild, key ed25519.PublicKey, tr http.Rou
 	if prior != nil && remote != prior.Release && !strictlyNewer(prior.Release, remote) {
 		return fail
 	}
-	return Result{Status: status, Version: str(p, "version"), asset: selected, observation: &verifiedObservation{installed.PayloadSHA256, digestBytes(key), l.Target, remote}}
+	return Result{Status: status, Version: remote.BuildVersion, asset: selected, observation: &verifiedObservation{installed.PayloadSHA256, digestBytes(key), l.Target, remote}}
 }
 
 func identityFrom(p map[string]any, payloadSHA string) releaseIdentity {
@@ -311,24 +264,39 @@ func sameInstalledBuild(a, b releaseIdentity) bool {
 	return a == b
 }
 
-func strictlyNewer(old, new releaseIdentity) bool {
-	if new.Sequence <= old.Sequence || new.SourceCommit == old.SourceCommit {
-		return false
-	}
-	for i := range old.Version {
-		if new.Version[i] != old.Version[i] {
-			return new.Version[i] > old.Version[i]
+func compareVersion(a, b [3]int64) int {
+	for i := range a {
+		if a[i] > b[i] {
+			return 1
+		}
+		if a[i] < b[i] {
+			return -1
 		}
 	}
-	return false
+	return 0
 }
+func strictlyNewer(old, new releaseIdentity) bool {
+	if old.Channel != new.Channel || new.Sequence <= old.Sequence || new.SourceCommit == old.SourceCommit {
+		return false
+	}
+	c := compareVersion(new.Version, old.Version)
+	return c > 0 || (c == 0 && old.Channel == "preview")
+}
+
 func installedIdentity(l LocalBuild, key ed25519.PublicKey) (releaseIdentity, bool) {
 	var zero releaseIdentity
 	if !supported(l) || !validPublicKey(key) {
 		return zero, false
 	}
 	p, hash, ok := verifySignedPayload(l.SignedInstalledIdentity, key, installedDomain)
-	if !ok || !exact(p, "schema_version", "repository", "repository_id", "product_name", "app_id", "target", "channel", "version", "build_version", "tag", "release_sequence", "source_commit", "source_tree", "source_ci_run_id", "source_ci_run_attempt", "build_run_id") || !stableBuildFields(p) || str(p, "version") != l.Version || str(p, "target") != l.Target {
+	if !ok || !exact(p, "schema_version", "repository", "repository_id", "product_name", "app_id", "target", "channel", "version", "build_version", "tag", "release_sequence", "source_commit", "source_tree", "source_ci_run_id", "source_ci_run_attempt", "build_run_id") || !buildFields(p) || str(p, "version") != l.Version || str(p, "target") != l.Target {
+		return zero, false
+	}
+	channel := "stable"
+	if l.PreviewOptIn {
+		channel = "preview"
+	}
+	if str(p, "channel") != channel {
 		return zero, false
 	}
 	return identityFrom(p, hash), true
@@ -437,13 +405,23 @@ func verifySignedPayload(raw []byte, key ed25519.PublicKey, signingDomain string
 	}
 	return p, digestBytes(payload), true
 }
-func stableBuildFields(p map[string]any) bool {
-	if idNumber(p["schema_version"]) != "1" || str(p, "repository") != repository || str(p, "repository_id") != repositoryID || str(p, "product_name") != productName || str(p, "app_id") != appID || str(p, "channel") != "stable" {
+func buildFields(p map[string]any) bool {
+	if idNumber(p["schema_version"]) != "1" || str(p, "repository") != repository || str(p, "repository_id") != repositoryID || str(p, "product_name") != productName || str(p, "app_id") != appID {
 		return false
 	}
 	v := str(p, "version")
-	_, ok := version(v)
-	if !ok || str(p, "build_version") != v || str(p, "tag") != "v"+v || !validHex(str(p, "source_commit"), 40) || !validHex(str(p, "source_tree"), 40) {
+	if _, ok := version(v); !ok || !validHex(str(p, "source_commit"), 40) || !validHex(str(p, "source_tree"), 40) {
+		return false
+	}
+	build := v
+	switch str(p, "channel") {
+	case "stable":
+	case "preview":
+		build += "-preview.g" + str(p, "source_commit")
+	default:
+		return false
+	}
+	if str(p, "build_version") != build || str(p, "tag") != "v"+build {
 		return false
 	}
 	for _, k := range []string{"release_sequence", "source_ci_run_id", "build_run_id"} {
@@ -451,12 +429,13 @@ func stableBuildFields(p map[string]any) bool {
 			return false
 		}
 	}
-	_, ok = number(p["source_ci_run_attempt"], 1000)
+	_, ok := number(p["source_ci_run_attempt"], 1000)
 	return ok
 }
+
 func verifyEnvelope(raw []byte, key ed25519.PublicKey) (map[string]any, string, bool) {
 	p, hash, ok := verifySignedPayload(raw, key, domain)
-	if !ok || !exact(p, "schema_version", "repository", "repository_id", "product_name", "app_id", "channel", "version", "build_version", "tag", "release_sequence", "source_commit", "source_tree", "source_ci_run_id", "source_ci_run_attempt", "build_run_id", "release_id", "assets") || !stableBuildFields(p) || !id(str(p, "release_id")) {
+	if !ok || !exact(p, "schema_version", "repository", "repository_id", "product_name", "app_id", "channel", "version", "build_version", "tag", "release_sequence", "source_commit", "source_tree", "source_ci_run_id", "source_ci_run_attempt", "build_run_id", "release_id", "assets") || !buildFields(p) || !id(str(p, "release_id")) {
 		return nil, "", false
 	}
 	return p, hash, true
@@ -531,7 +510,7 @@ func releaseAssets(v any, tag string) (map[string]asset, bool) {
 	}
 	return out, true
 }
-func decodeObject(b []byte, max int) (map[string]any, bool) {
+func decodeJSON(b []byte, max int) (any, bool) {
 	if len(b) == 0 || len(b) > max || !utf8.Valid(b) {
 		return nil, false
 	}
@@ -545,9 +524,17 @@ func decodeObject(b []byte, max int) (map[string]any, bool) {
 	if _, e = d.Token(); e != io.EOF {
 		return nil, false
 	}
+	return v, true
+}
+func decodeObject(b []byte, max int) (map[string]any, bool) {
+	v, ok := decodeJSON(b, max)
+	if !ok {
+		return nil, false
+	}
 	m, ok := v.(map[string]any)
 	return m, ok
 }
+
 func decodeValue(d *json.Decoder, depth int, budget *int) (any, error) {
 	*budget--
 	if *budget < 0 || depth > 20 {
@@ -650,4 +637,29 @@ func getBytes(ctx context.Context, c *http.Client, u string, max int64, allowCDN
 		return b, e == nil && int64(len(b)) <= max
 	}
 	return nil, false
+}
+
+func verifyOfficialSource(ctx context.Context, client *http.Client, p map[string]any, tag string) bool {
+	// Verify the repository-owned tag resolves to the exact signed commit.
+	ref, ok := getJSON(ctx, client, api+"/git/ref/tags/"+tag)
+	if !ok || str(ref, "ref") != "refs/tags/"+tag || str(ref, "url") != api+"/git/refs/tags/"+tag {
+		return false
+	}
+	obj, ok := ref["object"].(map[string]any)
+	if !ok || str(obj, "type") != "commit" || str(obj, "sha") != str(p, "source_commit") || str(obj, "url") != api+"/git/commits/"+str(p, "source_commit") {
+		return false
+	}
+	// This initial checker accepts lightweight tags only. An annotated tag
+	// requires exact tag-object verification and is not silently accepted.
+	// Bind the claimed source tree to the same exact repository commit object.
+	sha := str(p, "source_commit")
+	commit, ok := getJSON(ctx, client, api+"/git/commits/"+sha)
+	if !ok || str(commit, "sha") != sha || str(commit, "url") != api+"/git/commits/"+sha {
+		return false
+	}
+	tree, ok := commit["tree"].(map[string]any)
+	if !ok || str(tree, "sha") != str(p, "source_tree") || str(tree, "url") != api+"/git/trees/"+str(p, "source_tree") {
+		return false
+	}
+	return true
 }
