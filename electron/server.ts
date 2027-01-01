@@ -857,7 +857,7 @@ import { generateActivityReport } from './services/activityReport';
 import { pluginHooks } from './plugins/hooks';
 import { transformSystemPrompt, transformTurnParams, wantsTurnParams } from './plugins/turnTransforms';
 import { setIsolatedThreadLookup } from './plugins/isolation';
-import { cloudSyncService } from './cloud-sync/cloudSyncService';
+import { cloudSyncUnavailable } from './cloud-sync/cloudSyncService';
 import { executeStatusBarCommand, setStatusBarCommandExecutor, statusBarManager } from './plugins/statusBarManager';
 import {
     executeCommand,
@@ -5130,7 +5130,6 @@ export class APIServer {
         this.setupRoutes();
         this.setupTodoManager();
         this.setupMCPResourcesSync();
-        cloudSyncService.start();
         this.setupACPToolCallUpdateHandler();
         this.setupThreadToolBroadcasts();
         this.setupBackgroundTaskResume();
@@ -46572,44 +46571,22 @@ Return a JSON array of 4-5 suggestion strings.`;
         }
     }
 
-    // Cloud sync endpoints (experimental)
+    // Cloud sync remains unavailable in independent Tori; never consult a
+    // legacy home/config or settings snapshot, even outside preview routing.
     private getCloudSyncState(_req: express.Request, res: express.Response) {
-        try {
-            res.json(cloudSyncService.getState());
-        } catch (e: any) {
-            res.status(500).json({ error: e?.message || String(e) });
-        }
+        res.status(503).json(cloudSyncUnavailable());
     }
 
-    private enableCloudSync(req: express.Request, res: express.Response) {
-        try {
-            const { syncDir } = req.body ?? {};
-            if (typeof syncDir === 'string' && syncDir.trim().length > 0) {
-                cloudSyncService.setSyncDir(syncDir.trim());
-            }
-            const state = cloudSyncService.setEnabled(true);
-            res.json(state);
-        } catch (e: any) {
-            res.status(500).json({ error: e?.message || String(e) });
-        }
+    private enableCloudSync(_req: express.Request, res: express.Response) {
+        res.status(503).json(cloudSyncUnavailable());
     }
 
     private disableCloudSync(_req: express.Request, res: express.Response) {
-        try {
-            const state = cloudSyncService.setEnabled(false);
-            res.json(state);
-        } catch (e: any) {
-            res.status(500).json({ error: e?.message || String(e) });
-        }
+        res.status(503).json(cloudSyncUnavailable());
     }
 
-    private async pushCloudSyncSnapshot(_req: express.Request, res: express.Response) {
-        try {
-            await cloudSyncService.pushSnapshot();
-            res.json({ success: true });
-        } catch (e: any) {
-            res.status(500).json({ error: e?.message || String(e) });
-        }
+    private pushCloudSyncSnapshot(_req: express.Request, res: express.Response) {
+        res.status(503).json(cloudSyncUnavailable());
     }
 
     // Import all data from backup

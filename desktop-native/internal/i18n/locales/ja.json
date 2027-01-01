@@ -2184,6 +2184,8 @@
         "data": {
             "title": "データ",
             "cloudSync": "クラウド同期",
+            "cloudSyncUnavailable": "この独立した Tori ビルドではクラウド同期を利用できません。",
+            "cloudSyncUnavailableDescription": "既存の設定やファイルは変更されません。",
             "experimentalFeature": "試験運用中",
             "enableCloudSync": "複数のコンピュータで設定を同期",
             "enableCloudSyncDesc": "クラウドドライブが同期するフォルダを使います。",

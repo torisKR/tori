@@ -2200,6 +2200,8 @@
         "data": {
             "title": "Dữ liệu",
             "cloudSync": "Đồng bộ đám mây",
+            "cloudSyncUnavailable": "Tính năng đồng bộ đám mây không khả dụng trong bản Tori độc lập này.",
+            "cloudSyncUnavailableDescription": "Các cài đặt và tệp hiện có được giữ nguyên.",
             "experimentalFeature": "Thử nghiệm",
             "enableCloudSync": "Đồng bộ cài đặt giữa các máy tính",
             "enableCloudSyncDesc": "Qua một thư mục được ổ đĩa đám mây của bạn đồng bộ.",
