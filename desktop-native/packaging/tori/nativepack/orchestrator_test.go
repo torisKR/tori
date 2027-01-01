@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/base32"
 	"errors"
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/yetone/alma/desktop-native/packaging/tori/payloadverify"
@@ -33,6 +35,7 @@ func (x *testDriver) prepareReviewed(c completeContract, artifact string) (prepa
 	w := preparedWorkspace{
 		AllocationID: c.OutputAllocationID, OwnershipProofSHA256: c.OutputOwnershipProofSHA256,
 		PayloadManifestSHA256: c.PayloadManifestSHA256, InventorySHA256: c.InventorySHA256, Artifact: artifact,
+		NodeCompileReceiptSHA256: c.NodeCompileReceiptSHA256, NodeCompileInventorySHA256: c.NodeCompileInventorySHA256,
 		SourceCommit: c.SourceCommit, SourceTree: c.SourceTree, Target: c.Identity.Target, BuildVersion: c.BuildVersion,
 		NativeLayoutProofSHA256: c.NativeLayoutProofSHA256, ToolchainProofSHA256: c.ToolchainProofSHA256,
 		PayloadSignatureProofSHA256: c.PayloadSignatureProofSHA256, NSISScriptReviewSHA256: c.NSISScriptReviewSHA256,
@@ -66,7 +69,10 @@ func syntheticComplete(t *testing.T, target string) (completeContract, artifactC
 	q, r := reportFor(t, target)
 	id := q.Identity
 	files := append([]payloadverify.FileEvidence(nil), r.Files...)
-	for _, kv := range [][2]string{{"node-server", "server/server.cjs"}, {"node-worker", "server/workers/a.cjs"}, {"dependency", "node_modules/one/index.js"}, {"native-dependency", "node_modules/two/native.node"}} {
+	for _, kv := range [][2]string{{"node-server", "lib/server.mjs"},
+		{"node-worker", "lib/embedding.worker.js"}, {"node-worker", "lib/jpegEncoder.worker.js"}, {"node-worker", "lib/messageScan.worker.js"}, {"node-worker", "lib/presentationCompiler.worker.js"}, {"node-worker", "lib/presentationMaterialExtractor.worker.js"}, {"node-worker", "lib/presentationRenderer.worker.js"}, {"node-worker", "lib/whisper.worker.js"},
+		{"node-chunk", "lib/chunk-ABCDEFG2.mjs"}, {"node-chunk", "lib/chunk-HIJKLMN3.mjs"},
+		{"dependency", "node_modules/one/index.js"}, {"native-dependency", "node_modules/two/native.node"}} {
 		files = append(files, payloadverify.FileEvidence{Role: kv[0], Path: id.BackendDirectory + "/" + kv[1], SHA256: d("1"), Size: 10, Mode: "0600"})
 	}
 	if id.MacOS != nil {
@@ -75,6 +81,12 @@ func syntheticComplete(t *testing.T, target string) (completeContract, artifactC
 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
 	c := completeContract{Identity: id, SourceCommit: commit, SourceTree: tree, BuildVersion: "0.1.0-preview.g" + commit, PayloadManifestSHA256: d("3"), AdmissionSignatureProofSHA256: d("4"), RedistributionProofSHA256: d("5"), RuntimeAdmissionProofSHA256: d("6"), OwnershipReviewProofSHA256: d("7"), ToolchainProofSHA256: d("8"), Files: files, Ownership: completeOwnership(id, "0.1.0-preview.g"+commit, files)}
 	c.InventorySHA256 = inventoryDigest(files)
+	compileRows, err := splitCompileInventory(id.BackendDirectory, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.NodeCompileReceiptSHA256 = d("d")
+	c.NodeCompileInventorySHA256 = canonicalDigest(compileRows)
 	c.CommandPlanSHA256 = canonicalDigest(toolPlan(id, artifactName(id, c.BuildVersion), files))
 	c.OwnershipPlanSHA256 = canonicalDigest(c.Ownership)
 	c.PayloadSignatureProofSHA256 = d("0")[:63] + "1"
@@ -203,7 +215,7 @@ func TestToriNativeRecipeCompleteWindowsVersionOwnership(t *testing.T) {
 }
 
 func TestToriNativeRecipePreparedWorkspaceExplicitProofBindings(t *testing.T) {
-	for _, field := range []string{"NativeLayoutProofSHA256", "ToolchainProofSHA256", "PayloadSignatureProofSHA256", "NSISScriptReviewSHA256", "CommandPlanSHA256", "OwnershipPlanSHA256"} {
+	for _, field := range []string{"NativeLayoutProofSHA256", "ToolchainProofSHA256", "PayloadSignatureProofSHA256", "NSISScriptReviewSHA256", "CommandPlanSHA256", "OwnershipPlanSHA256", "NodeCompileReceiptSHA256", "NodeCompileInventorySHA256"} {
 		if _, exists := reflect.TypeOf(preparedWorkspace{}).FieldByName(field); !exists {
 			t.Errorf("prepared workspace lacks %s binding", field)
 		}
@@ -212,7 +224,7 @@ func TestToriNativeRecipePreparedWorkspaceExplicitProofBindings(t *testing.T) {
 
 func TestToriNativeRecipePreparedWorkspaceMismatchesStopBeforeTools(t *testing.T) {
 	for _, target := range []string{"macos-arm64", "windows-x64"} {
-		for _, field := range []string{"SourceCommit", "SourceTree", "Target", "BuildVersion", "NativeLayoutProofSHA256", "ToolchainProofSHA256", "PayloadSignatureProofSHA256", "NSISScriptReviewSHA256", "CommandPlanSHA256", "OwnershipPlanSHA256"} {
+		for _, field := range []string{"SourceCommit", "SourceTree", "Target", "BuildVersion", "NativeLayoutProofSHA256", "ToolchainProofSHA256", "PayloadSignatureProofSHA256", "NSISScriptReviewSHA256", "CommandPlanSHA256", "OwnershipPlanSHA256", "NodeCompileReceiptSHA256", "NodeCompileInventorySHA256"} {
 			t.Run(target+"/"+field, func(t *testing.T) {
 				c, f := syntheticComplete(t, target)
 				x := &testDriver{final: f, mutateWorkspace: func(w *preparedWorkspace) {
@@ -221,6 +233,90 @@ func TestToriNativeRecipePreparedWorkspaceMismatchesStopBeforeTools(t *testing.T
 				got, e := runAdmitted(testAdmission{c: c}, x)
 				if e == nil || got != (artifactCandidate{}) || len(x.events) != 1 {
 					t.Fatal("mismatched workspace invoked tools", e, x.events)
+				}
+			})
+		}
+	}
+}
+
+// Rebind the other synthetic proofs, but never the independently reviewed
+// compile receipt or its file-inventory digest. A correct-looking extra
+// chunk or a single missing chunk must still be refused before the driver.
+func rebindOtherAdmissionProofs(c *completeContract) {
+	sort.Slice(c.Files, func(i, j int) bool { return c.Files[i].Path < c.Files[j].Path })
+	c.InventorySHA256 = inventoryDigest(c.Files)
+	c.Ownership = completeOwnership(c.Identity, c.BuildVersion, c.Files)
+	c.CommandPlanSHA256 = canonicalDigest(toolPlan(c.Identity, artifactName(c.Identity, c.BuildVersion), c.Files))
+	c.OwnershipPlanSHA256 = canonicalDigest(c.Ownership)
+}
+
+func removeSplitLeaf(c *completeContract, rel string) {
+	for i, f := range c.Files {
+		if f.Path == c.Identity.BackendDirectory+"/"+rel {
+			c.Files = append(c.Files[:i], c.Files[i+1:]...)
+			return
+		}
+	}
+}
+
+func addSplitLeaf(c *completeContract, relative, role string) {
+	c.Files = append(c.Files, payloadverify.FileEvidence{Role: role, Path: c.Identity.BackendDirectory + "/" + relative, SHA256: d("1"), Size: 10, Mode: "0600"})
+}
+
+func TestToriNativeRecipeCompleteSplitInventoryRefusals(t *testing.T) {
+	for _, target := range []string{"macos-arm64", "windows-x64"} {
+		for _, tc := range []struct {
+			name    string
+			mutate  func(*completeContract)
+			wantErr string
+		}{
+			{"no server", func(c *completeContract) { removeSplitLeaf(c, "lib/server.mjs") }, "missing split server"},
+			{"no worker", func(c *completeContract) { removeSplitLeaf(c, "lib/whisper.worker.js") }, "missing exact split worker"},
+			{"no chunks", func(c *completeContract) {
+				removeSplitLeaf(c, "lib/chunk-ABCDEFG2.mjs")
+				removeSplitLeaf(c, "lib/chunk-HIJKLMN3.mjs")
+			}, "missing split server or chunk"},
+			{"single missing chunk", func(c *completeContract) { removeSplitLeaf(c, "lib/chunk-ABCDEFG2.mjs") }, "independently reviewed split compiler inventory"},
+			{"extra valid chunk", func(c *completeContract) { addSplitLeaf(c, "lib/chunk-OPQRSTU4.mjs", "node-chunk") }, "independently reviewed split compiler inventory"},
+			{"changed chunk bytes hash", func(c *completeContract) {
+				for i := range c.Files {
+					if c.Files[i].Role == "node-chunk" {
+						c.Files[i].SHA256 = d("e")
+						break
+					}
+				}
+			}, "independently reviewed split compiler inventory"},
+			{"extra worker", func(c *completeContract) { addSplitLeaf(c, "lib/extra.worker.js", "node-worker") }, "unexpected, mismatched or excessive"},
+			{"extra file disguised as dependency", func(c *completeContract) { addSplitLeaf(c, "lib/other.js", "dependency") }, "unexpected, mismatched or excessive"},
+			{"chunk disguised as dependency", func(c *completeContract) {
+				removeSplitLeaf(c, "lib/chunk-ABCDEFG2.mjs")
+				addSplitLeaf(c, "lib/chunk-ABCDEFG2.mjs", "dependency")
+			}, "unexpected, mismatched or excessive"},
+			{"malformed chunk", func(c *completeContract) { addSplitLeaf(c, "lib/chunk-xxxxxxx2.mjs", "node-chunk") }, "unexpected, mismatched or excessive"},
+			{"case-folded chunk alias", func(c *completeContract) { addSplitLeaf(c, "lib/chunk-abcdefg2.mjs", "node-chunk") }, "invalid complete native admission shape"},
+			{"chunk outside lib", func(c *completeContract) { addSplitLeaf(c, "node_modules/chunk-OPQRSTU4.mjs", "node-chunk") }, "outside exact backend lib path"},
+			{"legacy server", func(c *completeContract) {
+				removeSplitLeaf(c, "lib/server.mjs")
+				addSplitLeaf(c, "server/server.cjs", "node-server")
+			}, "outside exact backend lib path"},
+			{"too many split leaves", func(c *completeContract) {
+				enc := base32.StdEncoding.WithPadding(base32.NoPadding)
+				for i := 0; i < 499; i++ {
+					name := enc.EncodeToString([]byte{0x80, byte(i >> 8), byte(i), 0, 0})
+					addSplitLeaf(c, "lib/chunk-"+name+".mjs", "node-chunk")
+				}
+			}, "unexpected, mismatched or excessive"},
+			{"missing compile receipt proof", func(c *completeContract) { c.NodeCompileReceiptSHA256 = "" }, "missing independently reviewed admission proof"},
+			{"different compile projection proof", func(c *completeContract) { c.NodeCompileInventorySHA256 = d("f") }, "independently reviewed split compiler inventory"},
+		} {
+			t.Run(target+"/"+tc.name, func(t *testing.T) {
+				c, f := syntheticComplete(t, target)
+				tc.mutate(&c)
+				rebindOtherAdmissionProofs(&c)
+				x := &testDriver{final: f}
+				got, err := runAdmitted(testAdmission{c: c}, x)
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) || got != (artifactCandidate{}) || len(x.events) != 0 {
+					t.Fatalf("split inventory invalid admission entered driver or wrong error: got=%v err=%v events=%v", got, err, x.events)
 				}
 			})
 		}
