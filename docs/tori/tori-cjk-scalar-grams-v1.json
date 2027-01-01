@@ -1,0 +1,11 @@
+{
+  "algorithm": "tori-cjk-scalar-grams-v1",
+  "description": "Original deterministic CJK character-unit unigram and adjacent bigram tokenization. No dictionary, model, ICU, normalization, locale or external dependencies.",
+  "rangesHex": {
+    "eastAsian": [["3005","3005"],["3007","3007"],["3041","3096"],["309D","309F"],["30A1","30FA"],["30FC","30FF"],["31F0","31FF"],["3400","4DBF"],["4E00","9FFF"],["F900","FAFF"],["FF66","FF9D"],["1B000","1B16F"],["20000","3347F"]],
+    "hangul": [["1100","11FF"],["3130","318F"],["A960","A97F"],["AC00","D7A3"],["D7B0","D7FF"],["FFA0","FFDC"]],
+    "suffixModifier": [["3099","309A"],["FE00","FE0F"],["FF9E","FF9F"],["E0100","E01EF"]]
+  },
+  "rules": ["Input must be valid Unicode scalar text; invalid UTF-8 or unpaired UTF-16 surrogates are rejected, not normalized.","Classify only the explicitly listed ranges; ranges intentionally include some unassigned values, not dynamic Unicode script properties.","Keep non-CJK spans unchanged; no case folding, NFC/NFKC, language guessing or whitespace trimming.","CJK units are one listed scalar plus following suffixModifier scalars; an unassociated modifier stays in a non-CJK span.","Split runs at non-CJK spans and East Asian/Hangul family boundary; Han and Kana are one East Asian family.","Emit each run's unigrams and adjacent overlapping bigrams in order: u0, u0u1, u1, u1u2, ..., uk. Preserve duplicate terms.","Join emitted terms and unchanged non-CJK spans with U+0020. Empty and entirely non-CJK strings remain unchanged.","Use the identical function for indexing and querying. Exact FTS5 search semantics, Unicode61 support for new scalar ranges, storage expansion, migration and ranking require separate QA."],
+  "ftsVersionProposed": "7"
+}

@@ -87,6 +87,8 @@ jobs:
         run: |
           node --test tools/test_tori_node_speech_preview.mjs tools/test_tori_node_background_preview.mjs tools/test_tori_raft_exclusion.mjs tools/test_tori_direct_dependency_pins.mjs
           node --experimental-strip-types --test tools/test_tori_cloud_sync_exclusion.mjs
+          node --test tests/tori-tokenizer/tokenizer.test.mjs
+          TORI_TEST_GO="$(command -v go)" TORI_TEST_NODE="$(command -v node)" python3 tests/tori-tokenizer/differential.py
       - name: Test private Go component stage builder and independent verifier
         env:
           GO111MODULE: 'off'
@@ -216,9 +218,11 @@ jobs:
           export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-schema-preview.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
-          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/schema -run '^(TestToriPreviewSchema.*|TestPendingLeavesDataToNode|TestInGoKillSwitch|TestOldProvidersTableKeepsLaterColumns|TestG444RemoveNoOutputNotices)$' -count=1 -v -timeout=120s
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/schema -run '^(TestToriPreviewSchema.*|TestToriFreshBase.*|TestToriFreshOrdinary.*|TestPendingLeavesDataToNode|TestInGoKillSwitch|TestOldProvidersTableKeepsLaterColumns|TestG444RemoveNoOutputNotices)$' -count=1 -v -timeout=120s
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -p 2 -count=3 ./internal/torifts
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" vet -mod=readonly -p 2 ./internal/torifts
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -p 2 -count=3 ./internal/toritokenizer
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" vet -mod=readonly -p 2 ./internal/toritokenizer
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -p 2 -count=3 ./internal/torichildlaunch
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" vet -mod=readonly -p 2 ./internal/torichildlaunch
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" -C internal/selfupdate test -mod=readonly -p 2 -count=3 launcher_linux_test.go -run '^TestToriLegacyLauncherRefusesBeforeDownloadedCopy$'
