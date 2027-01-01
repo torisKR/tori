@@ -7,6 +7,7 @@
 #endif
 
 #include <sys/types.h>
+#include <sys/file.h>
 #include <sys/acl.h>
 #include <sys/stat.h>
 #include <sys/mount.h>
@@ -151,6 +152,98 @@ static int verify_data(int fd) {
     struct stat s;
     return fstat(fd,&s)==0 && s.st_size==(off_t)sizeof(data);
 }
+/* Read-only checks on independently reopened fixture descriptors. Neither an
+ * advisory lock nor these observed identities confers bootstrap authority. */
+static int same_reopen_snapshot(const struct stat *a,const struct stat *b) {
+    return same_object(a,b) && a->st_gid==b->st_gid &&
+           a->st_size==b->st_size && a->st_flags==b->st_flags &&
+           a->st_mtimespec.tv_sec==b->st_mtimespec.tv_sec &&
+           a->st_mtimespec.tv_nsec==b->st_mtimespec.tv_nsec &&
+           a->st_ctimespec.tv_sec==b->st_ctimespec.tv_sec &&
+           a->st_ctimespec.tv_nsec==b->st_ctimespec.tv_nsec;
+}
+static int read_existing_data(int fd) {
+    char got[sizeof(data)];
+    struct stat s;
+    return fstat(fd,&s)==0 && s.st_size==(off_t)sizeof(data) &&
+           pread(fd,got,sizeof(got),0)==(ssize_t)sizeof(got) &&
+           memcmp(data,got,sizeof(data))==0;
+}
+static int reopened_pair(int original,int reopened,int parent,const char *leaf,
+                         int directory,dev_t device,uid_t uid,const uuid_t owner,
+                         int deny_xattr,const acl_blob *expected0,const acl_blob *expected1,
+                         const acl_blob *different0,const acl_blob *different1) {
+    struct stat a,b;
+    return private_object(original,parent,leaf,directory,device,uid,&a) &&
+           private_object(reopened,parent,leaf,directory,device,uid,&b) &&
+           same_reopen_snapshot(&a,&b) &&
+           observe_acl(original,owner,deny_xattr,expected0,expected1,different0,different1) &&
+           observe_acl(reopened,owner,deny_xattr,expected0,expected1,different0,different1) &&
+           (directory || (read_existing_data(original) && read_existing_data(reopened)));
+}
+static int reopened_markers(int control,int restricted) {
+    unsigned char got=0;
+    if(fgetxattr(control,marker_name,&got,1,0,0)!=1||got!=marker) return 0;
+    errno=0;
+    return fgetxattr(restricted,marker_name,&got,1,0,0)==-1&&errno==ENOATTR;
+}
+static int observe_reopen_lease(int base,int root,int control,int restricted,
+                                const char *leaf,dev_t device,uid_t uid,const uuid_t owner,
+                                const acl_blob *d0,const acl_blob *d1,
+                                const acl_blob *c0,const acl_blob *c1,const char **phase) {
+    int holder=-1,contender=-1,recontrol=-1,rerestricted=-1,ok=0;
+    const int dir_flags=O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK;
+    const int file_flags=O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK;
+    struct stat root_before,control_before,restricted_before,after;
+    *phase="fixture-prelock-snapshot";
+    if(!private_object(root,base,leaf,1,device,uid,&root_before)||
+       !private_object(control,root,control_name,0,device,uid,&control_before)||
+       !private_object(restricted,root,restricted_name,0,device,uid,&restricted_before)) goto done;
+    *phase="reopen-exact-root";
+    // Separate openat calls, not dup/fork-inherited file descriptions.
+    holder=openat(base,leaf,dir_flags);
+    contender=openat(base,leaf,dir_flags);
+    if(holder<0||contender<0||holder==contender||holder==root||contender==root||
+       !reopened_pair(root,holder,base,leaf,1,device,uid,owner,1,d0,d1,c0,c1)||
+       !reopened_pair(root,contender,base,leaf,1,device,uid,owner,1,d0,d1,c0,c1)) goto done;
+    *phase="reopen-exact-regular-files";
+    recontrol=openat(contender,control_name,file_flags);
+    rerestricted=openat(contender,restricted_name,file_flags);
+    if(recontrol<0||rerestricted<0||
+       !reopened_pair(control,recontrol,contender,control_name,0,device,uid,owner,0,c0,c1,d0,d1)||
+       !reopened_pair(restricted,rerestricted,contender,restricted_name,0,device,uid,owner,1,d0,d1,c0,c1)||
+       !reopened_markers(recontrol,rerestricted)) goto done;
+    *phase="independent-holder-exclusive-lock";
+    if(flock(holder,LOCK_EX|LOCK_NB)!=0) goto done;
+    *phase="independent-contender-lock-refusal";
+    errno=0;
+    if(flock(contender,LOCK_EX|LOCK_NB)==0||
+       (errno!=EWOULDBLOCK&&errno!=EAGAIN)) goto done;
+    *phase="close-exclusive-holder";
+    // Close rather than LOCK_UN to observe the actual lock lifetime.
+    int close_result=close(holder);
+    holder=-1; // no retry on an uncertain descriptor after close error
+    if(close_result!=0) goto done;
+    *phase="independent-reacquire-after-close";
+    if(flock(contender,LOCK_EX|LOCK_NB)!=0) goto done;
+    *phase="reopened-locked-object-recheck";
+    if(!reopened_pair(root,contender,base,leaf,1,device,uid,owner,1,d0,d1,c0,c1)||
+       !reopened_pair(control,recontrol,contender,control_name,0,device,uid,owner,0,c0,c1,d0,d1)||
+       !reopened_pair(restricted,rerestricted,contender,restricted_name,0,device,uid,owner,1,d0,d1,c0,c1)||
+       !reopened_markers(recontrol,rerestricted)) goto done;
+    *phase="fixture-postlock-snapshot";
+    if(fstat(root,&after)!=0||!same_reopen_snapshot(&root_before,&after)||
+       fstat(control,&after)!=0||!same_reopen_snapshot(&control_before,&after)||
+       fstat(restricted,&after)!=0||!same_reopen_snapshot(&restricted_before,&after)) goto done;
+    ok=1;
+done:
+    if(ok) *phase="reopened-descriptor-cleanup";
+    if(rerestricted>=0&&close(rerestricted)!=0) ok=0;
+    if(recontrol>=0&&close(recontrol)!=0) ok=0;
+    if(contender>=0&&close(contender)!=0) ok=0;
+    if(holder>=0&&close(holder)!=0) ok=0;
+    return ok;
+}
 static int remove_owned(int parent,const char *leaf,int held,int is_dir,
                         uid_t uid,dev_t dev) {
     struct stat named;
@@ -254,6 +347,7 @@ int main(void) {
        !private_object(restricted,root,restricted_name,0,device,uid,NULL)||
        !observe_acl(root,owner_uuid,1,&d0,&d1,&c0,&c1)||!observe_acl(control,owner_uuid,0,&c0,&c1,&d0,&d1)||
        !observe_acl(restricted,owner_uuid,1,&d0,&d1,&c0,&c1)||!verify_data(restricted)) goto done;
+    if(!observe_reopen_lease(base,root,control,restricted,leaf,device,uid,owner_uuid,&d0,&d1,&c0,&c1,&phase)) goto done;
     ok=1;
 done:
     if(ok) phase="exact-fixture-cleanup";
@@ -285,6 +379,6 @@ done:
         printf("TORI_MAC_RESTRICTIVE_ACL_OBSERVATION status=unsupported-or-failed phase=%s app_ready=false release_ready=false\n",phase);
         return 2;
     }
-    puts("TORI_MAC_RESTRICTIVE_ACL_OBSERVATION status=supported local_apfs=true exact_deny_only_acl=true owner_data_roundtrip=true ordinary_xattr_denied=true no_acl_gate_changed=false app_ready=false release_ready=false");
+    puts("TORI_MAC_RESTRICTIVE_ACL_OBSERVATION status=supported local_apfs=true exact_deny_only_acl=true owner_data_roundtrip=true ordinary_xattr_denied=true reopened_identity_acl=true independent_fd_lock_contended=true lock_reacquired_after_close=true cross_process_lock_verified=false no_acl_gate_changed=false app_ready=false release_ready=false");
     return 0;
 }
