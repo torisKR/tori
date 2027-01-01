@@ -52,10 +52,10 @@ data class TerminalScheme(
     // MARK: Choice
 
     sealed class Choice {
-        /** The Mac's own base46 theme for the current appearance (Alma's stock
+        /** The Mac's own base46 theme for the current appearance (Tori's stock
          *  look when it has none, or one the phone does not know). */
         data object Mac : Choice()
-        /** Alma's stock look, following the phone's appearance. */
+        /** Tori's stock look, following the phone's appearance. */
         data object Alma : Choice()
         data class Scheme(val id: String) : Choice()
 
@@ -76,18 +76,15 @@ data class TerminalScheme(
     }
 
     companion object {
-        /** The desktop's stock look with no base46 theme active
-         *  (src/index.css `:root` / `.dark` fed through buildTerminalThemeFromCSS). */
-        val almaLight = TerminalScheme(
-            id = "alma-light", title = "Alma", isDark = false, background = 0xffffff, foreground = 0x1a1a1a, selection = 0xadd6ff,
-            ansi = listOf(0x000000, 0xe45649, 0x50a14f, 0xc18401, 0x4078f2, 0xa626a4, 0x0184bc, 0x1a1a1a,
-                0xa0a1a7, 0xe45649, 0x50a14f, 0xc18401, 0x4078f2, 0xa626a4, 0x0184bc, 0x1a1a1a),
-        )
-        val almaDark = TerminalScheme(
-            id = "alma-dark", title = "Alma", isDark = true, background = 0x282c34, foreground = 0xdcdfe4, selection = 0x3e4451,
-            ansi = listOf(0x282c34, 0xe06c75, 0x98c379, 0xe5c07b, 0x61afef, 0xc678dd, 0x56b6c2, 0xdcdfe4,
-                0x5c6370, 0xe06c75, 0x98c379, 0xe5c07b, 0x61afef, 0xc678dd, 0x56b6c2, 0xffffff),
-        )
+        /** Original Tori stock terminal; preserve the legacy IDs and stored choice. */
+        private fun stock(id: String, dark: Boolean): TerminalScheme {
+            val source = requireNotNull(base46(id)) { "Missing original Tori terminal palette" }
+            require(source.isDark == dark)
+            return source.copy(id = if (dark) "alma-dark" else "alma-light", title = "Tori Default")
+        }
+        // Lazy because the generated top-level catalog itself constructs TerminalScheme values.
+        val almaLight by lazy { stock("tori-daybreak", false) }
+        val almaDark by lazy { stock("tori-harbor", true) }
 
         val base46: List<TerminalScheme> get() = terminalSchemesBase46
 
@@ -138,8 +135,8 @@ data class TerminalScheme(
         /** Settings row value. */
         fun title(of: Choice): String = when (of) {
             Choice.Mac -> "Same as computer"
-            Choice.Alma -> "Alma"
-            is Choice.Scheme -> base46(of.id)?.title ?: "Alma"
+            Choice.Alma -> "Tori Default"
+            is Choice.Scheme -> base46(of.id)?.title ?: "Tori Default"
         }
 
         fun contrastRatio(a: Int, b: Int): Double {

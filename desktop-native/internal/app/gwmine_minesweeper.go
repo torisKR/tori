@@ -20,9 +20,7 @@ import (
 // opens for them (minesweeper-*, help, scores, record), Win98-styled
 // whatever the app theme is.
 
-func init() {
-	palHooks["open-minesweeper"] = func(a *App) { gwmApp = a; gwmMineOpen() }
-}
+// The inherited themed game is not registered in Tori.
 
 // ---- colours and bevels (minesweeperLevels.ts W98) ----
 

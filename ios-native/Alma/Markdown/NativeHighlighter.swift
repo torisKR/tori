@@ -5,7 +5,7 @@ import UIKit
 /// languages without spinning up JavaScriptCore (`highlight.js`) or WebKit's
 /// HTML DOM parser (`NSAttributedString(.html)`). Typically 50x-200x faster
 /// than Highlightr (~0.5 ms vs 40-120 ms on 20 KB code) with 0 MB JSCore RSS.
-/// Unrecognized exotic languages fall back to Highlightr in `Highlighter`.
+/// Unrecognized exotic languages remain readable plain code in `Highlighter`.
 enum NativeHighlighter {
     private enum Family {
         case cLike, hash, sql, json, yaml, xml, css, diff, markdown
@@ -24,34 +24,34 @@ enum NativeHighlighter {
         let removed: UIColor
         let hunk: UIColor
 
-        // atom-one-dark (matching Highlightr's dark theme)
+        // Original tori-harbor Base16 roles.
         static let dark = Palette(
-            base: UIColor(red: 0.671, green: 0.698, blue: 0.749, alpha: 1),     // #abb2bf
-            keyword: UIColor(red: 0.776, green: 0.471, blue: 0.867, alpha: 1),  // #c678dd
-            string: UIColor(red: 0.596, green: 0.765, blue: 0.475, alpha: 1),   // #98c379
-            comment: UIColor(red: 0.361, green: 0.388, blue: 0.439, alpha: 1),  // #5c6370
-            number: UIColor(red: 0.820, green: 0.604, blue: 0.400, alpha: 1),   // #d19a66
-            type: UIColor(red: 0.898, green: 0.753, blue: 0.482, alpha: 1),     // #e5c07b
-            funcName: UIColor(red: 0.380, green: 0.686, blue: 0.937, alpha: 1), // #61afef
-            attr: UIColor(red: 0.878, green: 0.424, blue: 0.459, alpha: 1),     // #e06c75
-            added: UIColor(red: 0.596, green: 0.765, blue: 0.475, alpha: 1),
-            removed: UIColor(red: 0.878, green: 0.424, blue: 0.459, alpha: 1),
-            hunk: UIColor(red: 0.380, green: 0.686, blue: 0.937, alpha: 1)
+            base: UIColor(hex: 0xE8F4F5),
+            keyword: UIColor(hex: 0xD5AEF5),
+            string: UIColor(hex: 0xA4E2BA),
+            comment: UIColor(hex: 0xAFC3CC),
+            number: UIColor(hex: 0xF8B384),
+            type: UIColor(hex: 0xF6D28D),
+            funcName: UIColor(hex: 0x92CBFA),
+            attr: UIColor(hex: 0xF8B384),
+            added: UIColor(hex: 0xA4E2BA),
+            removed: UIColor(hex: 0xFF9E94),
+            hunk: UIColor(hex: 0x92CBFA)
         )
 
-        // xcode (matching Highlightr's light theme)
+        // Original tori-daybreak Base16 roles.
         static let light = Palette(
-            base: UIColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 1),     // #1c1c1e
-            keyword: UIColor(red: 0.667, green: 0.051, blue: 0.569, alpha: 1),  // #aa0d91
-            string: UIColor(red: 0.769, green: 0.102, blue: 0.086, alpha: 1),   // #c41a16
-            comment: UIColor(red: 0.000, green: 0.455, blue: 0.000, alpha: 1),  // #007400
-            number: UIColor(red: 0.110, green: 0.000, blue: 0.812, alpha: 1),   // #1c00cf
-            type: UIColor(red: 0.247, green: 0.431, blue: 0.455, alpha: 1),     // #3f6e74
-            funcName: UIColor(red: 0.173, green: 0.388, blue: 0.545, alpha: 1), // #2c638b
-            attr: UIColor(red: 0.514, green: 0.424, blue: 0.157, alpha: 1),     // #836c28
-            added: UIColor(red: 0.000, green: 0.455, blue: 0.000, alpha: 1),
-            removed: UIColor(red: 0.769, green: 0.102, blue: 0.086, alpha: 1),
-            hunk: UIColor(red: 0.110, green: 0.000, blue: 0.812, alpha: 1)
+            base: UIColor(hex: 0x302B36),
+            keyword: UIColor(hex: 0x694A89),
+            string: UIColor(hex: 0x2A6246),
+            comment: UIColor(hex: 0x615A69),
+            number: UIColor(hex: 0x914D26),
+            type: UIColor(hex: 0x795817),
+            funcName: UIColor(hex: 0x235985),
+            attr: UIColor(hex: 0x914D26),
+            added: UIColor(hex: 0x2A6246),
+            removed: UIColor(hex: 0x9A3C46),
+            hunk: UIColor(hex: 0x235985)
         )
     }
 
@@ -127,11 +127,19 @@ enum NativeHighlighter {
     }
 
     /// Returns a highlighted `AttributedString` for supported languages, or `nil`
-    /// so the caller can fall back to `Highlightr`.
+    /// so the caller can fall back to plain code.
     static func highlight(_ code: String, language: String, dark: Bool) -> AttributedString? {
         guard let ns = painted(code, language: language, dark: dark) else { return nil }
         var result = AttributedString(ns)
         result.font = .code
+        return result
+    }
+
+    static func plain(_ code: String, dark: Bool) -> AttributedString {
+        let pal = dark ? Palette.dark : Palette.light
+        var result = AttributedString(code)
+        result.font = .code
+        result.foregroundColor = Color(uiColor: pal.base)
         return result
     }
 

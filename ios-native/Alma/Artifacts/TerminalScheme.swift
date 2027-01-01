@@ -17,16 +17,18 @@ struct TerminalScheme: Identifiable, Equatable, Sendable {
     /// white, then their bright variants.
     let ansi: [UInt32]
 
-    /// The desktop's stock look with no base46 theme active
-    /// (src/index.css `:root` / `.dark` fed through buildTerminalThemeFromCSS).
-    static let almaLight = TerminalScheme(
-        id: "alma-light", title: "Alma", isDark: false, background: 0xffffff, foreground: 0x1a1a1a, selection: 0xadd6ff,
-        ansi: [0x000000, 0xe45649, 0x50a14f, 0xc18401, 0x4078f2, 0xa626a4, 0x0184bc, 0x1a1a1a,
-               0xa0a1a7, 0xe45649, 0x50a14f, 0xc18401, 0x4078f2, 0xa626a4, 0x0184bc, 0x1a1a1a])
-    static let almaDark = TerminalScheme(
-        id: "alma-dark", title: "Alma", isDark: true, background: 0x282c34, foreground: 0xdcdfe4, selection: 0x3e4451,
-        ansi: [0x282c34, 0xe06c75, 0x98c379, 0xe5c07b, 0x61afef, 0xc678dd, 0x56b6c2, 0xdcdfe4,
-               0x5c6370, 0xe06c75, 0x98c379, 0xe5c07b, 0x61afef, 0xc678dd, 0x56b6c2, 0xffffff])
+    /// Original Tori stock terminal; keep the legacy IDs and stored choice.
+    private static func stock(named id: String, dark: Bool) -> TerminalScheme {
+        guard let source = base46(named: id), source.isDark == dark else {
+            preconditionFailure("Missing original Tori terminal palette")
+        }
+        return TerminalScheme(id: dark ? "alma-dark" : "alma-light", title: "Tori Default",
+                              isDark: dark, background: source.background,
+                              foreground: source.foreground, selection: source.selection,
+                              ansi: source.ansi)
+    }
+    static let almaLight = stock(named: "tori-daybreak", dark: false)
+    static let almaDark = stock(named: "tori-harbor", dark: true)
 
     static func alma(dark: Bool) -> TerminalScheme { dark ? almaDark : almaLight }
     static func base46(named id: String?) -> TerminalScheme? {
@@ -39,10 +41,10 @@ struct TerminalScheme: Identifiable, Equatable, Sendable {
     // MARK: Choice
 
     enum Choice: Equatable, Sendable {
-        /// The Mac's own base46 theme for the current appearance (Alma's stock
+        /// The Mac's own base46 theme for the current appearance (Tori's stock
         /// look when it has none, or one the phone does not know).
         case mac
-        /// Alma's stock look, following the phone's appearance.
+        /// Tori's stock look, following the phone's appearance.
         case alma
         case scheme(String)
 
@@ -99,8 +101,8 @@ struct TerminalScheme: Identifiable, Equatable, Sendable {
     static func title(of choice: Choice) -> String {
         switch choice {
         case .mac: String(localized: "Same as computer")
-        case .alma: "Alma"
-        case .scheme(let id): base46(named: id)?.title ?? "Alma"
+        case .alma: "Tori Default"
+        case .scheme(let id): base46(named: id)?.title ?? "Tori Default"
         }
     }
 

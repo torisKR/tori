@@ -25,9 +25,7 @@ type tcStyle struct {
 func tcStyleFrom(v any) tcStyle {
 	m, _ := v.(map[string]any)
 	var s tcStyle
-	if c, _ := m["chrome"].(string); palRetroThemes[c] {
-		s.chrome = c
-	}
+	// The persisted legacy chrome value is intentionally ignored, not rewritten.
 	s.square, _ = m["square"].(bool)
 	s.font, _ = m["font"].(string)
 	s.bg, _ = m["background"].(string)
@@ -60,51 +58,25 @@ func (a *App) tcSchemeName(dark bool) string {
 // tcStyleOf is the style of scheme name. A built-in retro scheme wears its
 // own chrome whatever is stored.
 func (a *App) tcStyleOf(name string) tcStyle {
-	var s tcStyle
-	stored := false
 	if name != "" {
 		if m, ok := a.settingAt("themeConfig.styles").(map[string]any); ok {
-			var v any
-			if v, stored = m[name]; stored {
-				s = tcStyleFrom(v)
-			}
+			return tcStyleFrom(m[name])
 		}
 	}
-	if ps, ok := poiStyle(name); ok && !stored {
-		s = ps // poi_theme.go: POI's chrome until a style is saved
-	}
-	if palRetroThemes[name] {
-		s.chrome = name
-	}
-	return s
+	return tcStyle{}
 }
 
 // retroName is the retro chrome drawing the windows in this mode, or "":
 // a built-in retro scheme, or a scheme whose style picked one.
-func (a *App) retroName(dark bool) string {
-	return a.tcStyleOf(a.tcSchemeName(dark)).chrome
-}
+func (a *App) retroName(dark bool) string { return "" }
 
-// retroCustom is whether the retro chrome is worn by a scheme that is not
-// the chrome's own, so its bevels and band take the scheme's colours.
-func (a *App) retroCustom(dark bool) bool {
-	name := a.tcSchemeName(dark)
-	return !palRetroThemes[name] && a.tcStyleOf(name).chrome != ""
-}
+// Legacy special chrome is unavailable, including custom palettes.
+func (a *App) retroCustom(dark bool) bool { return false }
 
 // tcStyleUI applies the style to the scheme's UI theme.
 func tcStyleUI(s tcStyle, t *ui.Theme) {
 	if t == nil {
 		return
-	}
-	font := t.Font
-	if s.chrome != "" {
-		// win98.css's family-wide `* { border-radius: 0 !important }`.
-		t.SquareCorners, t.Radius = true, 0
-		w3ThemeUI(s.chrome, t) // w3_retro.go: Tahoma, the 98 scrollbar
-	}
-	if s.poi {
-		t.Font = font // the system's, when IBM Plex Sans is missing
 	}
 	if s.square {
 		t.SquareCorners, t.Radius = true, 0

@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """Generate Tori's original shared palette consumers, entirely offline.
 
-The native table also retains seven explicitly held special schemes; their old
-records are pinned here only to prevent accidental mutation. This is not a
-rights clearance. See docs/theme-licenses/NOTICE.md.
+All generated catalogs contain only the four original Tori palettes.
+Former held native special schemes must not return to the table.
+This is not a rights clearance. See docs/theme-licenses/NOTICE.md.
 
 From the repository root:
     python3 ios-native/scripts/gen-terminal-schemes.py --check
     python3 ios-native/scripts/gen-terminal-schemes.py --write
 """
 import argparse
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -28,23 +27,8 @@ TITLES = {
     "tori-orbit": "Tori Orbit",
     "tori-daybreak": "Tori Daybreak",
     "tori-glacier": "Tori Glacier",
-    "poi-light": "POI Machine",
-    "poi-machine": "POI Machine Dark",
-    "poi-samaritan": "POI Samaritan",
-    "win98": "Windows 98",
-    "winxp": "Windows XP",
-    "longhorn": "Windows Longhorn",
-    "longhorn-dark": "Windows Longhorn Dark",
 }
-HELD = {
-    "poi-light": "49c9322766ef37f53653c3d6289ba9492efc721d9ea9da025f313961537e57f5",
-    "poi-machine": "b2945545da018b8b363abde4102b9db79991e92760ad3936881f66a4329c5032",
-    "poi-samaritan": "1a023375ec38305ee321ecc366986b08714ba35b74d3eda59799f33e320dd1ac",
-    "win98": "2581a8dd4ede0ac4f06c0aaffc14bf0f14e352d92ffff012f717e8d808c1477f",
-    "winxp": "4c393947e0a4d9c89f4b75aed56a2fc0d32c0f40c96e3bf1d7c723c0bd7ffc30",
-    "longhorn": "245ce4255401e9523c2bca2d434019a6690b11558dc400261762e8438854a6ab",
-    "longhorn-dark": "a1419a158c6e1d2d3e25cefca3637f2484314838106846e12dfe7f9d60b5ad8b",
-}
+
 BASE30 = {"white", "darker_black", "black", "black2", "one_bg", "one_bg2", "one_bg3", "grey", "grey_fg", "grey_fg2", "light_grey", "red", "baby_pink", "pink", "line", "green", "vibrant_green", "blue", "nord_blue", "yellow", "sun", "purple", "dark_purple", "teal", "orange", "cyan", "statusline_bg", "lightbg", "pmenu_bg", "folder_bg"}
 BASE16 = {"base%02X" % i for i in range(16)}
 HEX = re.compile(r"#[0-9A-Fa-f]{6}\Z")
@@ -61,11 +45,6 @@ def reject_duplicates(items):
 
 def read_table(text):
     return json.loads(text, object_pairs_hook=reject_duplicates)
-
-
-def digest(record):
-    raw = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(raw.encode("ascii")).hexdigest()
 
 
 def luminance(color):
@@ -116,14 +95,11 @@ def validate_original(shared):
 
 
 def native_table(shared, native):
-    # The old native-only special records remain a distribution HOLD.
-    # Never fetch or regenerate their colors from an outside theme source.
-    if set(native) != set(TYPES) | set(HELD):
+    # Reject unknown records in both --check and --write; never silently
+    # preserve or regenerate previously held source data.
+    if set(native) != set(TYPES):
         raise ValueError("unexpected native palette ids")
-    for name, sha in HELD.items():
-        if digest(native[name]) != sha:
-            raise ValueError("held special palette changed: " + name)
-    return {**shared, **{name: native[name] for name in HELD}}
+    return shared
 
 
 def native_list(table, source):
@@ -198,7 +174,7 @@ def main():
                 (ROOT / path).write_bytes(outputs[path].encode("utf-8"))
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(1, "Tori palette verification failed: %s\n" % exc)
-    print("Verified four original shared palettes, three derived platform catalogs and native special HOLD.")
+    print("Verified four original shared palettes, three derived platform catalogs; former held native records excluded.")
     return 0
 
 

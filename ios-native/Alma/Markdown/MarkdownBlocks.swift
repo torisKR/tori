@@ -2,7 +2,6 @@
 // blocks (paragraphs, fences, lists) and each block is its own view, so a
 // delta only re-lays-out the last block instead of the whole message.
 
-import Highlightr
 import MarkdownUI
 import SwiftUI
 
@@ -1175,13 +1174,7 @@ struct HighlightedCode: View {
     }
 }
 
-/// highlight.js in two JSContexts, used only on `queue`: the contexts are
-/// made there (evaluating the 1 MB script used to hold up the first frame
-/// that showed code) and every run is serialized there. JavaScriptCore on
-/// the main thread under SwiftUI's update stack also crashed in its
-/// collector while that script loaded (EXC_BAD_ACCESS in
-/// JSString::visitChildren, many times on the simulator); off it, the
-/// main thread never enters JSC.
+/// Native tokenization with cached results on a serial background queue.
 final class Highlighter: @unchecked Sendable {
     static let shared = Highlighter()
     private final class Entry { let text: AttributedString; init(_ t: AttributedString) { text = t } }
@@ -1192,9 +1185,6 @@ final class Highlighter: @unchecked Sendable {
         q.setSpecific(key: Highlighter.queueKey, value: true)
         return q
     }()
-    // Touched only on `queue`.
-    private var lightHL: Highlightr?
-    private var darkHL: Highlightr?
 
     private init() {}
 
@@ -1241,15 +1231,6 @@ final class Highlighter: @unchecked Sendable {
         }
     }
 
-    private func engine(dark: Bool) -> Highlightr? {
-        if dark {
-            if darkHL == nil { darkHL = Highlightr(); darkHL?.setTheme(to: "atom-one-dark") }
-            return darkHL
-        }
-        if lightHL == nil { lightHL = Highlightr(); lightHL?.setTheme(to: "xcode") }
-        return lightHL
-    }
-
     static func key(_ code: String, language: String, dark: Bool) -> Int {
         var h = Hasher()
         h.combine(code); h.combine(language); h.combine(dark)
@@ -1279,35 +1260,16 @@ final class Highlighter: @unchecked Sendable {
     private func run(_ code: String, language: String, dark isDark: Bool) -> AttributedString {
         let key = Self.key(code, language: language, dark: isDark)
         if let c = cached(key) { return c }
-        // An unlabeled block stays plain. hljs auto-detection runs every
-        // grammar it ships, the heaviest JSC load we create, and it reliably
-        // crashed JavaScriptCore on the simulator (rope resolution in
-        // regExpCreate, then the DFG JIT thread) with a one-line `ls -la`.
-        // Plain text has nothing to colour: it stays plain too, without
-        // starting the engine for it.
         let lang = language.trimmingCharacters(in: .whitespaces)
-        guard !lang.isEmpty, !Self.isPlain(lang) else {
-            var plain = AttributedString(code)
-            plain.font = .code
-            cache.setObject(Entry(plain), forKey: NSNumber(value: key))
-            return plain
+        let result: AttributedString
+        if !lang.isEmpty, !Self.isPlain(lang),
+           let highlighted = NativeHighlighter.highlight(code, language: lang, dark: isDark) {
+            result = highlighted
+        } else {
+            // Unsupported languages stay readable; do not load held third-party
+            // syntax theme tables as a fallback.
+            result = NativeHighlighter.plain(code, dark: isDark)
         }
-        // Fast path: pure-Swift O(N) NativeHighlighter (~50x-200x faster than
-        // Highlightr's JSCore + WebKit HTML DOM parse, zero JSCore RSS).
-        if let fast = NativeHighlighter.highlight(code, language: lang, dark: isDark) {
-            cache.setObject(Entry(fast), forKey: NSNumber(value: key))
-            return fast
-        }
-        guard let hl = engine(dark: isDark) else {
-            var plain = AttributedString(code)
-            plain.font = .code
-            cache.setObject(Entry(plain), forKey: NSNumber(value: key))
-            return plain
-        }
-        var ns = hl.highlight(code, as: lang) ?? NSAttributedString(string: code)
-        if Self.isMarkdown(lang) { ns = Self.liftQuotes(ns, in: hl, dark: isDark) }
-        var result = AttributedString(ns)
-        result.font = .code
         cache.setObject(Entry(result), forKey: NSNumber(value: key))
         return result
     }
@@ -1316,44 +1278,7 @@ final class Highlighter: @unchecked Sendable {
         ["text", "txt", "plain", "plaintext"].contains(lang.lowercased())
     }
 
-    private static func isMarkdown(_ lang: String?) -> Bool {
-        guard let l = lang?.lowercased() else { return false }
-        return l == "markdown" || l == "md" || l == "mdx"
-    }
 
-    nonisolated(unsafe) private static var quoteProbeCache: [Bool: (quote: UIColor, body: UIColor)?] = [:]
-
-    /// Both bundled hljs themes paint `.hljs-quote` in their comment colour
-    /// (atom-one-dark: #5c6370 italic on #282c34, ~2.3:1), so a ```markdown
-    /// sample made of `> ` lines reads as a faded smudge (Discord report). A
-    /// quote in a markdown sample is body text, not a comment: repaint the
-    /// theme's quote colour with its base foreground. The colours are probed
-    /// once per theme and cached.
-    private static func liftQuotes(_ ns: NSAttributedString, in hl: Highlightr, dark: Bool) -> NSAttributedString {
-        let pair: (quote: UIColor, body: UIColor)?
-        if let cached = quoteProbeCache[dark] {
-            pair = cached
-        } else {
-            func color(of sample: String, as lang: String?) -> UIColor? {
-                guard let probe = hl.highlight(sample, as: lang), probe.length > 0 else { return nil }
-                return probe.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor
-            }
-            if let q = color(of: "> q", as: "markdown"), let b = color(of: "x", as: "markdown"), q != b {
-                pair = (q, b)
-            } else {
-                pair = nil
-            }
-            quoteProbeCache[dark] = pair
-        }
-        guard let (quote, body) = pair else { return ns }
-        let out = NSMutableAttributedString(attributedString: ns)
-        out.enumerateAttribute(.foregroundColor, in: NSRange(location: 0, length: out.length)) { value, range, _ in
-            if let c = value as? UIColor, c == quote {
-                out.addAttribute(.foregroundColor, value: body, range: range)
-            }
-        }
-        return out
-    }
 }
 
 /// Markdown images go through the same tunnel-aware loader as attachments,

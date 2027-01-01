@@ -19,20 +19,7 @@ type wxLonghornSkin struct {
 	glyphColor ui.Color
 }
 
-var wxLonghornSkins = map[string]wxLonghornSkin{
-	"longhorn": {
-		stops:    []ui.GradientStop{{Color: ui.Hex("#ffffff"), At: 0}, {Color: ui.Hex("#e7eefb"), At: 0.6}, {Color: ui.Hex("#d8e4f8"), At: 1}},
-		downFrom: ui.Hex("#d5e0f2"), downTo: ui.Hex("#e4ecf9"),
-		border: ui.Hex("#7e9cc9"), topInset: ui.Hex("#ffffff"), hoverGlow: ui.Hex("#d0e2ff"),
-		glyphColor: ui.Hex("#3b6db8"),
-	},
-	"longhorn-dark": {
-		stops:    []ui.GradientStop{{Color: ui.Hex("#30303a"), At: 0}, {Color: ui.Hex("#1c1c22"), At: 0.6}, {Color: ui.Hex("#141419"), At: 1}},
-		downFrom: ui.Hex("#121217"), downTo: ui.Hex("#1e1e25"),
-		border: ui.Hex("#4a4a56"), topInset: ui.Hex("#3c3c46"), hoverGlow: ui.RGBA(133, 120, 199, 0.45),
-		glyphColor: ui.Hex("#d5d5de"),
-	},
-}
+var wxLonghornSkins = map[string]wxLonghornSkin{}
 
 // wxLonghornButton skins b for theme name and returns the glyph colour; ok
 // is false for the other retro themes, which keep the Win98 bevel. While

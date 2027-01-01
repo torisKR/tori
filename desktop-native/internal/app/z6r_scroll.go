@@ -14,12 +14,7 @@ import (
 // windows-pc and ubuntu-wsl, z6-out/retro/r5/sb).
 type z6rBar struct{ thumb, track, hot ui.Color }
 
-var z6rBars = map[string]z6rBar{
-	"win98":         {ui.Hex("#c0c0c0"), ui.Hex("#efefef"), ui.Hex("#89898a")},
-	"winxp":         {ui.Hex("#c7d8f6"), ui.Hex("#f2f4f8"), ui.Hex("#838da1")},
-	"longhorn":      {ui.Hex("#d3ddf0"), ui.Hex("#f5f8fd"), ui.Hex("#8a909d")},
-	"longhorn-dark": {ui.Hex("#34343d"), ui.Hex("#1d1d21"), ui.Hex("#68686f")},
-}
+var z6rBars = map[string]z6rBar{}
 
 // z6rScrollUI gives the retro theme name's window theme its scroll bars:
 // on Windows and Linux classic ones, a 10px gutter the content wraps

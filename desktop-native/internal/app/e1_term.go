@@ -18,17 +18,9 @@ type e1TermCached struct {
 	th  *artTermTheme
 }
 
-// e1TermDarkBase16 / e1TermLightBase16 are shiki-theme.ts's
-// DEFAULT_DARK_BASE16 / DEFAULT_LIGHT_BASE16.
-var e1TermDarkBase16 = map[string]string{
-	"base00": "#282c34", "base02": "#3e4451", "base03": "#7f848e", "base08": "#e06c75",
-	"base0A": "#e5c07b", "base0B": "#98c379", "base0C": "#56b6c2", "base0D": "#61afef", "base0E": "#c678dd",
-}
-
-var e1TermLightBase16 = map[string]string{
-	"base00": "#fafafa", "base02": "#e5e5e6", "base03": "#a0a1a7", "base08": "#e45649",
-	"base0A": "#c18401", "base0B": "#50a14f", "base0C": "#0184bc", "base0D": "#4078f2", "base0E": "#a626a4",
-}
+// Incomplete custom schemes fall back only to original Tori roles.
+var e1TermDarkBase16 = w2B16Dark
+var e1TermLightBase16 = w2B16Light
 
 // e1TermScheme is the base_16 of the base46 or custom scheme picked for
 // this mode (applyBase46Theme sets the --syntax-* vars only for those),
@@ -64,11 +56,28 @@ func (a *App) e1TermScheme(dark bool) (map[string]string, string, string) {
 // own fallbacks when no scheme sets them.
 func (a *App) e1TermTheme(p *theme.Palette) *artTermTheme {
 	b16, typ, name := a.e1TermScheme(p.Dark)
-	key := fmt.Sprint(p.Dark, p.Background, p.Foreground, name)
+	// A missing/retired ordinary scheme resolves to the stock Tori terminal.
+	// Explicit custom and plugin selections retain their supplied surfaces.
+	plugin, selected := a.tcModeTheme(a.tcConfig(), p.Dark)
+	d := a.tcStore()
+	preview := d.hover
+	if preview == nil {
+		preview = d.preview
+	}
+	if preview != nil {
+		plugin = tcSlotPlugin(*preview, "")
+		selected = tcAvailableScheme(*preview, p.Dark)
+	}
+	stock := b16 == nil && name == "" && plugin == "" && selected == ""
+	key := fmt.Sprint(p.Dark, p.Background, p.Foreground, name, stock)
 	if ce := e1TermCache[a]; ce != nil && ce.key == key {
 		return ce.th
 	}
 	fb := artTermThemeFor(p.Dark)
+	if stock {
+		e1TermCache[a] = &e1TermCached{key: key, th: fb}
+		return fb
+	}
 	t := &artTermTheme{bg: p.Background, fg: p.Foreground, sel: fb.sel}
 	red, green, yellow, blue := fb.ansi[1], fb.ansi[2], fb.ansi[3], fb.ansi[4]
 	magenta, cyan, comment := fb.ansi[5], fb.ansi[6], fb.ansi[8]

@@ -408,9 +408,6 @@ func (a *App) tcPalette(dark bool) (*theme.Palette, *ui.Theme) {
 	default:
 		if b := tcThemes[name]; b != nil && tcTypeMatchesMode(b.Type, dark) {
 			pal = tcPaletteFrom(dark, tcMap(b.Type, b.Base30))
-			if c := poiColors[name]; c != nil {
-				tcLayColors(pal, c) // poi_theme.go: the scheme's own table
-			}
 		}
 	}
 	d.palKey, d.pal, d.ui = key, pal, nil

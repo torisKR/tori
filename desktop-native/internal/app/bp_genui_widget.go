@@ -650,18 +650,7 @@ func bpgHead(t bpgThemeSnap) string {
 // bpgThemeRules is the part of the head that follows the host theme: the
 // palette's variables, the page background and a retro theme's rules.
 func bpgThemeRules(t bpgThemeSnap) string {
-	css := t.vars + "\nhtml { background: var(--background); }\n"
-	switch t.retro {
-	case "win98":
-		css += bpgWin98CSS
-	case "winxp":
-		css += bpgWinXPCSS
-	case "longhorn":
-		css += bpgLonghornCSS
-	case "longhorn-dark":
-		css += bpgLonghornDarkCSS
-	}
-	return css
+	return t.vars + "\nhtml { background: var(--background); }\n"
 }
 
 // bpgThemeJS gives a loaded page theme t: the html tag's dark class and

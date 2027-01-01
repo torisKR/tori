@@ -52,12 +52,18 @@ func TestTermThemeShots(t *testing.T) {
 			tt.Frame()
 		}
 		p, _ := a.tcPalette(k.dark)
-		if p == nil {
+		stock := p == nil
+		if stock {
 			p = map[bool]*theme.Palette{false: paletteLight, true: paletteDark}[k.dark]
 		}
 		th := a.e1TermTheme(p)
-		if th.bg != p.Background || th.fg != p.Foreground {
-			t.Errorf("%s: terminal bg/fg %v/%v, want the palette's %v/%v", k.name, th.bg, th.fg, p.Background, p.Foreground)
+		bg, fg := p.Background, p.Foreground
+		if stock {
+			fallback := artTermThemeFor(k.dark)
+			bg, fg = fallback.bg, fallback.fg
+		}
+		if th.bg != bg || th.fg != fg {
+			t.Errorf("%s: terminal bg/fg %v/%v, want %v/%v", k.name, th.bg, th.fg, bg, fg)
 		}
 		for i, c := range th.ansi {
 			if i == 0 || i == 8 {

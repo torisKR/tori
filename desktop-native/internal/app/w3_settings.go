@@ -21,23 +21,7 @@ type w3TabSkin struct {
 	boldActive         bool
 }
 
-var w3TabSkins = map[string]*w3TabSkin{
-	"winxp": {
-		stops:  w3Stops("#ffffff", 0.0, "#fafaf9", 0.26, "#f0f0ea", 0.95, "#ecebe5", 1.0),
-		active: ui.Hex("#fcfcfe"), border: ui.Hex("#91a7b4"), activeEdge: ui.Hex("#919b9c"),
-		accent: ui.Hex("#e68b2c"), accentIn: ui.Hex("#ffc73c"), fg: ui.Hex("#1a1815"),
-	},
-	"longhorn": {
-		stops:  w3Stops("#f4fcfc", 0.20, "#d7e4fb", 0.35),
-		active: colorWhite, border: ui.Hex("#9aa5c0"), activeEdge: ui.Hex("#9aa5c0"),
-		accent: ui.Hex("#4f88d6"), accentIn: ui.Hex("#a9c6ef"), fg: ui.Hex("#3a3f4a"), boldActive: true,
-	},
-	"longhorn-dark": {
-		stops:  w3Stops("#2e2e36", 0.20, "#232329", 0.35),
-		active: ui.Hex("#1a1a1f"), border: ui.Hex("#45454f"), activeEdge: ui.Hex("#45454f"),
-		accent: ui.Hex("#8578c7"), accentIn: ui.Hex("#4a4160"), fg: ui.Hex("#e4e4ea"), boldActive: true,
-	},
-}
+var w3TabSkins = map[string]*w3TabSkin{}
 
 // w3SettingsBandH is the title band's height in the Settings window:
 // XP's title bar is 29 tall (28 elsewhere), so what is under it starts at 26.

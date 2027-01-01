@@ -57,10 +57,41 @@ class PaletteGeneratorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected native"):
             self.render()
 
-    def test_held_special_mutation(self):
-        self.native["poi-light"]["base_30"]["blue"] = "#123456"
-        with self.assertRaisesRegex(ValueError, "held special palette changed"):
-            self.render()
+    def test_held_records_absent_from_actual_native_catalog(self):
+        self.assertEqual(self.native, self.shared)
+        self.assertEqual(list(self.native), list(self.shared))
+
+    def test_held_special_reintroduction_rejected(self):
+        for theme in ("poi-light", "poi-machine", "poi-samaritan", "win98", "winxp", "longhorn", "longhorn-dark"):
+            with self.subTest(theme=theme):
+                old = self.native.copy()
+                self.native[theme] = copy.deepcopy(self.shared["tori-harbor"])
+                try:
+                    with self.assertRaisesRegex(ValueError, "unexpected native"):
+                        self.render()
+                finally:
+                    self.native = old
+
+    def test_held_verbatim_visual_sources_absent(self):
+        root = ROOT / "desktop-native/internal/app"
+        for filename in ("lz_winxp_tiles_gen.go", "z6r_svg.go"):
+            # These files formerly held the original CSS's verbatim SVGs.
+            with self.subTest(filename=filename):
+                path = root / filename
+                self.assertNotIn("<svg", path.read_text(encoding="utf-8") if path.exists() else "")
+        doc = (root / "bp_genui_doc_gen.go").read_text(encoding="utf-8")
+        for name in ("bpgWin98CSS", "bpgWinXPCSS", "bpgLonghornCSS", "bpgLonghornDarkCSS"):
+            self.assertNotIn(f"var {name} = `", doc)
+
+    def test_legacy_chrome_selection_and_minesweeper_hook_excluded(self):
+        root = ROOT / "desktop-native/internal/app"
+        editor = (root / "settings_themeconfig_editor.go").read_text(encoding="utf-8")
+        for choice in ("win98·", "winxp·", "longhorn·", "longhorn-dark·"):
+            self.assertNotIn(choice, editor)
+        palette = (root / "palette_i18n.go").read_text(encoding="utf-8")
+        self.assertIn("func (a *App) palRetro(dark bool) bool { return false }", palette)
+        mine = (root / "gwmine_minesweeper.go").read_text(encoding="utf-8")
+        self.assertNotIn('palHooks["open-minesweeper"] =', mine)
 
     def test_native_picker_order_or_type_drift(self):
         self.source = self.source.replace(

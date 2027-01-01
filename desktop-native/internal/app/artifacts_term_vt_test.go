@@ -334,17 +334,17 @@ func TestVTColorQueries(t *testing.T) {
 	light := artTermThemeFor(false)
 	vt.colorOf = light.colorOf
 	vt.Write([]byte("\x1b]11;?\x07\x1b]10;?\x1b\\\x1b]10;?;?\x07\x1b]4;1;?;300;?\x07\x1b]11;rgb:0000/0000/0000\x07"))
-	want := "\x1b]11;rgb:ffff/ffff/ffff\x07" +
-		"\x1b]10;rgb:1a1a/1a1a/1a1a\x1b\\" +
-		"\x1b]10;rgb:1a1a/1a1a/1a1a\x07\x1b]11;rgb:ffff/ffff/ffff\x07" +
-		"\x1b]4;1;rgb:e4e4/5656/4949\x07"
+	want := "\x1b]11;rgb:fafa/f5f5/eaea\x07" +
+		"\x1b]10;rgb:3030/2b2b/3636\x1b\\" +
+		"\x1b]10;rgb:3030/2b2b/3636\x07\x1b]11;rgb:fafa/f5f5/eaea\x07" +
+		"\x1b]4;1;rgb:9a9a/3c3c/4646\x07"
 	if got := string(vt.reply); got != want {
 		t.Fatalf("reply %q, want %q", got, want)
 	}
 	vt.reply = vt.reply[:0]
 	vt.colorOf = artTermThemeFor(true).colorOf
 	vt.Write([]byte("\x1bc\x1b]11;?\x1b\\"))
-	if got := string(vt.reply); got != "\x1b]11;rgb:2828/2c2c/3434\x1b\\" {
+	if got := string(vt.reply); got != "\x1b]11;rgb:1717/2424/3232\x1b\\" {
 		t.Fatalf("after a reset: %q", got)
 	}
 }

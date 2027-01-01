@@ -109,26 +109,30 @@ func TestE2EE1Surface(t *testing.T) {
 	}
 }
 
-// TestE2EE1Term: the terminal's colours come from the app palette and the
-// theme's base16, black = bg in dark, white = fg, bright white #ffffff.
+// TestE2EE1Term: the stock terminal uses its original Tori mode palette.
+// Explicit custom/plugin selections retain their supplied surfaces.
 func TestE2EE1Term(t *testing.T) {
 	t.Setenv("ALMA_DATA_DIR", t.TempDir())
 	e := artE2ESetup(t, false)
 	a := e.a
 	for _, p := range []*theme.Palette{theme.Light(), theme.Dark()} {
 		th := a.e1TermTheme(p)
-		if th.bg != p.Background || th.fg != p.Foreground {
+		name := "tori-daybreak"
+		if p.Dark {
+			name = "tori-harbor"
+		}
+		record := tcThemes[name]
+		if th.bg != ui.Hex(record.Base16["base00"]) || th.fg != ui.Hex(record.Base16["base05"]) {
 			t.Fatalf("dark=%v bg/fg %v %v", p.Dark, th.bg, th.fg)
 		}
-		if th.ansi[7] != p.Foreground || th.ansi[15] != ui.Hex("#ffffff") {
-			t.Fatalf("dark=%v white %v brightWhite %v", p.Dark, th.ansi[7], th.ansi[15])
-		}
+		brightWhite := th.fg
 		black := ui.Hex("#000000")
 		if p.Dark {
-			black = p.Background
+			brightWhite = ui.Hex("#ffffff")
+			black = th.bg
 		}
-		if th.ansi[0] != black {
-			t.Fatalf("dark=%v black %v", p.Dark, th.ansi[0])
+		if th.ansi[7] != th.fg || th.ansi[15] != brightWhite || th.ansi[0] != black {
+			t.Fatalf("dark=%v terminal black/white colors differ", p.Dark)
 		}
 	}
 }

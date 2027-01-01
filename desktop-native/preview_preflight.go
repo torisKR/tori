@@ -10,11 +10,14 @@ import (
 )
 
 const (
-	toriPreviewPreflightFlag      = "--tori-preview-preflight"
-	toriPreviewLegacySelfTestFlag = "--self-test"
+	toriPreviewPreflightFlag            = "--tori-preview-preflight"
+	toriPreviewLegacySelfTestFlag       = "--self-test"
+	toriPreviewVirtualDisplayHelperFlag = "--virtual-display-helper"
+	toriPreviewVirtualDisplayProbeFlag  = "--virtual-display-probe"
 
 	toriPreviewPreflightUsage       = "Tori preview preflight: use --tori-preview-preflight ABS_EMPTY_DIR as the only arguments. Main launch skipped."
 	toriPreviewLegacySelfTestDenied = "Tori source preview: legacy --self-test is disabled. Main launch skipped."
+	toriPreviewVirtualDisplayDenied = "Tori source preview: legacy virtual-display helpers are disabled. Main launch skipped."
 	toriPreviewPreflightOK          = "Tori preview preflight: directory checks passed; main launch skipped; this is not runtime isolation."
 )
 
@@ -40,6 +43,12 @@ func toriPreviewPreflightDispatch(args []string, environ func() []string, userHo
 	for _, arg := range args {
 		if toriPreviewFlag(arg, toriPreviewLegacySelfTestFlag) {
 			_, _ = io.WriteString(stderr, toriPreviewLegacySelfTestDenied+"\n")
+			return true, 2
+		}
+		// Do not let inherited display-helper arguments reach data-root,
+		// UI, or native display APIs while the independent stage is blocked.
+		if toriPreviewFlag(arg, toriPreviewVirtualDisplayHelperFlag) || toriPreviewFlag(arg, toriPreviewVirtualDisplayProbeFlag) {
+			_, _ = io.WriteString(stderr, toriPreviewVirtualDisplayDenied+"\n")
 			return true, 2
 		}
 		requested = requested || toriPreviewFlag(arg, toriPreviewPreflightFlag)
