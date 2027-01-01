@@ -1,0 +1,101 @@
+name: Native SQLite vector source fixture
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/tori-native-vec-fixture.yml'
+      - 'scripts/tori_native_vec_fixture.py'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'scripts/test_tori_native_vec_fixture.py'
+      - 'scripts/native-vec-fixture/**'
+      - 'scripts/tori_stage_sqlite_vec_source.py'
+      - 'scripts/test_tori_stage_sqlite_vec_source.py'
+      - 'server-go/internal/torivecproof/**'
+      - 'server-go/internal/sqlitevec/**'
+      - 'electron/memory-service.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'docs/non-audio-supplement.json'
+      - 'docs/non-audio-licenses/SQLITE-VEC-*.txt'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tori-native-vec-fixture.yml'
+      - 'scripts/tori_native_vec_fixture.py'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'scripts/test_tori_native_vec_fixture.py'
+      - 'scripts/native-vec-fixture/**'
+      - 'scripts/tori_stage_sqlite_vec_source.py'
+      - 'scripts/test_tori_stage_sqlite_vec_source.py'
+      - 'server-go/internal/torivecproof/**'
+      - 'server-go/internal/sqlitevec/**'
+      - 'electron/memory-service.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'docs/non-audio-supplement.json'
+      - 'docs/non-audio-licenses/SQLITE-VEC-*.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+# Only superseded same-PR or same-main-ref fixture runs are obsolete.
+# Do not share concurrency with unrelated workflows or another PR number.
+concurrency:
+  group: tori-native-vec-fixture-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('ref-{0}', github.ref) }}
+  cancel-in-progress: true
+jobs:
+  standalone-sqlite-vec:
+    # Deliberately not pull_request_target; do not run fork PRs or manual
+    # branch builds. No secrets, package publication, artifact upload or
+    # actual Tori runtime startup follows this disposable fixture.
+    if: >-
+      github.repository == 'torisKR/tori' && github.repository_id == '1518362903' &&
+      ((github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.base.ref == 'main') ||
+       ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+        github.ref == 'refs/heads/main'))
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-arm64
+            runner: macos-15
+            python: python3
+          - target: windows-x64
+            runner: windows-2022
+            python: python
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      # Per-process checkout config: preserve reviewed Git blob LF bytes
+      # on Windows without touching global/user Git configuration.
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact checked out source commit
+        shell: bash
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - name: Test fixture source verification and refusal paths (no native build)
+        shell: bash
+        working-directory: scripts
+        run: ${{ matrix.python }} -B -m unittest -v test_tori_native_vec_fixture
+      - name: Verify exact source and test standalone target SQLite vector component
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        # The script uses only fixed raw text URLs and exact hashes, the
+        # runner-owned compiler, a fresh runner-temp root and in-memory DB.
+        # Metadata only is logged; no uploaded installer or binary artifact.
+        run: ${{ matrix.python }} -B scripts/tori_native_vec_fixture.py --target "$TARGET" --source-commit "$EXPECTED"

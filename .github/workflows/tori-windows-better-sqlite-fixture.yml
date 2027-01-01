@@ -1,0 +1,100 @@
+name: Windows locked better-sqlite3 source fixture
+# Isolated component CI only. No package install, app, user data, or releases.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/tori-windows-better-sqlite-fixture.yml'
+      - 'tools/tori_windows_better_sqlite_fixture.py'
+      - 'tools/test_tori_windows_better_sqlite_fixture.py'
+      - 'tools/tori_windows_better_sqlite_source_pins.json'
+      - 'tools/tori_windows_sqlite_resolution.py'
+      - 'tools/test_tori_windows_sqlite_resolution.py'
+      - 'tools/tori_windows_sqlite_resolution_pins.json'
+      - 'tools/native-better-sqlite-fixture/**'
+      - 'tools/tori_native_node_abi_fixture.py'
+      - 'tools/tori_windows_node_link_input.py'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'tools/tori_native_addon_source_pins.json'
+      - 'pnpm-lock.yaml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tori-windows-better-sqlite-fixture.yml'
+      - 'tools/tori_windows_better_sqlite_fixture.py'
+      - 'tools/test_tori_windows_better_sqlite_fixture.py'
+      - 'tools/tori_windows_better_sqlite_source_pins.json'
+      - 'tools/tori_windows_sqlite_resolution.py'
+      - 'tools/test_tori_windows_sqlite_resolution.py'
+      - 'tools/tori_windows_sqlite_resolution_pins.json'
+      - 'tools/native-better-sqlite-fixture/**'
+      - 'tools/tori_native_node_abi_fixture.py'
+      - 'tools/tori_windows_node_link_input.py'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'tools/tori_native_addon_source_pins.json'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tori-windows-better-sqlite-fixture-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  actual-source-component:
+    if: >-
+      github.repository == 'torisKR/tori' &&
+      github.repository_id == '1518362903' &&
+      (
+        (github.event_name == 'pull_request' &&
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.head.repo.id == 1518362903 &&
+         github.event.pull_request.base.ref == 'main') ||
+        ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+         github.ref == 'refs/heads/main')
+      )
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      FIXTURE_TARGET: windows-x64
+      FIXTURE_SOURCE_COMMIT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Verify exact checked out owned source commit
+        shell: bash
+        run: |
+          test "$GITHUB_REPOSITORY" = torisKR/tori
+          [[ "$FIXTURE_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$FIXTURE_SOURCE_COMMIT"
+      - name: Reject unreviewed archive members and tool arguments offline
+        shell: bash
+        run: |
+          python -B -m unittest discover -s tools -p test_tori_windows_better_sqlite_fixture.py
+          python -B -m unittest discover -s tools -p test_tori_windows_sqlite_resolution.py
+          python -O -B -m unittest discover -s tools -p test_tori_windows_sqlite_resolution.py
+      - name: Compile the exact locked addon and test only an in-memory component
+        shell: bash
+        run: python -B tools/tori_windows_better_sqlite_fixture.py --target windows-x64
+      - name: Report limited verified component scope
+        if: success()
+        shell: bash
+        run: |
+          echo "Built and exercised the reviewed better-sqlite3 12.2.0 source on the exact Node ABI137 Windows x64 fixture." >> "$GITHUB_STEP_SUMMARY"
+          echo "Observed selected better-sqlite3/bindings/file-uri-to-path CJS paths using only the official Node resolver; normal bindings were not invoked." >> "$GITHUB_STEP_SUMMARY"
+          echo "Only the isolated in-memory component; no full runtime, app, installer, signing, or release." >> "$GITHUB_STEP_SUMMARY"

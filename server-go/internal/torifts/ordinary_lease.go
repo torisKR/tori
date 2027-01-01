@@ -18,7 +18,8 @@ var ErrFreshOrdinaryLeaseUnavailable = errors.New("Tori fresh ordinary review le
 
 // FreshOrdinaryLease binds the owner-private directory FD/inode to one
 // synthetic/review bootstrap, not app/Node authorization. The actual
-// advisory OS lock is supported only on Linux in this candidate. A caller
+// advisory OS lock is verified on Linux only; Darwin review source is
+// unverified on a native host and refuses ambiguous ACL evidence. A caller
 // cannot fabricate its unexported descriptor with boolean assertions.
 type FreshOrdinaryLease struct{ *ordinaryLeaseState }
 type ordinaryLeaseState struct {
@@ -26,6 +27,7 @@ type ordinaryLeaseState struct {
 	rootPath             string
 	file                 *os.File
 	rootInfo, parentInfo os.FileInfo
+	platform             any // native descriptor state, never caller input
 	used, closed         bool
 }
 

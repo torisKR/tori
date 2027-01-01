@@ -1,0 +1,260 @@
+{
+  "all_members": [
+    {
+      "path": "LICENSE",
+      "sha256": "09856b52897c91ab67e7456ef43067019f31dfd3b87fda72e655736b1ebdee55",
+      "size": 1078,
+      "source_blob_sha1": "228f29b4f768cda5e982949bd93c0032d0440c9b"
+    },
+    {
+      "path": "README.md",
+      "sha256": "11f4b73341d2d3091a79e08c3f25f4bc57a510c2c26a88c2c263a9161dd28f75",
+      "size": 5597,
+      "source_blob_sha1": "2c753185ef0ba45f787a59e8eb4c6a797d8ccc6d"
+    },
+    {
+      "path": "binding.gyp",
+      "sha256": "2a48a110d17a692e769e4747dfea3b4471842ba86501db7cdcda33f8dfcb2921",
+      "size": 942,
+      "source_blob_sha1": "81a1238c4ed85f2049c850bf2d3f790f8fb8c6e9"
+    },
+    {
+      "path": "deps/common.gypi",
+      "sha256": "e71a565cd7733e05efc3a2792b54e260126f03f490325aa2a201202acbbdb315",
+      "size": 1584,
+      "source_blob_sha1": "613adc358e9b2577366453409ee3ef145cf5d166"
+    },
+    {
+      "path": "deps/copy.js",
+      "sha256": "05a2bd41dbd96e33e2fc6cf4bcbc722b4bc8c529813b882f92113d7dbbbece67",
+      "size": 897,
+      "source_blob_sha1": "3d2dd56ddde97fd1ff61781772ca4b079944abe9"
+    },
+    {
+      "path": "deps/defines.gypi",
+      "sha256": "1ffa84b8af99780a293dcb7a9031c2dccc8b0d013aef434a35c283cc6c984f2e",
+      "size": 1128,
+      "source_blob_sha1": "51aaafe1ebe13f89122cd88561f7956828fc3e2d"
+    },
+    {
+      "path": "deps/download.sh",
+      "sha256": "82b952990e3657a7d7309dab6702754385901d05667f9ae457a497e54bb64795",
+      "size": 3888,
+      "source_blob_sha1": "f3f5ab0c07fb0ef8f0e5c47ad41a53ea93085011"
+    },
+    {
+      "path": "deps/patches/1208.patch",
+      "sha256": "5d1f22d69fee3551b70a7b7b9b14be43fcfd04dbc8683233667abfa75905011a",
+      "size": 597,
+      "source_blob_sha1": "08d88ca56a5113605b5ad40e61a46daacd3f80d9"
+    },
+    {
+      "path": "deps/sqlite3.gyp",
+      "sha256": "a009b8f80cf0a944eacaf71a84e590504f353fbd8f8b341138d0c3094e372d18",
+      "size": 2542,
+      "source_blob_sha1": "7259dfef74d0cec4d4d4bf225ab5acd78436cca7"
+    },
+    {
+      "path": "deps/sqlite3/sqlite3.c",
+      "sha256": "a913223215ca54cd5957c46bbc2d1b3d480e1d4e166553f65998df148c82cc55",
+      "size": 9282307,
+      "source_blob_sha1": "2ca832be073afd45958760cf9cc7d485ff90c050"
+    },
+    {
+      "path": "deps/sqlite3/sqlite3.h",
+      "sha256": "7db44ac3e95c465c30eea8d45d81474c7cda49ab76e8a681e752e535d1560f2e",
+      "size": 661946,
+      "source_blob_sha1": "f56dd8d86a2ddaa5ea393870815b770e818c1ad7"
+    },
+    {
+      "path": "deps/sqlite3/sqlite3ext.h",
+      "sha256": "9a91de0d5e5ccc04ec59041275c67972d6f8894f7543a10033e387b69987beb5",
+      "size": 38321,
+      "source_blob_sha1": "cf775dfbde0fdf634df5e64f9bef34e050e67df1"
+    },
+    {
+      "path": "deps/test_extension.c",
+      "sha256": "948af88dbf356835f5496c1a3d047fdbcc58f3717aa9bc94d0943d7de2b7cf5b",
+      "size": 587,
+      "source_blob_sha1": "540aad2c325c86c804c3b94e43e54bd7432eab50"
+    },
+    {
+      "path": "lib/database.js",
+      "sha256": "50fe0b490f29174d961c4d1ae54f22973447ff1255fd710e785d201c0ebfb4d0",
+      "size": 4116,
+      "source_blob_sha1": "14e057392903e1a0d85eef499ba65ff8b82d3b16"
+    },
+    {
+      "path": "lib/index.js",
+      "sha256": "82db11c4ee43a41d859988c5db42c3771dff565371f94bacbd1e4d8d6ceb47cd",
+      "size": 110,
+      "source_blob_sha1": "a66e32ef378df37802f7db4decdd58a07c6a5c14"
+    },
+    {
+      "path": "lib/methods/aggregate.js",
+      "sha256": "e9f74eb919ec93fe089c95ddf25a98f1f631c80418fa34fb2346ca1bc29f1b82",
+      "size": 1932,
+      "source_blob_sha1": "04173627793656f29add0b5e04a16825f2a21402"
+    },
+    {
+      "path": "lib/methods/backup.js",
+      "sha256": "ea29d34992bb02e006d0fdeda9675ac5d2bb227aaf57468decd997e9fc9c7dbf",
+      "size": 2380,
+      "source_blob_sha1": "fe541b7fc96bf94ac11da74d42d9e06e123bb67d"
+    },
+    {
+      "path": "lib/methods/function.js",
+      "sha256": "f431d49303b8bbdc044b1f1b455bdad21fc9b74b007de0acb22f08f25b4febd3",
+      "size": 1396,
+      "source_blob_sha1": "f4406d4a0bb298c526aed5c373316fc5e9e308dd"
+    },
+    {
+      "path": "lib/methods/inspect.js",
+      "sha256": "4975a78daee850adee62ba98719d0f223819a0ec135a07c0e302994bd8dbff61",
+      "size": 174,
+      "source_blob_sha1": "cd9fd6df639d40bda3255a9caa219bd5ca6f2c40"
+    },
+    {
+      "path": "lib/methods/pragma.js",
+      "sha256": "8b1c54475bd4340b15e25c50d53d06308be65f8f919ecbe4aa9d285ca859ad5a",
+      "size": 536,
+      "source_blob_sha1": "a275ab05c3316150478cdf4c6efdf9194e3d96cb"
+    },
+    {
+      "path": "lib/methods/serialize.js",
+      "sha256": "7a10ee5c2735384b7f0c361811bc6d017db29f62b203fd3c68a35f667e2c2605",
+      "size": 625,
+      "source_blob_sha1": "4f1374f0605b9b51523162d55e85d015c014d56e"
+    },
+    {
+      "path": "lib/methods/table.js",
+      "sha256": "97c42d9ded1aa96c7d916b5b92f96b4e59581d50eaf629cd2c7afb78ff26a9ea",
+      "size": 7144,
+      "source_blob_sha1": "eac658e6062c2ac71009245593d3fb5b3b3c1717"
+    },
+    {
+      "path": "lib/methods/transaction.js",
+      "sha256": "bc8624a3ef689d8f78e5669020ad121e17acbc93b1d5ee5afe26860b1084c66c",
+      "size": 2792,
+      "source_blob_sha1": "cb6c5e900a4f03a0bb6e4f8264d7983e329852df"
+    },
+    {
+      "path": "lib/methods/wrappers.js",
+      "sha256": "a150a6271d23f4e5f8953b129f370ff096c7cdc4b812afbf080a6cf4ab741bcf",
+      "size": 1145,
+      "source_blob_sha1": "1d4673e5855c33373ab7bd0c1391d6a4c51409f9"
+    },
+    {
+      "path": "lib/sqlite-error.js",
+      "sha256": "2582d61c27680dead168543f392eb102be621dfbef282a4ca4c7c21aa5e7c75d",
+      "size": 717,
+      "source_blob_sha1": "28a9a18f73e4346f6d9bbe6ee1532906ab269db6"
+    },
+    {
+      "path": "lib/util.js",
+      "sha256": "92b2e39e2151b43a2252e10b6d6de876ecaf0008336a4fa1dfe1317b20f1916f",
+      "size": 331,
+      "source_blob_sha1": "0328c84a50cdc278f5ba925f75d4f81f4dd647c2"
+    },
+    {
+      "path": "package.json",
+      "sha256": "f4b56f336d61ff93a284bc4e5dd110f924721c774fb0542cbc73b5c7ad9c767c",
+      "size": 1627,
+      "source_blob_sha1": "2fcd1e2e70addb6e46428daa41c92df79ac26946"
+    },
+    {
+      "path": "src/better_sqlite3.cpp",
+      "sha256": "db0e5c1b419fa4b3eaab70567625b4c8db81d328b0cec4bf45e1a4bac3d63e36",
+      "size": 132794,
+      "source_blob_sha1": "ea66d552289b2454c8b1f88a858738cbcfdac7cd"
+    },
+    {
+      "path": "src/better_sqlite3.hpp",
+      "sha256": "689831cdf547d53b2156fa66088f04b89ed71173f4a832300230ff765879f6bf",
+      "size": 43385,
+      "source_blob_sha1": "27ae83b0e425a7a5b2ab9682413001553d6b2558"
+    }
+  ],
+  "archive_integrity": "sha512-eGbYq2CT+tos1fBwLQ/tkBt9J5M3JEHjku4hbvQUePCckkvVf14xWj+1m7dGoK81M/fOjFT7yM9UMeKT/+vFLQ==",
+  "archive_sha256": "0d0a263ac2296abe3d85fbc56e7c22eb7aa2861c929d963f9227298064559044",
+  "archive_size": 2594859,
+  "archive_url": "https://registry.npmjs.org/better-sqlite3/-/better-sqlite3-12.2.0.tgz",
+  "license": "MIT plus embedded public-domain SQLite",
+  "lock_sha256": "b807ad943760472c8d367ceb24e13e9b565a2a57bc1f117cfaccbdc21d582c68",
+  "node_abi_driver_git_blob": "ebebcee5b572919ccaaf8fb7c0135a681cb6585f",
+  "node_abi_driver_sha256": "3f5b2049958b83031430f22cf0ce44be2a4141b793d9fd99afefadb8a417d4e5",
+  "package": "better-sqlite3@12.2.0",
+  "prior_addon_pin_file_sha256": "d2ce3529d138f0cee631f08546261069ea3bb0956131fa010e26032fed0d75e9",
+  "production_ready": false,
+  "release_ready": false,
+  "schema_version": 1,
+  "source_commit": "0380025df4ba3547a24c3d340263131c07179cdf",
+  "source_members": [
+    "LICENSE",
+    "binding.gyp",
+    "deps/common.gypi",
+    "deps/defines.gypi",
+    "deps/sqlite3.gyp",
+    "deps/sqlite3/sqlite3.c",
+    "deps/sqlite3/sqlite3.h",
+    "deps/sqlite3/sqlite3ext.h",
+    "src/better_sqlite3.cpp",
+    "src/better_sqlite3.hpp"
+  ],
+  "source_proof_sha256": "1b6d385d89ef850812bc92f108d2fe4aab56281ef1ff8f06d5e76363a543191c",
+  "source_tree_url": "https://github.com/WiseLibs/better-sqlite3/tree/0380025df4ba3547a24c3d340263131c07179cdf",
+  "sqlite_copyright_source": "https://sqlite.org/copyright.html",
+  "sqlite_defines": [
+    "HAVE_INT16_T=1",
+    "HAVE_INT32_T=1",
+    "HAVE_INT8_T=1",
+    "HAVE_STDINT_H=1",
+    "HAVE_UINT16_T=1",
+    "HAVE_UINT32_T=1",
+    "HAVE_UINT8_T=1",
+    "HAVE_USLEEP=1",
+    "SQLITE_DEFAULT_CACHE_SIZE=-16000",
+    "SQLITE_DEFAULT_FOREIGN_KEYS=1",
+    "SQLITE_DEFAULT_MEMSTATUS=0",
+    "SQLITE_DEFAULT_WAL_SYNCHRONOUS=1",
+    "SQLITE_DQS=0",
+    "SQLITE_ENABLE_COLUMN_METADATA",
+    "SQLITE_ENABLE_DBSTAT_VTAB",
+    "SQLITE_ENABLE_DESERIALIZE",
+    "SQLITE_ENABLE_FTS3",
+    "SQLITE_ENABLE_FTS3_PARENTHESIS",
+    "SQLITE_ENABLE_FTS4",
+    "SQLITE_ENABLE_FTS5",
+    "SQLITE_ENABLE_GEOPOLY",
+    "SQLITE_ENABLE_JSON1",
+    "SQLITE_ENABLE_MATH_FUNCTIONS",
+    "SQLITE_ENABLE_RTREE",
+    "SQLITE_ENABLE_STAT4",
+    "SQLITE_ENABLE_UPDATE_DELETE_LIMIT",
+    "SQLITE_LIKE_DOESNT_MATCH_BLOBS",
+    "SQLITE_OMIT_DEPRECATED",
+    "SQLITE_OMIT_PROGRESS_CALLBACK",
+    "SQLITE_OMIT_SHARED_CACHE",
+    "SQLITE_OMIT_TCL_VARIABLE",
+    "SQLITE_SOUNDEX",
+    "SQLITE_THREADSAFE=2",
+    "SQLITE_TRACE_SIZE_LIMIT=32",
+    "SQLITE_USE_URI=0"
+  ],
+  "sqlite_version": "3.50.2",
+  "wrapper_members": [
+    "lib/database.js",
+    "lib/index.js",
+    "lib/methods/aggregate.js",
+    "lib/methods/backup.js",
+    "lib/methods/function.js",
+    "lib/methods/inspect.js",
+    "lib/methods/pragma.js",
+    "lib/methods/serialize.js",
+    "lib/methods/table.js",
+    "lib/methods/transaction.js",
+    "lib/methods/wrappers.js",
+    "lib/sqlite-error.js",
+    "lib/util.js"
+  ]
+}

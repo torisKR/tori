@@ -89,7 +89,7 @@ func (l *FreshOrdinaryLease) freshLocked(ctx context.Context) bool {
 	entries, err := os.ReadDir(l.rootPath)
 	return err == nil && len(entries) == 0 && !sidecars(filepath.Join(l.rootPath, DBFile)) && l.stableLocked()
 }
-func (l *FreshOrdinaryLease) privateCreated(st os.FileInfo) bool {
+func (l *FreshOrdinaryLease) privateCreated(_ *os.Root, st os.FileInfo) bool {
 	return l.stableLocked() && privateOrdinaryFile(st)
 }
 func (l *FreshOrdinaryLease) commitPrivateLocked(root *os.Root) bool {

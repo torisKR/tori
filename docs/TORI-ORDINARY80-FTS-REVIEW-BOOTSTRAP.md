@@ -19,7 +19,10 @@ bootstrap does not import legacy schema, msgindex or Jieba.
   state is one-use; copies cannot duplicate authority, close invalidates all
   copies. No directory is created implicitly, no existing DB/sidecar/unknown
   entry is read or migrated. A second cooperating process cannot acquire the
-  same held lock. Non-Linux acquisition is explicitly unavailable.
+  same held lock. A strict Darwin descriptor/flock/ACL source candidate is
+  available for independent native review (no native OS evidence); Windows
+  acquisition remains unavailable, with an explicitly nonauthorizing
+  read-only boundary precursor. See [native lease review](TORI-NATIVE-FRESH-LEASE-REVIEW.md).
 - Exclusive O_EXCL creation of the new main database (regular, owner mode
   0600, one link). The existing reviewed mode=rw, immediate transaction,
   foreign_keys ON, FULL synchronous, DELETE-journal path is used under the

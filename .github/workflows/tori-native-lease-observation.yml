@@ -1,0 +1,205 @@
+name: Native lease observation (review only)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/tori-native-lease-observation.yml'
+      - 'server-go/go.mod'
+      - 'server-go/go.sum'
+      - 'server-go/internal/torifts/**'
+      - 'server-go/internal/torischema/**'
+      - 'server-go/internal/toritokenizer/**'
+      - 'server-go/third_party/go-sqlite3/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tori-native-lease-observation.yml'
+      - 'server-go/go.mod'
+      - 'server-go/go.sum'
+      - 'server-go/internal/torifts/**'
+      - 'server-go/internal/torischema/**'
+      - 'server-go/internal/toritokenizer/**'
+      - 'server-go/third_party/go-sqlite3/**'
+
+permissions:
+  contents: read
+
+# Only a newer run in this workflow's same PR or push-ref group supersedes
+# the previous one. A PR never cancels main, another PR, or another workflow.
+concurrency:
+  group: ${{ format('tori-native-lease-observation-{0}-{1}', github.repository_id, github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('ref-{0}', github.ref)) }}
+  cancel-in-progress: true
+
+jobs:
+  observe-native-lease:
+    # Owned branch PR only. Do not execute a fork's head or a privileged
+    # alternate event. A successful observation is not app/release authority.
+    if: >-
+      github.repository == 'torisKR/tori' &&
+      github.repository_id == '1518362903' &&
+      (
+        (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' &&
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.head.repo.id == 1518362903)
+      )
+    name: ${{ matrix.target }} disposable native lease observation
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: darwin-arm64
+            goos: darwin
+            goarch: arm64
+            selector: TestDarwinARM64NativeFreshLeaseObservation
+            marker: 'TORI_NATIVE_OBSERVATION platform=darwin-arm64 status=supported local_apfs=true explicit_no_acl=true competing_process_denied=true reacquire_after_close=true db_created=false app_ready=false'
+          - runner: windows-2022
+            target: windows-amd64
+            goos: windows
+            goarch: amd64
+            selector: TestWindowsAMD64NativeExclusiveBoundaryObservation
+            marker: 'TORI_NATIVE_OBSERVATION platform=windows-amd64 status=supported fixed_ntfs=true protected_owner_dacl=true incompatible_root_reopen_denied=true preexisting_read_handle_denied=true nonempty_root_denied=true lease_held=false bootstrap_authorized=false db_created=false app_ready=false'
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      # Process-only Git override: preserve reviewed LF source bytes on both
+      # targets without changing any runner/user/global Git configuration.
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GOTOOLCHAIN: local
+      GOENV: 'off'
+      GOWORK: 'off'
+      GOFLAGS: '-buildvcs=false'
+      GOMAXPROCS: '2'
+      CGO_ENABLED: '0'
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+      GOPRIVATE: ''
+      GONOPROXY: ''
+      GONOSUMDB: ''
+      EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      EXPECTED_GOOS: ${{ matrix.goos }}
+      EXPECTED_GOARCH: ${{ matrix.goarch }}
+      NATIVE_TEST: ${{ matrix.selector }}
+      NATIVE_MARKER: ${{ matrix.marker }}
+
+    steps:
+      - name: Require native Git sparse-checkout support
+        run: |
+          $gitVersion = & git --version
+          if ($LASTEXITCODE -ne 0 -or $gitVersion -notmatch '^git version (\d+\.\d+\.\d+)') { throw 'Native Git unavailable' }
+          if ([version]$Matches[1] -lt [version]'2.25.0') { throw 'Sparse checkout unavailable' }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          fetch-tags: false
+          lfs: false
+          submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /server-go/go.mod
+            /server-go/go.sum
+            /server-go/internal/torifts/
+            /server-go/internal/torischema/
+            /server-go/internal/toritokenizer/
+            /server-go/third_party/go-sqlite3/
+      - name: Verify exact commit and limited source checkout
+        run: |
+          $head = & git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $env:EXPECTED_SHA -cnotmatch '^[0-9a-f]{40}$' -or $head -cne $env:EXPECTED_SHA) { throw 'Exact commit mismatch' }
+          $sparse = & git config --bool core.sparseCheckout
+          if ($LASTEXITCODE -ne 0 -or $sparse -cne 'true') { throw 'Sparse source checkout not active' }
+          $unexpected = @(Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Force | Where-Object { $_.Name -cnotin @('.git', 'server-go') })
+          if ($unexpected.Count -ne 0) { throw 'Unexpected checkout paths' }
+          $server = Join-Path $env:GITHUB_WORKSPACE 'server-go'
+          $scopes = @(
+            @{ directory = $server; names = @('go.mod', 'go.sum', 'internal', 'third_party') },
+            @{ directory = (Join-Path $server 'internal'); names = @('torifts', 'torischema', 'toritokenizer') },
+            @{ directory = (Join-Path $server 'third_party'); names = @('go-sqlite3') }
+          )
+          foreach ($scope in $scopes) {
+            $outside = @(Get-ChildItem -LiteralPath $scope.directory -Force | Where-Object { $_.Name -cnotin $scope.names })
+            if ($outside.Count -ne 0) { throw 'Unexpected source subtree materialized' }
+          }
+          $changes = @(& git status --porcelain --untracked-files=all)
+          if ($LASTEXITCODE -ne 0 -or $changes.Count -ne 0) { throw 'Unclean source checkout' }
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.0'
+          check-latest: false
+          cache: false
+      - name: Bind exact Go version and real native host, use fresh caches
+        run: |
+          $go = (Get-Command go -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+          $nativeJson = (& $go env -json GOVERSION GOOS GOARCH GOHOSTOS GOHOSTARCH GOROOT) -join "`n"
+          if ($LASTEXITCODE -ne 0) { throw 'Go identity unavailable' }
+          $native = ConvertFrom-Json -InputObject $nativeJson
+          if ($native.GOVERSION -cne 'go1.26.0' -or $native.GOOS -cne $env:EXPECTED_GOOS -or $native.GOARCH -cne $env:EXPECTED_GOARCH -or
+              $native.GOHOSTOS -cne $env:EXPECTED_GOOS -or $native.GOHOSTARCH -cne $env:EXPECTED_GOARCH) { throw 'Not the exact native runner/toolchain' }
+          $exeName = if ($native.GOOS -eq 'windows') { 'go.exe' } else { 'go' }
+          $expectedExe = Join-Path (Join-Path $native.GOROOT 'bin') $exeName
+          if ((Get-Item -LiteralPath $go).FullName -ne (Get-Item -LiteralPath $expectedExe).FullName) { throw 'Go binary not from selected toolchain' }
+          $cache = Join-Path $env:RUNNER_TEMP ('tori-native-lease-cache-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $cache -ErrorAction Stop | Out-Null
+          $entries = @("TORI_TEST_GO=$go", "TORI_NATIVE_FIXTURE_ROOT=$env:RUNNER_TEMP")
+          foreach ($key in @('GOPATH', 'GOMODCACHE', 'GOCACHE', 'GOTMPDIR')) {
+            $path = Join-Path $cache $key
+            New-Item -ItemType Directory -Path $path -ErrorAction Stop | Out-Null
+            $entries += "$key=$path"
+          }
+          $entries | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Download and verify only reviewed pinned Go modules
+        working-directory: server-go
+        env:
+          GOPROXY: https://proxy.golang.org
+          GOSUMDB: sum.golang.org
+        run: |
+          & $env:TORI_TEST_GO mod download github.com/ebitengine/purego@v0.11.1 github.com/ncruces/go-sqlite3-wasm/v6@v6.5.35401 github.com/ncruces/julianday@v1.0.0 golang.org/x/sys@v0.49.0
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned module download failed' }
+          & $env:TORI_TEST_GO mod verify
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned module verification failed' }
+          & git diff --exit-code -- go.mod go.sum
+          if ($LASTEXITCODE -ne 0) { throw 'Module pins changed' }
+      - name: Verify exact offline fixture dependency closure
+        working-directory: server-go
+        run: |
+          $raw = & $env:TORI_TEST_GO list -mod=readonly -deps -test -f '{{if .Module}}{{.Module.Path}}@{{.Module.Version}}{{end}}' ./internal/torifts
+          if ($LASTEXITCODE -ne 0) { throw 'Offline fixture dependency resolution failed' }
+          $actual = @($raw | Where-Object { $_ -ne '' } | Sort-Object -Unique)
+          $expected = @('github.com/ncruces/go-sqlite3@v0.37.0', 'github.com/ncruces/go-sqlite3-wasm/v6@v6.5.35401', 'github.com/ncruces/julianday@v1.0.0', 'github.com/yetone/alma/server-go@', 'golang.org/x/sys@v0.49.0')
+          if ($env:EXPECTED_GOOS -ceq 'darwin') { $expected += 'github.com/ebitengine/purego@v0.11.1' }
+          if (@(Compare-Object -CaseSensitive -ReferenceObject $expected -DifferenceObject $actual).Count -ne 0) { throw 'Fixture module closure changed' }
+          $replacementJson = (& $env:TORI_TEST_GO list -mod=readonly -m -json github.com/ncruces/go-sqlite3) -join "`n"
+          if ($LASTEXITCODE -ne 0) { throw 'Vendored driver unavailable' }
+          $replacement = ConvertFrom-Json -InputObject $replacementJson
+          if ($replacement.Version -cne 'v0.37.0' -or $replacement.Replace.Path -cne './third_party/go-sqlite3') { throw 'Unexpected SQLite driver replacement' }
+      - name: Run exact synthetic native observation and require positive evidence
+        working-directory: server-go
+        run: |
+          # Preserve JSON diagnostics for unsupported native contracts before
+          # checking their nonzero exit status, even on PowerShell 7.
+          $PSNativeCommandUseErrorActionPreference = $false
+          $selector = '^' + [regex]::Escape($env:NATIVE_TEST) + '$'
+          $lines = & $env:TORI_TEST_GO test -json -mod=readonly -p 2 -count=1 -run $selector ./internal/torifts
+          $testExit = $LASTEXITCODE
+          $lines | Write-Output
+          if ($testExit -ne 0) { throw 'Native observation failed or unsupported' }
+          $events = @($lines | ForEach-Object { ConvertFrom-Json -InputObject $_ -ErrorAction Stop })
+          $testPass = @($events | Where-Object { $_.Action -ceq 'pass' -and $_.Test -ceq $env:NATIVE_TEST })
+          $packagePass = @($events | Where-Object { $_.Action -ceq 'pass' -and -not $_.Test })
+          $denials = @($events | Where-Object { $_.Action -cin @('skip', 'fail') -or ($_.Output -cmatch 'TORI_NATIVE_OBSERVATION.*status=(not-requested|unsupported|failed)') })
+          $positive = @($events | Where-Object { $_.Action -ceq 'output' -and $_.Test -ceq $env:NATIVE_TEST -and $_.Output.TrimEnd().EndsWith($env:NATIVE_MARKER, [StringComparison]::Ordinal) })
+          if ($testPass.Count -ne 1 -or $packagePass.Count -ne 1 -or $denials.Count -ne 0 -or $positive.Count -ne 1) { throw 'Exact supported native observation required; a skip is not proof' }
+          $changes = @(& git status --porcelain --untracked-files=all)
+          if ($LASTEXITCODE -ne 0 -or $changes.Count -ne 0) { throw 'Source checkout changed' }
+          Write-Output 'Native lease observation only; app readiness and release authorization remain false.'

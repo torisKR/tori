@@ -128,6 +128,11 @@ jobs:
           python -B -m unittest discover -s tools -p test_prepare_tori_distribution.py -v
           python3 -B -m unittest discover -s scripts -p test_tori_native_cd.py -v
           python3 -B -m unittest discover -s tools -p test_tori_native_addon_source_gate.py -v
+          python3 -B -m unittest discover -s tools -p test_tori_windows_node_link_input.py -v
+          python3 -B -m unittest discover -s tools -p test_tori_native_node_abi_fixture.py -v
+          python3 -B -m unittest discover -s scripts -p test_tori_stage_sqlite_vec_source.py -v
+          python3 -B -m unittest discover -s scripts -p test_tori_native_vec_fixture.py -v
+          python3 -B -O -m unittest discover -s scripts -p test_tori_native_vec_fixture.py -v
       - name: Test the exclusive source-preview packager guard without executing it
         working-directory: desktop-native/cmd/almapack
         env:
@@ -228,13 +233,16 @@ jobs:
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-schema-preview.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
           env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -buildvcs=false -p 2 ./internal/schema -run '^(TestToriPreviewSchema.*|TestToriFreshBase.*|TestToriFreshOrdinary.*|TestToriFreshMemory.*|TestPendingLeavesDataToNode|TestInGoKillSwitch|TestOldProvidersTableKeepsLaterColumns|TestG444RemoveNoOutputNotices)$' -count=1 -v -timeout=120s
-          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -p 2 -count=3 ./internal/torifts ./internal/toriftsop ./internal/torischema
-          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" vet -mod=readonly -p 2 ./internal/torifts ./internal/toriftsop ./internal/torischema
+          node_bin="$(realpath "$(command -v node)")"
+          printf '%s  %s\n' 33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f "$node_bin" | sha256sum --check -
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 TORI_TEST_NODE="$node_bin" "$(command -v go)" test -mod=readonly -p 2 -count=3 ./internal/torifts ./internal/toriftsop ./internal/torischema ./internal/torivecproof
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" vet -mod=readonly -p 2 ./internal/torifts ./internal/toriftsop ./internal/torischema ./internal/torivecproof
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 TORI_TEST_GO="$(command -v go)" "$(command -v node)" --test ../tests/tori-bootstrap/ordinary80.test.mjs
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -p 2 -count=3 ./internal/toritokenizer
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" vet -mod=readonly -p 2 ./internal/toritokenizer
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -mod=readonly -p 2 -count=3 ./internal/torichildlaunch
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" vet -mod=readonly -p 2 ./internal/torichildlaunch
+          env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 TORI_TEST_NODE="$node_bin" "$(command -v go)" test -mod=readonly -p 2 -tags tori_pipe_fixture -count=3 ./internal/torichildlaunch -run '^TestPipeProofActualSyntheticNodeHandoff$' -v
           env -i HOME="$test_home" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" -C internal/selfupdate test -mod=readonly -p 2 -count=3 launcher_linux_test.go -run '^TestToriLegacyLauncherRefusesBeforeDownloadedCopy$'
       - name: Test cached quota freshness using synthetic observations
         working-directory: server-go

@@ -1,0 +1,101 @@
+name: Native Node ABI fixture (isolated)
+# Owned fixture-source changes only; no third-party fork or privileged PR.
+# Not a release workflow, app build, or production native addon.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/tori-node-native-abi-fixture.yml'
+      - 'tools/native-node-abi-fixture/**'
+      - 'tools/tori_native_node_abi_fixture.py'
+      - 'tools/test_tori_native_node_abi_fixture.py'
+      - 'tools/tori_windows_node_link_input.py'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'scripts/test_tori_hosted_windows_file.py'
+      - 'tools/test_tori_windows_node_link_input.py'
+      - 'tools/tori_native_addon_source_pins.json'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tori-node-native-abi-fixture.yml'
+      - 'tools/native-node-abi-fixture/**'
+      - 'tools/tori_native_node_abi_fixture.py'
+      - 'tools/test_tori_native_node_abi_fixture.py'
+      - 'tools/tori_windows_node_link_input.py'
+      - 'scripts/tori_hosted_windows_file.py'
+      - 'scripts/test_tori_hosted_windows_file.py'
+      - 'tools/test_tori_windows_node_link_input.py'
+      - 'tools/tori_native_addon_source_pins.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Scope replacement to the same PR or non-PR ref. An unrelated PR or
+# main run cannot hold this workflow's later corrected head in its queue.
+concurrency:
+  group: tori-node-native-abi-fixture-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic-node-abi:
+    if: >-
+      github.repository == 'torisKR/tori' &&
+      github.repository_id == '1518362903' &&
+      (
+        (github.event_name == 'pull_request' &&
+         github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.head.repo.id == 1518362903 &&
+         github.event.pull_request.base.ref == 'main') ||
+        ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+         github.ref == 'refs/heads/main')
+      )
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-arm64
+            runner: macos-15
+          - target: windows-x64
+            runner: windows-2022
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      # Preserve exact committed source bytes on Git for Windows.
+      # Process-only Git config; no user or global configuration change.
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      FIXTURE_TARGET: ${{ matrix.target }}
+      FIXTURE_SOURCE_COMMIT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Verify exact checked out owned source commit
+        shell: bash
+        run: |
+          test "$GITHUB_REPOSITORY" = torisKR/tori
+          [[ "$FIXTURE_SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$FIXTURE_SOURCE_COMMIT"
+      - name: Native synthetic fixture source checks
+        shell: bash
+        run: python -B -m unittest discover -s tools -p test_tori_native_node_abi_fixture.py
+      - name: Compile, link and load only owned synthetic Node ABI fixtures
+        shell: bash
+        run: python -B tools/tori_native_node_abi_fixture.py --target "$FIXTURE_TARGET"
+      - name: Report limited fixture scope
+        if: success()
+        shell: bash
+        run: |
+          echo "Verified owned synthetic N-API10 and V8 ABI137 compile/link/load on $FIXTURE_TARGET." >> "$GITHUB_STEP_SUMMARY"
+          echo "No actual Tori app, third-party addon, installer, signing or release verified." >> "$GITHUB_STEP_SUMMARY"
