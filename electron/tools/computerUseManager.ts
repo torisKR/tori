@@ -71,6 +71,9 @@ export interface AppshotCaptureResult {
 // -----------------------------------------------------------------------------
 
 function resolveHelperBinary(): string | null {
+    // No reviewed helper has been staged. Do not probe an ambient test path,
+    // inherited application bundle, or developer checkout.
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return null;
     const candidates: string[] = [];
 
     // Contract tests stand a fake daemon in for the helper.
@@ -700,6 +703,9 @@ class ComputerUseManager {
     }
 
     async shutdown(): Promise<void> {
+        // A preview must not send a shutdown RPC to another installation's
+        // helper, even if a connection was supplied to the manager.
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         if (!this.conn && !this.child) return;
         try {
             await this.call('shutdown', {}, 2_000);
@@ -788,6 +794,7 @@ class ComputerUseManager {
     }
 
     private async ensureConnected(): Promise<void> {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new ComputerUseError({ code: 'helper_stopped', message: 'Tori source preview: computer-use helper unavailable' });
         if (this.conn?.usable) return;
         if (this.connecting) return this.connecting;
         if (this.quitting) {

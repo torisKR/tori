@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/yetone/alma/server-go/internal/jsonx"
+	"github.com/yetone/alma/server-go/internal/toripreview"
 )
 
 const (
@@ -420,6 +421,10 @@ func (s *Service) evaluateRun(info *activeGen, now int64) *verdict {
 // restarted) drops what the old Node had in flight without recording it,
 // as a crashed backend would, and loads again.
 func (s *Service) Start(dir, tz string) {
+	// No persisted job file, migration, timer or socket in source preview.
+	if toripreview.BackgroundDisabled() {
+		return
+	}
 	s.releaseWS()
 	s.start(dir, tz)
 }
@@ -463,6 +468,10 @@ func (s *Service) start(dir, tz string) {
 // Node at once. Node's op start, or the first run that needs the socket
 // (wsOpen), lets it connect.
 func (s *Service) SelfStart(dir, tz string) {
+	// No persisted job file, migration, timer or socket in source preview.
+	if toripreview.BackgroundDisabled() {
+		return
+	}
 	s.holdMu.Lock()
 	if s.hold == nil {
 		s.hold = make(chan struct{})
@@ -476,6 +485,10 @@ func (s *Service) SelfStart(dir, tz string) {
 
 // nodeStart is Node's op start: Start, unless it adopts SelfStart's.
 func (s *Service) nodeStart(dir, tz string) {
+	// No persisted job file, migration, timer or socket in source preview.
+	if toripreview.BackgroundDisabled() {
+		return
+	}
 	if s.adopts(dir, tz) {
 		log.Printf("[CronService] Node started: the scheduler Go started is kept")
 		s.releaseWS()
@@ -704,7 +717,9 @@ func (s *Service) failureNoticeInThread(t *task, job any, runID, reason string) 
 	text := fmt.Sprintf("⚠️ Scheduled task \"%s\" failed: %s", toStr(get(job, "name")), reason)
 	var o *jsonx.Object
 	var err error
-	t.await(func() { o, err = s.node(false, "post", "threadId", tid, "text", text, "meta", meta, "replyTo", undefined) })
+	t.await(func() {
+		o, err = s.node(false, "post", "threadId", tid, "text", text, "meta", meta, "replyTo", undefined)
+	})
 	switch {
 	case err != nil:
 		s.annotateRun(get(job, "id"), runID, "[Failure Notice Failed] "+err.Error())

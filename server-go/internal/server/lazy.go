@@ -274,7 +274,9 @@ func (s *Server) lazyBoot(ctx context.Context) {
 		return
 	}
 	// G24: initializeActivityRecorder, Go's whether Node starts now or not.
-	defer s.recorderBoot(ctx)
+	if !previewBackgroundDisabled() {
+		defer s.recorderBoot(ctx)
+	}
 	if !s.early.Load() {
 		reason := "boot: startup steps left to Node"
 		if s.earlyWhy != "" { // G371: which step, or which switch
@@ -299,6 +301,12 @@ func (s *Server) lazyBoot(ctx context.Context) {
 		return
 	}
 	log.Printf("[GoLazy] Node not started: serving in Go alone")
+	if previewBackgroundDisabled() {
+		// Optional background work cannot launch a persisted automation or
+		// inspect any inherited configuration merely because the backend
+		// became ready. Keep the local database/ordinary route setup above.
+		return
+	}
 	s.pluginHostBoot(ctx)    // G23; first: the window's own first reads wait for it (PM-504)
 	s.teamMemberIdle(ctx)    // G47: the member's socket to its host
 	s.teamHostIdle(ctx)      // G283: the host's listener and tunnel
@@ -322,6 +330,9 @@ func (s *Server) lazyBoot(ctx context.Context) {
 
 // lazyBootNeed names what this launch needs Node for at once ("" none).
 func (s *Server) lazyBootNeed(ctx context.Context, db *sql.DB) string {
+	if previewBackgroundDisabled() {
+		return ""
+	}
 	if s.lazyResets > 0 && !s.recoveryInGo() { // G51: Go resumes them
 		return "generations to resume"
 	}
@@ -488,6 +499,9 @@ func nodeServiceReason(st *jsonx.Object, native, feishuGo, discordGo, relayGo, t
 // schedule (jobs.json, or the legacy cron_jobs table it migrates from),
 // the launch needs Node.
 func cronJobsNeed(db *sql.DB) string {
+	if previewBackgroundDisabled() {
+		return ""
+	}
 	data, err := os.ReadFile(filepath.Join(userConfigDir("cron"), "jobs.json"))
 	if err == nil {
 		v, perr := jsonx.Parse(data)

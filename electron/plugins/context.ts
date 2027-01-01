@@ -644,7 +644,7 @@ export interface ThemeRegistrationOptions {
     description?: string;
 }
 
-export { PluginThemeColors, PluginThemeInfo };
+export type { PluginThemeColors, PluginThemeInfo };
 
 // ============================================================================
 // Tool Types

@@ -22,6 +22,9 @@ func nodelessTaskOn() bool {
 
 // taskSeed seeds Go's copy while Node is idle.
 func (s *Server) taskSeed() {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if s.taskMirror == nil || s.taskMirror.Dir == "" || os.Getenv("ALMA_NODE_TASKS") == "1" || !nodelessTaskOn() {
 		return // Node pushes no records (or keeps writing them): the copy waits for it
 	}

@@ -235,6 +235,9 @@ func (s *Server) schedDeps() schedDeps {
 // scheduledSendIdle starts Go's timer on an idle launch; it ends when Node
 // is asked for (Node's restoreScheduledSends then has them).
 func (s *Server) scheduledSendIdle(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if !s.schedSendInGo() || s.Bridge == nil {
 		return
 	}

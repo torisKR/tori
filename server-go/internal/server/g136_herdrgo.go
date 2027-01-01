@@ -60,6 +60,12 @@ var herdrGoSocketPaths = map[string]bool{"/ws/herdr": true, "/ws/herdr/chat": tr
 // herdrGoRuntime builds the runtime for the Service when the gate is on
 // (nil otherwise). Nothing runs until herdrGoStart.
 func (s *Server) herdrGoRuntime(o herdr.RuntimeOptions) *herdr.Runtime {
+	if previewBackgroundDisabled() {
+		// NewRuntime itself reads the shared account registry and may
+		// migrate/save shared sleeping state. Disabling Start alone is
+		// too late to isolate the original installation.
+		return nil
+	}
 	if s.herdrSvc == nil || !herdrGoOn(os.Getenv(herdrGoKey), testing.Testing()) {
 		return nil
 	}
@@ -161,6 +167,9 @@ func (s *Server) herdrMainChats() map[string]string {
 // herdrGoStart starts the runtime, and Herdr Core when it is installed,
 // wanted and offline (index.ts: started once with Alma).
 func (s *Server) herdrGoStart(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	rt := s.herdrRT
 	if rt == nil {
 		return
@@ -179,6 +188,9 @@ func (s *Server) herdrGoStart(ctx context.Context) {
 // herdrGoRun starts the runtime's reads and checks, and Herdr Core when it
 // is installed and offline (not without a database).
 func (s *Server) herdrGoRun() {
+	if previewBackgroundDisabled() {
+		return
+	}
 	rt := s.herdrRT
 	rt.Start()
 	if rt.Setup == nil || !herdrAutostart(s.nodeGetenv) || s.DB() == nil {
@@ -261,9 +273,9 @@ func (s *Server) herdrSocketGo(w http.ResponseWriter, r *http.Request) bool {
 	switch path {
 	case "/ws/herdr":
 		leave := s.herdrRT.JoinEvents(herdr.EventsOptions{
-			Phone:  q.Get("client") != "desktop",
-			Deltas: q.Get("delta") == "1",
-			Send:   sock.q.Send,
+			Phone:            q.Get("client") != "desktop",
+			Deltas:           q.Get("delta") == "1",
+			Send:             sock.q.Send,
 			Pins:             s.herdrSvc.PinnedTabs,
 			PinnedWorkspaces: s.herdrSvc.PinnedWorkspaces,
 			Groups:           s.herdrSvc.TabGroups,
@@ -278,7 +290,9 @@ func (s *Server) herdrSocketGo(w http.ResponseWriter, r *http.Request) bool {
 		}
 	default:
 		msgs = make(chan string)
-		serve = func(ctx context.Context) { s.herdrSvc.ServeScreen(ctx, q.Get("pane"), q.Get("patch") == "1", sock, msgs) }
+		serve = func(ctx context.Context) {
+			s.herdrSvc.ServeScreen(ctx, q.Get("pane"), q.Get("patch") == "1", sock, msgs)
+		}
 	}
 	if serve != nil {
 		sock.wg.Add(1)

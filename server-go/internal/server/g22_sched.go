@@ -27,6 +27,9 @@ import (
 // jobs.json alone (Go reads it as Node does); the legacy table's
 // migration, an unreadable file or a zone Go cannot name stay Node's.
 func (s *Server) cronSelfStarts(r string) bool {
+	if previewBackgroundDisabled() {
+		return false
+	}
 	if r != "cron jobs" || s.Cron == nil || s.Cron.GoOps == nil || !lazyIdleOn("CRONBOOT") {
 		return false
 	}
@@ -35,11 +38,17 @@ func (s *Server) cronSelfStarts(r string) bool {
 }
 
 func (s *Server) heartbeatSelfStarts() bool {
+	if previewBackgroundDisabled() {
+		return false
+	}
 	return s.Heartbeat != nil && lazyIdleOn("HEARTBEATBOOT")
 }
 
 // selfStartSchedulers runs after lazyBoot found no need for Node.
 func (s *Server) selfStartSchedulers(ctx context.Context, db *sql.DB) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if r := cronJobsNeed(db); r != "" && s.cronSelfStarts(r) {
 		tz, _ := s.hostTimeZone()
 		s.Cron.SelfStart(userConfigDir("cron"), tz)

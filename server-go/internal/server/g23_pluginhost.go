@@ -53,6 +53,9 @@ func pluginHostOn() bool { return lazyIdleOn("PLUGINHOST") && !plugins.SetKill()
 // pluginHostBoot runs once a lazy launch has decided Node is not needed
 // (no plugin on disk is enabled, or lazyBootNeed would have said so).
 func (s *Server) pluginHostBoot(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if !pluginHostOn() || !lazyIdleOn("PLUGINS") {
 		return
 	}

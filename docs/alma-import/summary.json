@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13373,
+  "unchanged_original_paths": 13339,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -695,12 +695,12 @@
     {
       "path": "desktop-native/internal/sidecar/sidecar.go",
       "original_blob": "57288aa2e9629c94ef50d0a81251a35d2a5ad137",
-      "candidate_blob": "57505bcff9c0439637c840c69024dfa47c31b3dd"
+      "candidate_blob": "79111406f39b21069aedec4a37072d2dbd80982f"
     },
     {
       "path": "desktop-native/internal/sidecar/sidecar_launch.go",
       "original_blob": "aa3a5868eb250e54d0f38d70dbd14745ff173d71",
-      "candidate_blob": "ce186fd87669059cb7672d3e4d7de24f92721e8f"
+      "candidate_blob": "cb33f70db2d28f8931744b400304907e56839e46"
     },
     {
       "path": "desktop-native/internal/sidecar/sidecar_version.go",
@@ -758,6 +758,26 @@
       "candidate_blob": "36223efe678dd747d78336497d8a3fac38d09c74"
     },
     {
+      "path": "electron/api-spec-generator.ts",
+      "original_blob": "9c92dd2e4c5cf14d880cd735f7b2eaedfd8d9575",
+      "candidate_blob": "043dd8e2c4ff22e4b7108163d01df1f4a23fca6e"
+    },
+    {
+      "path": "electron/channels/tts-utils.errors.test.ts",
+      "original_blob": "4b2af4fc6c41e684685f38dcba6c92709531b1d7",
+      "candidate_blob": "9879dec4f6909cbd85f6f94f6d118a2a7144e45a"
+    },
+    {
+      "path": "electron/channels/tts-utils.smart.test.ts",
+      "original_blob": "1f6f7d7c41dff26d250d21224ebd0d406c53e955",
+      "candidate_blob": "1492adf36c82a63b9cd65a2b483a88de08bb07b6"
+    },
+    {
+      "path": "electron/channels/tts-utils.ts",
+      "original_blob": "d536cc4d4da664c3e36615a8af7b706f4203ed49",
+      "candidate_blob": "d8e3d0480dab3cdf0134f785ffeac433938beebe"
+    },
+    {
       "path": "electron/claude-subscription-service.ts",
       "original_blob": "ed0d280248d043d077ec5147c0831f31598f9e57",
       "candidate_blob": "807ff4e314200792a853f05a0af080418384fee9"
@@ -771,6 +791,11 @@
       "path": "electron/database-sqlite.ts",
       "original_blob": "8a178741abdb8bb2e37f9cce1d3e5e8eddf7c586",
       "candidate_blob": "719885fea9e1b0bf258dd9105ae5d6a5f5f0bcf9"
+    },
+    {
+      "path": "electron/go-tasks-mirror.ts",
+      "original_blob": "98bc98df6331197e07b177e2dd9e711f5324751b",
+      "candidate_blob": "208df797948c931449ea524278919f4bed529972"
     },
     {
       "path": "electron/headless/cli.ts",
@@ -795,7 +820,7 @@
     {
       "path": "electron/headless/server-entry.ts",
       "original_blob": "43aefaff4de6aca49828f5c031ef49b9a01263ff",
-      "candidate_blob": "7612ca1239c20cbcbe514c78fd4b76f4f0bf2d3f"
+      "candidate_blob": "0d47076f76d0e1b512d3c93d0a2048ff50378ca5"
     },
     {
       "path": "electron/mcp-oauth-service.ts",
@@ -810,7 +835,7 @@
     {
       "path": "electron/plugins/context.ts",
       "original_blob": "df2d3677d938f2b096fcb499525d577b8d3d123e",
-      "candidate_blob": "44b8b2aed20749888f80b57b8c6048ef932b2c42"
+      "candidate_blob": "0ab5c4159c518f3ab7a1725235c06903438a5b5a"
     },
     {
       "path": "electron/provider-key-routes.ts",
@@ -823,6 +848,11 @@
       "candidate_blob": "1351ccf3bdd9f91456b23c532bdd23230e0c0418"
     },
     {
+      "path": "electron/route-table.ts",
+      "original_blob": "fe13887ce302e68af8dbcca73ae91c753acb9d75",
+      "candidate_blob": "c232eb29f8f56445bbcd642a120d4871d659bf67"
+    },
+    {
       "path": "electron/secret-file.ts",
       "original_blob": "14562cf4c71f597920b65855614339a3f5e796e9",
       "candidate_blob": "0b993597ece613202a88f7a6f2d0344e6848f842"
@@ -830,7 +860,12 @@
     {
       "path": "electron/server.ts",
       "original_blob": "fb61a7d85cae56817035dba07352e26c77db9813",
-      "candidate_blob": "ba319ee8793a505cba4e6c381ae744d5451e5920"
+      "candidate_blob": "26e94ccc13e8e19085fdd9ad94b4ed9bf82d41e2"
+    },
+    {
+      "path": "electron/services/cronService.ts",
+      "original_blob": "a1024a5ebd2cbd38f077effa2b81428d266808c9",
+      "candidate_blob": "a110cbfefb535008b5b91b3a3d8f054c06bd4279"
     },
     {
       "path": "electron/services/secretsService.ts",
@@ -841,6 +876,21 @@
       "path": "electron/skills/bundled/theme-creator/SKILL.md",
       "original_blob": "98c2395622790b905825685cb46f5cb82feddcfd",
       "candidate_blob": "daa878877f845f6a1b4df5c38e5d577942263a1d"
+    },
+    {
+      "path": "electron/skills/skillsManager.ts",
+      "original_blob": "46e2556887472dd3215c700436e4f06b529f66fc",
+      "candidate_blob": "95f00d003c6b7289a634e44e570f4339e7aacc33"
+    },
+    {
+      "path": "electron/tools/computerUseManager.ts",
+      "original_blob": "b238757ae6acd58265bdb6956c15d22d1a47f2c7",
+      "candidate_blob": "592d2f164f8e3425a64f3df78e326620f2728fbb"
+    },
+    {
+      "path": "electron/tools/taskManager.ts",
+      "original_blob": "6e53f887d8420ff92e7bf9f88b56dd0d6744814d",
+      "candidate_blob": "9d0ad7b4f625b9bf42bccd82429368b44bd08d19"
     },
     {
       "path": "electron/turn-prompt.ts",
@@ -890,7 +940,7 @@
     {
       "path": "server-go/cmd/alma-server/main.go",
       "original_blob": "54837e7a5cb3951560027acb8039134b95787ce3",
-      "candidate_blob": "fe274516f002c85896fc0af478aa1dcbee40ceee"
+      "candidate_blob": "4a7847854e9daca64956c452a0a0214536dbc2cc"
     },
     {
       "path": "server-go/contract/ct_themes_test.go",
@@ -923,6 +973,16 @@
       "candidate_blob": "c176db679843413c6716edb261aafc70b13ff0b0"
     },
     {
+      "path": "server-go/internal/cron/service.go",
+      "original_blob": "bf1ec905b002822a6afaf81f5fd817f03ccf29b1",
+      "candidate_blob": "d2b5934925fdcb0892b46d5307ee6341da83334f"
+    },
+    {
+      "path": "server-go/internal/heartbeat/heartbeat.go",
+      "original_blob": "ebee7e70c9b55c1cc6a0127db63cd17c5c457476",
+      "candidate_blob": "fe44fc7698235b2525407eac0ef12642c6f53bbb"
+    },
+    {
       "path": "server-go/internal/mcpoauth/conn.go",
       "original_blob": "80eb42ffc5b614e2139936275960b387c62ca035",
       "candidate_blob": "a30cbba384de78831789064791fdd7a004981f96"
@@ -951,6 +1011,11 @@
       "path": "server-go/internal/mobilerelay/runtime.go",
       "original_blob": "a9ff95e3ae4695ed2633e6f579251e9152eee39d",
       "candidate_blob": "cc8cb7c73a562c2734b2ee453e3f582a50ed2a26"
+    },
+    {
+      "path": "server-go/internal/pluginspath/pluginspath.go",
+      "original_blob": "1d0fed705e16d5cec8cb0625788d8152d794613d",
+      "candidate_blob": "a3e7e2d65d9f26b972fad403d7137ed215a0d4ce"
     },
     {
       "path": "server-go/internal/providers/g338_keyroutes.go",
@@ -1043,6 +1108,16 @@
       "candidate_blob": "f4ae1b2ff322e7ca4b9e0177b86f81f0152ffb43"
     },
     {
+      "path": "server-go/internal/server/g136_herdrgo.go",
+      "original_blob": "25b90d11923978f64a1ee488d6816930bd4c7c24",
+      "candidate_blob": "43a5c5496eb616e9262231ce6346e35b71ddae46"
+    },
+    {
+      "path": "server-go/internal/server/g149_herdrskills.go",
+      "original_blob": "19a232fbaf30091a678fceb6fd811eadcf27689c",
+      "candidate_blob": "7989859bf7fff22568dbb1121bd7a01a2f763207"
+    },
+    {
       "path": "server-go/internal/server/g159_userdata.go",
       "original_blob": "59b718c406502954fe84662674d49d9a49af2170",
       "candidate_blob": "81a77f9ae88f842d7670329209830b6984c18c75"
@@ -1053,14 +1128,49 @@
       "candidate_blob": "bf8b429ff9bd7a68c002f57d9b4154b4f7500353"
     },
     {
+      "path": "server-go/internal/server/g22_agents.go",
+      "original_blob": "719fcb1598ee0d71a933635f5bb9b8f3a3cb2923",
+      "candidate_blob": "b5a2b491685051369dd86bc8ab082e845083cf04"
+    },
+    {
+      "path": "server-go/internal/server/g22_paths.go",
+      "original_blob": "66455ead489c60b8746a28bf3faa4e9f1b30fdee",
+      "candidate_blob": "26ed9f260ab6a6cf59b81324af022b637c1bb793"
+    },
+    {
       "path": "server-go/internal/server/g22_refs.go",
       "original_blob": "181aac75547608661830fdedf22bc7cbd4881248",
       "candidate_blob": "86415a323403dd17b661be4f85cc91d4139aaf0b"
     },
     {
+      "path": "server-go/internal/server/g22_sched.go",
+      "original_blob": "d8161558b4ff3c4f7d8d82bafbe1d1a56750958c",
+      "candidate_blob": "05d2df5129fd16776660ea274076f56090c80ff9"
+    },
+    {
       "path": "server-go/internal/server/g23_bootneed.go",
       "original_blob": "00d276435d78cf6d1604c26dbc5bd77585e3e57d",
-      "candidate_blob": "49f01309b48e39ca2e4246b964db160b460b3f1a"
+      "candidate_blob": "cf3d7dddc9b93c52b0cda534e46efb836662ba6c"
+    },
+    {
+      "path": "server-go/internal/server/g23_cron.go",
+      "original_blob": "e8d526c5b095f95a8c69c4a71bd6d5037b63799b",
+      "candidate_blob": "0bf91e1dd010b74ce0b302177aa27380162a9038"
+    },
+    {
+      "path": "server-go/internal/server/g23_herdrwatch.go",
+      "original_blob": "61fa6893f5d58e1caa1d4eef28da055773d0752d",
+      "candidate_blob": "d8cb370639dc6dfd55422898081556b529976a41"
+    },
+    {
+      "path": "server-go/internal/server/g23_pluginhost.go",
+      "original_blob": "4e927827297adda4a0c1e2f0541ee1d6daa495b9",
+      "candidate_blob": "f3850f3b30933e48dca63415fe612ee8dd2b0a6f"
+    },
+    {
+      "path": "server-go/internal/server/g24_recorder.go",
+      "original_blob": "b7422baea93f67c188f486e37a4f5fa1615ec8da",
+      "candidate_blob": "a799f66e9005b4b516bc72d333493dcfd5962212"
     },
     {
       "path": "server-go/internal/server/g283_teamhost.go",
@@ -1068,9 +1178,54 @@
       "candidate_blob": "001781bbb22f8de9d14a59855dcfb8ff00d4eedb"
     },
     {
+      "path": "server-go/internal/server/g28_bgresume.go",
+      "original_blob": "7c4800a31e7e2f1a1251da29ba851bd37f1d2ff2",
+      "candidate_blob": "46df3d55b2b2ec96a71e97ec564f401607c5cf72"
+    },
+    {
+      "path": "server-go/internal/server/g29_taskcleanup.go",
+      "original_blob": "31401a1946d645fc5a0798c207b17eda366a1266",
+      "candidate_blob": "e215874ff665e3d70ecee03371420bbb3445838f"
+    },
+    {
+      "path": "server-go/internal/server/g32_taskseed.go",
+      "original_blob": "201d266783363bb722b6e1e84f6f259cd4b5e926",
+      "candidate_blob": "5f4ccf475eb79a7e1a28daff99fec1824feb7cec"
+    },
+    {
+      "path": "server-go/internal/server/g341_codexcatalog.go",
+      "original_blob": "b18ec95b3cd1465b9b66b3b023616844c3fb5e08",
+      "candidate_blob": "9fc17afded7b576fc5907270880ea7a3c8628d73"
+    },
+    {
+      "path": "server-go/internal/server/g38_personal.go",
+      "original_blob": "1a63aa722a7fc8a2b34279cc3368070e08a55555",
+      "candidate_blob": "7b29f6a480afe370d66a4845fb84f4ed912f30bf"
+    },
+    {
+      "path": "server-go/internal/server/g38b_macnotify.go",
+      "original_blob": "4f5d8d0163d513a27ab5bc25b57ad4307449469c",
+      "candidate_blob": "0a9c11a62443c52959d8321a361135ff335e3a3b"
+    },
+    {
       "path": "server-go/internal/server/g47_teammember.go",
       "original_blob": "320283e1fe53bc91e7c9b4f832b260f8dc9ac0b4",
       "candidate_blob": "a5afc047f509a24de60036c5c2ffa00de15ba5d2"
+    },
+    {
+      "path": "server-go/internal/server/g49_schedsend.go",
+      "original_blob": "29b96a92e7b6441f38140f7cf3076bee334e9021",
+      "candidate_blob": "fbfc10ac479569af565e90d7eb172af2726f75a7"
+    },
+    {
+      "path": "server-go/internal/server/g50_loops.go",
+      "original_blob": "139a67ee8fd1434e189b4048ee886aab4837921a",
+      "candidate_blob": "f7766ed8a5a5a0a07d03f5d2a4466d2499334bdb"
+    },
+    {
+      "path": "server-go/internal/server/g51_recovery.go",
+      "original_blob": "5944ace3d150cff2138b548557693b36e12a518b",
+      "candidate_blob": "cda6b18a37939aa2e31a98bd8c1b357b1a594d8b"
     },
     {
       "path": "server-go/internal/server/g52_appready.go",
@@ -1080,17 +1235,32 @@
     {
       "path": "server-go/internal/server/lazy.go",
       "original_blob": "df897698b26af8041ec7a1560f25ac232e04d302",
-      "candidate_blob": "a58dd20b967c8edbce7c4db7b74f4f1f6a67f8aa"
+      "candidate_blob": "f5d24a0994789afe0bc8470389a47b4f095b6a0f"
     },
     {
       "path": "server-go/internal/server/relay.go",
       "original_blob": "b9a3a9038dfa696c338563d912f5e1e6d2cb6682",
-      "candidate_blob": "012ac0aa8623424a05fa74f5c3972785780b4323"
+      "candidate_blob": "93c9ddf43f517a6a62b51247f81d21696c52496f"
+    },
+    {
+      "path": "server-go/internal/server/roomlane_resume.go",
+      "original_blob": "c83d48b6728646c5ad7d16eb5efe387fcd53fb4a",
+      "candidate_blob": "fffbbb986cf161fb244b999115c7a29575df967b"
     },
     {
       "path": "server-go/internal/server/server.go",
       "original_blob": "e954c0326eeff6aca588ff399c15d32b1dd92ab9",
-      "candidate_blob": "61c8b1f192a9e39d82ecdfa4a1761050fb94fcf0"
+      "candidate_blob": "85d65d943c798a42f46ba6c68b99e7887a96ec88"
+    },
+    {
+      "path": "server-go/internal/server/soulgrow.go",
+      "original_blob": "b8ec0122a4114a9625d6779dbae42bbcc7ee258e",
+      "candidate_blob": "be6b4d93857600c6dfb9bcd508b217b63804f850"
+    },
+    {
+      "path": "server-go/internal/server/tasksenv.go",
+      "original_blob": "19085492bd5a86f46df43d6fbebea9aac41da520",
+      "candidate_blob": "31bd4ffe393bf3b4bab73e95456a0b75eb8f751d"
     },
     {
       "path": "server-go/internal/store/store.go",

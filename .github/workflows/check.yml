@@ -75,6 +75,15 @@ jobs:
         run: node --test tools/test_tori_node_storage_preview.mjs
       - name: Test Node preview data-root selection before server imports
         run: node --test tools/test_tori_node_data_root.mjs
+      - name: Test source-only Node speech and background execution boundaries
+        run: node --test tools/test_tori_node_speech_preview.mjs tools/test_tori_node_background_preview.mjs
+      - name: Test private Go component stage builder and independent verifier
+        env:
+          GO111MODULE: 'off'
+        run: |
+          test -x /usr/bin/git
+          python3 -B -m unittest discover -s scripts -p test_tori_stage_go.py -v
+          go test -count=1 -v ./desktop-native/packaging/tori/backendverify
       - name: Test offline blocked distribution drafts
         run: python -B -m unittest discover -s tools -p test_prepare_tori_distribution.py -v
       - name: Test the exclusive source-preview packager guard without executing it
@@ -135,7 +144,16 @@ jobs:
         env:
           GOPROXY: off
           GO111MODULE: 'off'
-        run: go test -count=1 -v tori_preview_data_root.go tori_preview_data_root_unix.go tori_preview_data_root_test.go tori_preview_data_root_entry_test.go
+        run: go test -count=1 -v tori_preview_data_root.go tori_preview_data_root_unix.go tori_preview_data_root_test.go tori_preview_data_root_entry_test.go tori_preview_stage_entry_test.go
+      - name: Test preview background scheduler and legacy-path refusals with synthetic state
+        working-directory: server-go
+        env:
+          GOPROXY: off
+        run: |
+          export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
+          test_home=$(mktemp -d "$RUNNER_TEMP/tori-background-guard.XXXXXX")
+          mkdir -p "$test_home/config" "$test_home/data" "$test_home/cache" "$test_home/tmp"
+          env -i HOME="$test_home" USERPROFILE="$test_home" XDG_CONFIG_HOME="$test_home/config" XDG_DATA_HOME="$test_home/data" XDG_CACHE_HOME="$test_home/cache" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 2 ./internal/cron ./internal/heartbeat ./internal/pluginspath ./internal/server ./internal/toripreview -run '^TestToriPreview(Cron|Heartbeat|PluginPath|Background).*' -count=1 -v -timeout=120s
       - name: Test selected backend credential stores with synthetic fixtures
         working-directory: server-go
         env:
@@ -197,6 +215,32 @@ jobs:
         env:
           GOPROXY: off
         run: go build -buildvcs=false -mod=readonly -p 2 -o "$RUNNER_TEMP/tori-backend" ./cmd/alma-server
+      - name: Build and verify exact private Go-only component (not a launchable package)
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          GOPROXY: off
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/tori-component.XXXXXX")"
+          archive="$work/go1.26.0.linux-amd64.tar.gz"
+          archive_sha=aac1b08a0fb0c4e0a7c1555beb7b59180b05dfc5a3d62e40e9de90cd42f88235
+          curl --fail --silent --show-error --location --retry 2 --proto '=https' --proto-redir '=https' "https://go.dev/dl/go1.26.0.linux-amd64.tar.gz" -o "$archive"
+          printf '%s  %s\n' "$archive_sha" "$archive" | sha256sum --check -
+          git_bin="$(realpath /usr/bin/git)"
+          git_sha="$(sha256sum "$git_bin" | cut -d' ' -f1)"
+          version="$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')"
+          stage="$work/tori-server"
+          cache="$(go env GOMODCACHE)"
+          python3 -B scripts/tori_stage_go.py --source "$(realpath "$GITHUB_WORKSPACE")" --source-commit "$EXPECTED" --git "$git_bin" --git-sha256 "$git_sha" --go-archive "$archive" --go-archive-sha256 "$archive_sha" --module-cache "$(realpath "$cache")" --stage "$stage" --version "$version" --target linux-x64 > "$work/build-receipt.json"
+          digest="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["manifest"]["files"][0]["sha256"])' "$work/build-receipt.json")"
+          GO111MODULE=off go run ./desktop-native/packaging/tori/backendverify "$stage" linux-x64 "$version" "$EXPECTED" "$digest" > "$work/verification.json"
+          python3 - "$work/verification.json" <<'PY'
+          import json, sys
+          result=json.load(open(sys.argv[1]))
+          assert result["status"]=="incomplete" and result["stage_verified"] is True
+          assert result["release_ready"] is result["runtime_verified"] is result["embedded_version_verified"] is False
+          print(json.dumps(result, sort_keys=True))
+          PY
   native-linux-compile:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -266,7 +310,7 @@ jobs:
           export GOMODCACHE="$(go env GOMODCACHE)" GOCACHE="$(go env GOCACHE)"
           test_home=$(mktemp -d "$RUNNER_TEMP/tori-root-isolation.XXXXXX")
           mkdir -p "$test_home/config" "$test_home/tmp"
-          env -i HOME="$test_home" XDG_CONFIG_HOME="$test_home/config" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 1 ./internal/sidecar -run '^(TestToriPreviewRoot.*|TestToriPreviewWebPruneRefusedBeforeAccess|TestToriPreviewLeavesLegacyBundleUnchanged|TestWb1Prune.*|TestToriPreviewLegacyBundleNotSelected|TestToriPreviewEntryResolverCannotSelectLegacyBundle|TestResolveBundle|TestBundleDir)$' -count=1 -v -timeout=120s
+          env -i HOME="$test_home" XDG_CONFIG_HOME="$test_home/config" TMPDIR="$test_home/tmp" PATH=/nonexistent GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" GOMAXPROCS=2 "$(command -v go)" test -buildvcs=false -mod=readonly -p 1 ./internal/sidecar -run '^(TestToriPreviewRoot.*|TestToriPreviewWebPruneRefusedBeforeAccess|TestToriPreviewLeavesLegacyBundleUnchanged|TestWb1Prune.*|TestToriPreviewLegacyBundleNotSelected|TestToriPreviewEntryResolverCannotSelectLegacyBundle|TestToriPreviewUnverifiedDevelopmentCannotLaunch|TestResolveBundle|TestBundleDir)$' -count=1 -v -timeout=120s
       - name: Test selected app preference path fallbacks without loading the app
         working-directory: desktop-native
         env:

@@ -111,6 +111,9 @@ func (s *Server) computerUseDaemon(ctx context.Context, ensure bool) (nodebridge
 // the server is up, without waking Node for it: one that is away until an
 // extension connects does it then.
 func (s *Server) refreshChromeExtension() {
+	if previewBackgroundDisabled() {
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	if s.goReady(ctx) == nil {

@@ -26,6 +26,9 @@ import (
 // idleTaskFile is TASKS_FILE (join(homedir(), '.config', 'alma', 'tasks',
 // 'tasks.json')); tests replace it.
 var idleTaskFile = func() (string, error) {
+	if previewBackgroundDisabled() {
+		return "", errors.New("Tori source preview: inherited task file unavailable")
+	}
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		return "", errors.New("no home folder")

@@ -120,6 +120,12 @@ func StartWith(ctx context.Context, opts Options) (*Server, error) {
 		return nil, err
 	}
 	opts.DataDir = dir
+	// Reject an unverified package before even probing a local port. Tests
+	// use an inert resolver seam; source preview has no launcher fallback.
+	l, err := resolveLaunch()
+	if err != nil {
+		return nil, err
+	}
 	port := opts.Port
 	if port == 0 {
 		port = Port()
@@ -135,10 +141,6 @@ func StartWith(ctx context.Context, opts Options) (*Server, error) {
 		return nil, err
 	}
 	instance := hex.EncodeToString(marker[:])
-	l, err := resolveLaunch()
-	if err != nil {
-		return nil, err
-	}
 	// Preview never acquires a legacy credential by running EnvLater.
 	// Carry the generated instance marker separately from caller-controlled
 	// environment inputs, including across supervised restarts.

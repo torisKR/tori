@@ -39,6 +39,9 @@ func (s *Server) taskSweepWait() {
 
 // taskCleanup runs the startup cleanup for a Node-less launch.
 func (s *Server) taskCleanup(ctx context.Context, db *sql.DB) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if os.Getenv("ALMA_NODE_TASK_CLEANUP") == "1" {
 		return
 	}

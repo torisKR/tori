@@ -378,6 +378,9 @@ func (s *Server) recorderSettingsWritten(previous, current *jsonx.Object) {
 // recorderBoot is initializeActivityRecorder: the stored section upgraded
 // in place, then the stack started when shouldAutoStartActivityRecorder.
 func (s *Server) recorderBoot(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if !s.recOwned() || s.Settings == nil || s.DB() == nil {
 		return
 	}

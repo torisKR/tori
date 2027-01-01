@@ -234,11 +234,15 @@ export function setTaskPersistence(p: TaskPersistence | null): void {
 }
 
 function persistTasks(): void {
+    // Preview tasks are process-local. Do not persist to the inherited
+    // Alma store or delegate a write to a Go bridge.
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return;
     if (persistence) persistence.persist();
     else persistTasksLocally();
 }
 
 export function persistTasksLocally(): void {
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return;
     try {
         if (!existsSync(TASKS_DIR)) mkdirSync(TASKS_DIR, { recursive: true });
         // Only persist recent tasks (last 7 days) to avoid unbounded growth
@@ -251,6 +255,10 @@ export function persistTasksLocally(): void {
 }
 
 function loadTasks(): void {
+    // Called at module evaluation, before server construction. The old task
+    // store is outside the validated Tori root, and startup cleanup can write
+    // it back (including updating a crew).
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return;
     try {
         if (!existsSync(TASKS_FILE)) return;
         const data = JSON.parse(readFileSync(TASKS_FILE, 'utf-8'));
@@ -426,6 +434,7 @@ export function getTask(taskId: string): TaskRecord | undefined {
  */
 export function syncTaskFromDisk(taskId: string): TaskRecord | undefined {
     const existing = tasks.get(taskId);
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return existing;
     let diskTask: TaskRecord | undefined;
     try {
         if (existsSync(TASKS_FILE)) {
@@ -568,11 +577,13 @@ export function appendTaskMessage(taskId: string, role: string, content: string)
 }
 
 function appendTaskLog(taskId: string, line: string): void {
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return;
     if (persistence) persistence.log(taskId, line);
     else appendTaskLogLocally(taskId, line);
 }
 
 export function appendTaskLogLocally(taskId: string, line: string): void {
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return;
     try {
         if (!existsSync(TASK_LOGS_DIR)) mkdirSync(TASK_LOGS_DIR, { recursive: true });
         appendFileSync(join(TASK_LOGS_DIR, `${taskId}.jsonl`), line);
@@ -611,6 +622,7 @@ export function flushLastTaskMessage(taskId: string): void {
 
 /** Read persisted log entries for a task from disk. */
 export function getTaskMessages(taskId: string): Array<{ role: string; content: string; timestamp: string }> {
+    if (process.env.TORI_SOURCE_PREVIEW === '1') return tasks.get(taskId)?.messages ?? [];
     const logFile = join(TASK_LOGS_DIR, `${taskId}.jsonl`);
     if (!existsSync(logFile)) return [];
     try {

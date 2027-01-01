@@ -56,6 +56,9 @@ func (s *Server) newSoulGrowth() *soulgrow.Service {
 
 // soulTargets is Alma in her main chat, and each bot in its own.
 func (s *Server) soulTargets(ctx context.Context) []soulgrow.Target {
+	if previewBackgroundDisabled() {
+		return nil
+	}
 	var out []soulgrow.Target
 	if s.Personal != nil && s.Registry.Enabled(personal.Group) {
 		if id := s.Personal.MainThreadID(ctx); id != "" {

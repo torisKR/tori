@@ -558,6 +558,9 @@ func (s *Server) bgFold(threadID string, e *turnprep.EnteredSend) (commit func()
 // bgResumeHandover waits for a wake of the lazy child, then hands Node the
 // shells and completions Go kept while it was idle.
 func (s *Server) bgResumeHandover(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if !s.bgResumeOn {
 		return
 	}

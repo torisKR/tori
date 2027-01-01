@@ -117,6 +117,9 @@ func (s *Server) relayFirewall() mobilerelay.FirewallBridge {
 
 // runRelaySync is the boot sync (Node's startup syncMobileRelayFromSettings).
 func (s *Server) runRelaySync(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if s.RelaySync == nil || s.goReady(ctx) != nil {
 		return
 	}

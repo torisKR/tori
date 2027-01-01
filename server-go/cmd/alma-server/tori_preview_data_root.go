@@ -143,7 +143,7 @@ func toriPreviewSetDataRoot(root string, env []string, unsetenv func(string) err
 func toriPreviewInformationalOutput(command, version string) (string, bool) {
 	switch command {
 	case "help":
-		return "Tori source preview: serve [--port PORT] [--data-dir EXACT_TORI_CONFIG_DIRECTORY], --help, --version. Remote pairing, update, daemon and dispatch commands are disabled.", true
+		return "Tori source preview: --help, --version, --build-version. Serve is disabled until the independent Go and Node stage is verified; EXACT_TORI_CONFIG_DIRECTORY is the future data-root constraint. Remote pairing, update, daemon and dispatch commands are disabled.", true
 	case "version", "build-version":
 		if version = strings.TrimSpace(version); version == "" {
 			version = "dev"
@@ -152,4 +152,10 @@ func toriPreviewInformationalOutput(command, version string) (string, bool) {
 	default:
 		return "", false
 	}
+}
+
+// A private Go-only component is not a launchable backend. Do not accept
+// any environment token, marker or legacy Node path as stage authorization.
+func toriPreviewServeGate() error {
+	return errors.New("Tori source preview: independent Go and Node backend stage is not verified; serve disabled")
 }

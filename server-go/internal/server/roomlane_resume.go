@@ -64,6 +64,9 @@ func cutLanes(ctx context.Context, db *sql.DB, resets []startup.Reset, now time.
 // resumeRoomLanes wakes, recoveryDelay after the boot as startup recovery
 // does, the room members whose turn the last exit cut off.
 func (s *Server) resumeRoomLanes(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	db := s.DB()
 	if s.Bots == nil || db == nil || len(s.bootResets) == 0 {
 		return

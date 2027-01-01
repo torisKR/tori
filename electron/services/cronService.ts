@@ -876,6 +876,7 @@ export class CronService {
      * Start the cron service - load all enabled jobs and schedule them.
      */
     start(): void {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') return;
         this.stopped = false;
         this.loadFromFile();
         this.connectWebSocket();
@@ -1974,6 +1975,7 @@ export class CronService {
         payload?: CronJobPayload;
         enabled?: boolean;
     }): CronJobRecord {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: scheduled execution unavailable');
         getDeliveryPlatform(opts.payload);
         validateTimeoutSeconds(opts.payload?.timeoutSeconds);
         const normalizedEffort = validateReasoningEffort(opts.payload?.reasoningEffort);
@@ -2022,6 +2024,7 @@ export class CronService {
      * Remove a cron job.
      */
     removeJob(id: string): boolean {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: scheduled execution unavailable');
         this.reloadJobsFromFile();
         this.unscheduleJob(id);
         const retryTimer = this.retryTimers.get(id);
@@ -2065,6 +2068,7 @@ export class CronService {
      * Enable/disable a job.
      */
     updateJob(id: string, patch: Partial<CronJobRecord>): CronJobRecord | null {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: scheduled execution unavailable');
         this.reloadJobsFromFile();
         const job = this.jobs.find(j => j.id === id);
         if (!job) return null;
@@ -2107,6 +2111,7 @@ export class CronService {
     }
 
     toggleJob(id: string, enabled: boolean): CronJobRecord | null {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: scheduled execution unavailable');
         this.reloadJobsFromFile();
         const job = this.jobs.find(j => j.id === id);
         if (!job) return null;
@@ -2128,6 +2133,7 @@ export class CronService {
      * Run a job immediately (regardless of schedule).
      */
     async runJobNow(id: string): Promise<void> {
+        if (process.env.TORI_SOURCE_PREVIEW === '1') throw new Error('Tori source preview: scheduled execution unavailable');
         const job = this.getJob(id);
         if (!job) throw new Error(`Job ${id} not found`);
         // A run started by hand is held like a one-shot's last run: a paused

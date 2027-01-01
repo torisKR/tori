@@ -225,6 +225,9 @@ func (s *Server) macNotifyStateChanged(snapshot *jsonx.Object) {
 
 // runMacNotify starts the desktop notification watcher when Go owns it.
 func (s *Server) runMacNotify(ctx context.Context) {
+	if previewBackgroundDisabled() {
+		return
+	}
 	if s.Personal == nil || !macNotifyGoOn(s.Registry) {
 		return
 	}
