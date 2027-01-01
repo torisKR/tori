@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13428,
+  "unchanged_original_paths": 13427,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -846,6 +846,11 @@
       "path": "server-go/internal/store/store.go",
       "original_blob": "b205414feedd1fd960bbd69f9417022f6c8c3a91",
       "candidate_blob": "4ddbbe5c8dd976e841524c22d708c3ef691c0958"
+    },
+    {
+      "path": "server-go/internal/themes/themes_test.go",
+      "original_blob": "362117ecbcb0c35fde0988ae3edd380203d19cac",
+      "candidate_blob": "12973abadbc689f8d9cbe25fb1d7e81a3a1bac05"
     },
     {
       "path": "server-go/internal/turnprompt/texts.go",
