@@ -1,12 +1,12 @@
 # Theme Settings
 
-Customize Alma's color themes for dark and light modes.
+Customize Tori's color themes for dark and light modes.
 
 ## How Themes Work
 
-Alma uses the Base46 theming system, which provides consistent color schemes across the application. You can select different themes for dark mode and light mode independently.
+Tori uses a Base46-compatible color format for consistent color schemes across the application. You can select different themes for dark mode and light mode independently.
 
-The theme follows your system's light/dark preference (configured in [UI Settings](/settings/ui)), and Alma automatically applies the appropriate theme.
+The theme follows your system's light/dark preference (configured in [UI Settings](/settings/ui)), and Tori automatically applies the appropriate theme.
 
 ## Custom Themes
 
@@ -34,39 +34,30 @@ Create your own color schemes with full control over colors.
 2. Confirm the deletion
 
 ::: warning
-If you delete a theme that's currently in use, Alma will revert to the default theme.
+If you delete a theme that's currently in use, Tori will revert to the default theme.
 :::
 
 ## Dark Mode Themes
 
-Select a theme for dark mode. Alma includes many built-in themes:
+Select an original shared Tori palette for dark mode:
 
-- One Dark
-- Catppuccin (Mocha, Macchiato, Frappe)
-- Tokyo Night
-- Dracula
-- Nord
-- Gruvbox
-- Everforest
-- Kanagawa
-- Rose Pine
-- And many more...
+- Tori Harbor
+- Tori Orbit
 
-Select **Default** to use Alma's built-in dark theme.
+Select **Default** to use Tori's built-in dark theme.
 
 ## Light Mode Themes
 
-Select a theme for light mode. Available light themes include:
+Select an original shared Tori palette for light mode:
 
-- One Light
-- Catppuccin Latte
-- Tokyo Day
-- GitHub Light
-- Gruvbox Light
-- Everforest Light
-- And more...
+- Tori Daybreak
+- Tori Glacier
 
-Select **Default** to use Alma's built-in light theme.
+Select **Default** to use Tori's built-in light theme.
+
+::: info
+Tori's development source retains seven legacy POI and retro schemes only in the native desktop picker. They are not in the shared or mobile terminal catalog and remain held for separate rights and distribution review. Unknown or retired ordinary palette IDs fall back to the stock theme without rewriting the stored preference. No native binary release or installability is established.
+:::
 
 ## Searching Themes
 

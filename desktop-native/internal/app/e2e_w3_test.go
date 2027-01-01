@@ -76,12 +76,12 @@ func TestE2EW3Retro(t *testing.T) {
 	// The last two: a modern scheme wearing a retro chrome through its
 	// style (tc_style.go), bevels and band in the scheme's own colours.
 	for _, th := range []struct{ name, scheme, wear string }{{"win98", "light", ""}, {"winxp", "light", ""}, {"longhorn", "light", ""}, {"longhorn-dark", "dark", ""},
-		{"win98", "light", "everforest_light"}, {"winxp", "dark", "catppuccin"}} {
+		{"win98", "light", "tori-glacier"}, {"winxp", "dark", "tori-orbit"}} {
 		pick := th.name
 		if th.wear != "" {
 			pick = th.wear
 		}
-		light, dark := "one_light", "onedark"
+		light, dark := "tori-daybreak", "tori-harbor"
 		if th.scheme == "light" {
 			light = pick
 		} else {

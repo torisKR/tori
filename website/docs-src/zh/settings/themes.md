@@ -1,12 +1,12 @@
 # 主题设置
 
-自定义 Alma 的深色和浅色模式颜色主题。
+自定义 Tori 的深色和浅色模式颜色主题。
 
 ## 主题工作原理
 
-Alma 使用 Base46 主题系统，在整个应用中提供一致的配色方案。你可以为深色模式和浅色模式分别选择不同的主题。
+Tori 使用兼容 Base46 的配色格式，在整个应用中提供一致的配色方案。你可以为深色模式和浅色模式分别选择不同的主题。
 
-主题跟随系统的浅色/深色偏好（在[界面设置](/zh/settings/ui)中配置），Alma 会自动应用相应的主题。
+主题跟随系统的浅色/深色偏好（在[界面设置](/zh/settings/ui)中配置），Tori 会自动应用相应的主题。
 
 ## 自定义主题
 
@@ -34,39 +34,30 @@ Alma 使用 Base46 主题系统，在整个应用中提供一致的配色方案�
 2. 确认删除
 
 ::: warning
-如果你删除正在使用的主题，Alma 将恢复到默认主题。
+如果你删除正在使用的主题，Tori 将恢复到默认主题。
 :::
 
 ## 深色模式主题
 
-选择深色模式的主题。Alma 包含许多内置主题：
+选择深色模式的 Tori 原创共用配色：
 
-- One Dark
-- Catppuccin（Mocha、Macchiato、Frappe）
-- Tokyo Night
-- Dracula
-- Nord
-- Gruvbox
-- Everforest
-- Kanagawa
-- Rose Pine
-- 以及更多...
+- Tori Harbor
+- Tori Orbit
 
-选择 **默认** 使用 Alma 的内置深色主题。
+选择 **默认** 使用 Tori 的内置深色主题。
 
 ## 浅色模式主题
 
-选择浅色模式的主题。可用的浅色主题包括：
+选择浅色模式的 Tori 原创共用配色：
 
-- One Light
-- Catppuccin Latte
-- Tokyo Day
-- GitHub Light
-- Gruvbox Light
-- Everforest Light
-- 以及更多...
+- Tori Daybreak
+- Tori Glacier
 
-选择 **默认** 使用 Alma 的内置浅色主题。
+选择 **默认** 使用 Tori 的内置浅色主题。
+
+::: info
+Tori 开发源代码仅在原生桌面主题选择器中保留七种旧版 POI 和复古主题，不将它们纳入共用或移动端终端主题目录，仍需单独审查相关权利与分发条件。未知或已退役的普通主题 ID 将回退到默认外观，不改写已保存的偏好。目前尚未验证原生安装包或发布。
+:::
 
 ## 搜索主题
 

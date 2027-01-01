@@ -25,7 +25,7 @@ func TestTermThemeShots(t *testing.T) {
 	cases := []struct {
 		name, scheme string
 		dark         bool
-	}{{"light", "", false}, {"dark", "", true}, {"nord", "nord", true}, {"gruvbox-light", "gruvbox_light", false}}
+	}{{"light", "", false}, {"dark", "", true}, {"tori-harbor", "tori-harbor", true}, {"tori-glacier", "tori-glacier", false}}
 	for _, k := range cases {
 		a, _ := liveApp()
 		a.sidebarShown = true
@@ -77,16 +77,16 @@ func TestTermThemeShots(t *testing.T) {
 			}
 		}
 		// A scheme switch in the same mode reaches rows already drawn.
-		if k.scheme == "nord" {
+		if k.scheme == "tori-harbor" {
 			before := ss.cacheKey
-			n := "rosepine"
+			n := "tori-orbit"
 			d.preview = &n
 			tt.Frame()
 			if ss.cacheKey == before {
-				t.Errorf("nord → rosepine kept the shaped rows (%q)", before)
+				t.Errorf("tori-harbor → tori-orbit kept the shaped rows (%q)", before)
 			}
 			if th2 := a.e1TermTheme(p); th2 == th {
-				t.Errorf("nord → rosepine kept the terminal theme")
+				t.Errorf("tori-harbor → tori-orbit kept the terminal theme")
 			}
 		}
 	}

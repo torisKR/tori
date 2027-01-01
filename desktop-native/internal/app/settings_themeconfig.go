@@ -305,10 +305,21 @@ func (a *App) tcModeTheme(cfg map[string]any, dark bool) (plugin, name string) {
 			return legacy, ""
 		}
 	}
-	if b := tcThemes[name]; b != nil && !tcTypeMatchesMode(b.Type, dark) {
-		return "", ""
+	return "", tcAvailableScheme(name, dark)
+}
+
+// tcAvailableScheme resolves an available built-in scheme only in its mode.
+// A removed legacy built-in ID (or any unknown ordinary ID) falls back to
+// the stock appearance. Custom and plugin identifiers are not renamed: their
+// own resolution and validation remain separate.
+func tcAvailableScheme(name string, dark bool) string {
+	if strings.HasPrefix(name, "custom:") || strings.HasPrefix(name, tcPluginHover) {
+		return name
 	}
-	return "", name
+	if b := tcThemes[name]; b != nil && tcTypeMatchesMode(b.Type, dark) {
+		return name
+	}
+	return ""
 }
 
 // tcPickKV is the settings a pick of v for slot writes: an old

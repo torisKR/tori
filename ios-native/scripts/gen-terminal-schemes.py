@@ -1,96 +1,206 @@
 #!/usr/bin/env python3
-"""Emit Alma/Artifacts/TerminalSchemes.generated.swift from the desktop's
-base46 theme table so a theme picked on the phone paints the terminal with
-exactly the palette the Mac's terminal uses for the same theme.
+"""Generate Tori's original shared palette consumers, entirely offline.
 
-The mapping mirrors src/components/artifacts/terminal/TerminalContainer.tsx
-(buildTerminalThemeFromCSS) fed by src/themes/base46/mapping.ts
-(--background/--foreground) and shiki-theme.ts (--syntax-* from base_16,
-with the comment-contrast floor). Run from the repo root:
+The native table also retains seven explicitly held special schemes; their old
+records are pinned here only to prevent accidental mutation. This is not a
+rights clearance. See docs/theme-licenses/NOTICE.md.
 
-    python3 ios-native/scripts/gen-terminal-schemes.py
+From the repository root:
+    python3 ios-native/scripts/gen-terminal-schemes.py --check
+    python3 ios-native/scripts/gen-terminal-schemes.py --write
 """
-import json, math, os, re
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, 'shared/themes/base46/themes.json')
-OUT = os.path.join(ROOT, 'ios-native/Alma/Artifacts/TerminalSchemes.generated.swift')
-
-DEFAULT_DARK = dict(base00='#282c34', base02='#3e4451', base03='#7f848e', base05='#abb2bf', base08='#e06c75', base09='#d19a66',
-                    base0A='#e5c07b', base0B='#98c379', base0C='#56b6c2', base0D='#61afef', base0E='#c678dd')
-DEFAULT_LIGHT = dict(base00='#fafafa', base02='#e5e5e6', base03='#a0a1a7', base05='#383a42', base08='#e45649', base09='#986801',
-                     base0A='#c18401', base0B='#50a14f', base0C='#0184bc', base0D='#4078f2', base0E='#a626a4')
-
+ROOT = Path(__file__).resolve().parents[2]
+SHARED = "shared/themes/base46/themes.json"
+NATIVE = "desktop-native/internal/app/settings_themeconfig_themes.json"
+NATIVE_LIST = "desktop-native/internal/app/settings_themeconfig_data.go"
+GO = "server-go/internal/themes/catalog.go"
+SWIFT = "ios-native/Alma/Artifacts/TerminalSchemes.generated.swift"
+KOTLIN = "android-native/app/src/main/java/me/yetone/alma/artifacts/TerminalSchemes.generated.kt"
+TYPES = {"tori-harbor": "dark", "tori-orbit": "dark", "tori-daybreak": "light", "tori-glacier": "light"}
 TITLES = {
-    'ayu_dark': 'Ayu Dark', 'ayu_light': 'Ayu Light', 'bearded-arc': 'Bearded Arc', 'blossom_light': 'Blossom Light',
-    'chadracula-evondev': 'Chadracula Evondev', 'dark_horizon': 'Dark Horizon', 'doomchad': 'Doom Chad',
-    'everforest_light': 'Everforest Light', 'flex-light': 'Flex Light', 'flexoki-light': 'Flexoki Light',
-    'github_dark': 'GitHub Dark', 'github_light': 'GitHub Light', 'gruvbox_light': 'Gruvbox Light',
-    'material-darker': 'Material Darker', 'material-lighter': 'Material Lighter', 'mito-laser': 'Mito Laser',
-    'nano-light': 'Nano Light', 'nightowl': 'Night Owl', 'oceanic-light': 'Oceanic Light', 'oceanic-next': 'Oceanic Next',
-    'one_light': 'One Light', 'onedark': 'One Dark', 'onenord': 'OneNord', 'onenord_light': 'OneNord Light',
-    'pastelDark': 'Pastel Dark', 'pastelbeans': 'Pastel Beans', 'penumbra_dark': 'Penumbra Dark', 'penumbra_light': 'Penumbra Light',
-    'rosepine': 'Rosé Pine', 'rosepine-dawn': 'Rosé Pine Dawn', 'solarized_dark': 'Solarized Dark', 'solarized_osaka': 'Solarized Osaka',
-    'sweetpastel': 'Sweet Pastel', 'tokyodark': 'Tokyo Dark', 'tokyonight': 'Tokyo Night', 'tomorrow_night': 'Tomorrow Night',
-    'vscode_dark': 'VS Code Dark', 'win98': 'Windows 98', 'winxp': 'Windows XP', 'longhorn-dark': 'Longhorn Dark',
+    "tori-harbor": "Tori Harbor",
+    "tori-orbit": "Tori Orbit",
+    "tori-daybreak": "Tori Daybreak",
+    "tori-glacier": "Tori Glacier",
+    "poi-light": "POI Machine",
+    "poi-machine": "POI Machine Dark",
+    "poi-samaritan": "POI Samaritan",
+    "win98": "Windows 98",
+    "winxp": "Windows XP",
+    "longhorn": "Windows Longhorn",
+    "longhorn-dark": "Windows Longhorn Dark",
 }
+HELD = {
+    "poi-light": "49c9322766ef37f53653c3d6289ba9492efc721d9ea9da025f313961537e57f5",
+    "poi-machine": "b2945545da018b8b363abde4102b9db79991e92760ad3936881f66a4329c5032",
+    "poi-samaritan": "1a023375ec38305ee321ecc366986b08714ba35b74d3eda59799f33e320dd1ac",
+    "win98": "2581a8dd4ede0ac4f06c0aaffc14bf0f14e352d92ffff012f717e8d808c1477f",
+    "winxp": "4c393947e0a4d9c89f4b75aed56a2fc0d32c0f40c96e3bf1d7c723c0bd7ffc30",
+    "longhorn": "245ce4255401e9523c2bca2d434019a6690b11558dc400261762e8438854a6ab",
+    "longhorn-dark": "a1419a158c6e1d2d3e25cefca3637f2484314838106846e12dfe7f9d60b5ad8b",
+}
+BASE30 = {"white", "darker_black", "black", "black2", "one_bg", "one_bg2", "one_bg3", "grey", "grey_fg", "grey_fg2", "light_grey", "red", "baby_pink", "pink", "line", "green", "vibrant_green", "blue", "nord_blue", "yellow", "sun", "purple", "dark_purple", "teal", "orange", "cyan", "statusline_bg", "lightbg", "pmenu_bg", "folder_bg"}
+BASE16 = {"base%02X" % i for i in range(16)}
+HEX = re.compile(r"#[0-9A-Fa-f]{6}\Z")
 
-def rgb(h):
-    m = re.fullmatch(r'#?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})', h.strip())
-    return tuple(int(m.group(i), 16) for i in (1, 2, 3)) if m else (0, 0, 0)
 
-def hexstr(r, g, b):
-    return '#%02x%02x%02x' % tuple(int(round(x)) for x in (r, g, b))
+def reject_duplicates(items):
+    out = {}
+    for key, value in items:
+        if key in out:
+            raise ValueError("duplicate JSON key: " + key)
+        out[key] = value
+    return out
 
-def lum(h):
-    def ch(c):
-        c /= 255
-        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-    r, g, b = rgb(h)
-    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+def read_table(text):
+    return json.loads(text, object_pairs_hook=reject_duplicates)
+
+
+def digest(record):
+    raw = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return hashlib.sha256(raw.encode("ascii")).hexdigest()
+
+
+def luminance(color):
+    rgb = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]
+    return sum(x * y for x, y in zip(lin, (0.2126, 0.7152, 0.0722)))
+
 
 def contrast(a, b):
-    l1, l2 = lum(a), lum(b)
-    return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    x, y = sorted((luminance(a), luminance(b)))
+    return (y + 0.05) / (x + 0.05)
 
-def lighten(h, f):
-    r, g, b = rgb(h); return hexstr(r + (255 - r) * f, g + (255 - g) * f, b + (255 - b) * f)
 
-def darken(h, f):
-    r, g, b = rgb(h); return hexstr(r * (1 - f), g * (1 - f), b * (1 - f))
+def mix(a, b, fraction):
+    return "#" + "".join("%02X" % int(int(a[i:i + 2], 16) * (1 - fraction)
+                                      + int(b[i:i + 2], 16) * fraction + .5)
+                         for i in (1, 3, 5))
 
-def comment(c, bg, dark):
-    for _ in range(20):
-        if contrast(c, bg) >= 3.5: break
-        c = lighten(c, 0.15) if dark else darken(c, 0.15)
-    return c
 
-def title(name):
-    if name in TITLES: return TITLES[name]
-    return ' '.join(w[:1].upper() + w[1:] for w in re.split(r'[_-]', name))
+def validate_original(shared):
+    if list(shared) != list(TYPES):
+        raise ValueError("unexpected original palette ids or ordering")
+    for name, typ in TYPES.items():
+        record = shared[name]
+        if set(record) != {"name", "type", "base_30", "base_16"} or record["name"] != name or record["type"] != typ:
+            raise ValueError("invalid palette metadata: " + name)
+        b30, b16 = record["base_30"], record["base_16"]
+        for keys, colors in ((BASE30, b30), (BASE16, b16)):
+            if set(colors) != keys or not all(isinstance(v, str) and HEX.fullmatch(v) for v in colors.values()):
+                raise ValueError("incomplete or invalid palette colors: " + name)
+        dark = typ == "dark"
+        pairs = [
+            (b30["white"], b30["one_bg"] if dark else b30["black"]),
+            (b30["white"], b30["black2"] if dark else b30["black"]),
+            (b30["black"], b30["blue"]),
+            (b30["white"], b30["one_bg2"] if dark else b30["darker_black"]),
+            (mix(b30["one_bg3"], b30["white"], .6) if dark else b30["grey_fg2"],
+             b30["one_bg3"] if dark else b30["darker_black"]),
+            (b30["black"] if dark else b30["white"], b30["green"] if dark else b30["black2"]),
+            (b30["white"], b30["darker_black"] if dark else b30["black"]),
+            (b30["white"], b30["one_bg"] if dark else b30["black2"]),
+            (b30["white"], b30["one_bg2"] if dark else b30["darker_black"]),
+            (b16["base05"], b16["base02"]),
+        ]
+        pairs += [(b16["base%02X" % i], b16[bg]) for i in range(3, 16) for bg in ("base00", "base01")]
+        if any(contrast(fg, bg) < 4.5 for fg, bg in pairs):
+            raise ValueError("insufficient selected text/background contrast: " + name)
 
-def swift_hex(h):
-    r, g, b = rgb(h); return '0x%02x%02x%02x' % (r, g, b)
 
-themes = json.load(open(SRC))
-lines = ['// GENERATED by ios-native/scripts/gen-terminal-schemes.py from',
-         '// shared/themes/base46/themes.json. Do not edit; rerun the script.', '',
-         'extension TerminalScheme {',
-         '    static let base46: [TerminalScheme] = [']
-for name, t in themes.items():
-    dark = t['type'] != 'light'
-    b30, b16 = t['base_30'], dict(DEFAULT_DARK if dark else DEFAULT_LIGHT, **t.get('base_16', {}))
-    bg = b30['black'] if not dark else b30['one_bg']
-    fg = b30['white']
-    red, green, yellow, blue, magenta, cyan = (b16[k] for k in ('base08', 'base0B', 'base0A', 'base0D', 'base0E', 'base0C'))
-    bright_black = comment(b16['base03'], b16['base00'], dark)
-    selection = b16['base02']
-    black = bg if dark else '#000000'
-    bright_white = '#ffffff' if dark else fg
-    ansi = [black, red, green, yellow, blue, magenta, cyan, fg, bright_black, red, green, yellow, blue, magenta, cyan, bright_white]
-    lines.append('        TerminalScheme(id: %s, title: %s, isDark: %s, background: %s, foreground: %s, selection: %s,' % (
-        json.dumps(name), json.dumps(title(name), ensure_ascii=False), 'true' if dark else 'false', swift_hex(bg), swift_hex(fg), swift_hex(selection)))
-    lines.append('                       ansi: [%s]),' % ', '.join(swift_hex(c) for c in ansi))
-lines += ['    ]', '}', '']
-open(OUT, 'w').write('\n'.join(lines))
-print('wrote', OUT, len(themes), 'schemes')
+def native_table(shared, native):
+    # The old native-only special records remain a distribution HOLD.
+    # Never fetch or regenerate their colors from an outside theme source.
+    if set(native) != set(TYPES) | set(HELD):
+        raise ValueError("unexpected native palette ids")
+    for name, sha in HELD.items():
+        if digest(native[name]) != sha:
+            raise ValueError("held special palette changed: " + name)
+    return {**shared, **{name: native[name] for name in HELD}}
+
+
+def native_list(table, source):
+    m = re.search(r"var tcThemeList = \[\]tcThemeInfo\{\n(.*?)\n\}", source, re.S)
+    if m is None:
+        raise ValueError("missing native palette list")
+    rows = re.findall(r'^\s*\{"([^"]+)", "([^"]+)", "([^"]+)"\},$', m.group(1), re.M)
+    expected = [(name, TITLES[name], record["type"]) for name, record in table.items()]
+    if rows != expected or len(m.group(1).splitlines()) != len(expected):
+        raise ValueError("native palette list does not match data")
+
+
+def hx(color):
+    return "0x" + color[1:].lower()
+
+
+def terminal_values(record):
+    dark = record["type"] == "dark"
+    b30, b16 = record["base_30"], record["base_16"]
+    bg, fg = (b30["one_bg"] if dark else b30["black"]), b30["white"]
+    colors = [b16[key] for key in ("base08", "base0B", "base0A", "base0D", "base0E", "base0C")]
+    ansi = [bg if dark else "#000000", *colors, fg, b16["base03"], *colors,
+            "#FFFFFF" if dark else fg]
+    return hx(bg), hx(fg), hx(b16["base02"]), ", ".join(map(hx, ansi))
+
+
+def render(shared, native, source):
+    validate_original(shared)
+    combined = native_table(shared, native)
+    native_list(combined, source)
+    go = ["// Code generated from shared/themes/base46/themes.json; DO NOT EDIT.",
+          "// TestCatalogMatchesThemesJSON keeps it in sync.", "", "package themes", "", "var catalog = []entry{"]
+    swift = ["// GENERATED by ios-native/scripts/gen-terminal-schemes.py from",
+             "// original shared Tori palettes. Do not edit.", "", "extension TerminalScheme {",
+             "    static let base46: [TerminalScheme] = ["]
+    kotlin = ["// GENERATED by ios-native/scripts/gen-terminal-schemes.py from",
+              "// original shared Tori palettes. Do not edit.", "",
+              "package me.yetone.alma.artifacts", "",
+              "internal val terminalSchemesBase46: List<TerminalScheme> = listOf("]
+    for name, record in shared.items():
+        title = TITLES[name]
+        dark = "true" if record["type"] == "dark" else "false"
+        bg, fg, sel, ansi = terminal_values(record)
+        go.append('\t{"%s", "%s", "%s"},' % (name, record["name"], record["type"]))
+        swift.append('        TerminalScheme(id: "%s", title: "%s", isDark: %s, background: %s, foreground: %s, selection: %s,' % (name, title, dark, bg, fg, sel))
+        swift.append('                       ansi: [%s]),' % ansi)
+        kotlin.append('    TerminalScheme(id = "%s", title = "%s", isDark = %s, background = %s, foreground = %s, selection = %s,' % (name, title, dark, bg, fg, sel))
+        kotlin.append('        ansi = listOf(%s)),' % ansi)
+    go += ["}", ""]
+    swift += ["    ]", "}", ""]
+    kotlin += [")", ""]
+    return {NATIVE: json.dumps(combined, indent=2, ensure_ascii=False) + "\n",
+            GO: "\n".join(go), SWIFT: "\n".join(swift), KOTLIN: "\n".join(kotlin)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check", action="store_true", help="verify current tables without changing files")
+    mode.add_argument("--write", action="store_true", help="regenerate only the local derived tables")
+    args = parser.parse_args()
+    try:
+        outputs = render(read_table((ROOT / SHARED).read_text(encoding="utf-8")),
+                         read_table((ROOT / NATIVE).read_text(encoding="utf-8")),
+                         (ROOT / NATIVE_LIST).read_text(encoding="utf-8"))
+        drift = [path for path, text in outputs.items()
+                 if not (ROOT / path).is_file() or (ROOT / path).read_bytes() != text.encode("utf-8")]
+        if args.check and drift:
+            raise ValueError("derived palette table drift: " + ", ".join(drift))
+        if args.write:
+            for path in drift:
+                (ROOT / path).write_bytes(outputs[path].encode("utf-8"))
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        parser.exit(1, "Tori palette verification failed: %s\n" % exc)
+    print("Verified four original shared palettes, three derived platform catalogs and native special HOLD.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

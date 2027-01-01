@@ -7,7 +7,7 @@ import "testing"
 // computer's text size, fonts and colors (Discord: Kayphoon).
 func TestRcClientOnlyKeepsThisComputersInterface(t *testing.T) {
 	r := New()
-	r.Gd1LaunchTheme(`{"general":{"theme":"dark"},"themeConfig":{"darkTheme":"nord"},"ui":{"fontSize":16,"fontFamily":"Avenir","projectRecentLimit":9,"toolCardDefaultExpand":"never"}}`)
+	r.Gd1LaunchTheme(`{"general":{"theme":"dark"},"themeConfig":{"darkTheme":"tori-harbor"},"ui":{"fontSize":16,"fontFamily":"Avenir","projectRecentLimit":9,"toolCardDefaultExpand":"never"}}`)
 	k := New()
 	k.rc.parent, k.rc.host = r, "h1"
 	k.rcSync()

@@ -9,10 +9,10 @@ import (
 // launch settings, not in the built-in one until the backend answers.
 func TestUx21LaunchColorTheme(t *testing.T) {
 	a := New()
-	a.Gd1LaunchTheme(`{"general":{"theme":"dark"},"themeConfig":{"darkTheme":"nord","lightTheme":"paper"}}`)
+	a.Gd1LaunchTheme(`{"general":{"theme":"dark"},"themeConfig":{"darkTheme":"tori-harbor","lightTheme":"tori-daybreak"}}`)
 	bg := a.WindowBackground()
 	if bg == gd1BgDark || !strings.HasPrefix(bg, "#") {
-		t.Fatalf("background %q, want nord's", bg)
+		t.Fatalf("background %q, want Tori Harbor's", bg)
 	}
 	if pal, _ := a.tcPalette(true); pal == nil {
 		t.Fatal("no palette before the backend's settings")

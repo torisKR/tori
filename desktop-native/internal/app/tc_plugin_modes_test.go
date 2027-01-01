@@ -35,7 +35,7 @@ func TestThemePluginPerMode(t *testing.T) {
 		a.client = api.NewClient(srv.URL)
 		a.settingsTree = map[string]any{}
 		if legacy { // one plugin theme for both modes, as saved before
-			a.settingsTree["themeConfig"] = map[string]any{"pluginThemeId": "p1", "lightTheme": "github_light"}
+			a.settingsTree["themeConfig"] = map[string]any{"pluginThemeId": "p1", "lightTheme": "tori-glacier"}
 		}
 		a.showSettings("themeConfig", "")
 		tt := ui.NewTester(a.SettingsView, 1000, 1400)
@@ -76,10 +76,10 @@ func TestThemePluginPerMode(t *testing.T) {
 		}
 
 		// A built-in theme for dark leaves light's plugin theme alone.
-		a.tcSet(a.tcPickKV(a.tcConfig(), "darkTheme", "onedark")...)
+		a.tcSet(a.tcPickKV(a.tcConfig(), "darkTheme", "tori-harbor")...)
 		frames(50 * time.Millisecond)
-		if p, n := a.tcModeTheme(a.tcConfig(), true); p != "" || n != "onedark" {
-			t.Fatalf("legacy=%v: dark is %q/%q after picking onedark", legacy, p, n)
+		if p, n := a.tcModeTheme(a.tcConfig(), true); p != "" || n != "tori-harbor" {
+			t.Fatalf("legacy=%v: dark is %q/%q after picking tori-harbor", legacy, p, n)
 		}
 		if p, _ := a.tcModeTheme(a.tcConfig(), false); p != "p2" {
 			t.Fatalf("legacy=%v: light lost Latte: %q", legacy, p)
@@ -134,11 +134,11 @@ func TestPluginThemePolarityGuard(t *testing.T) {
 		a.themeSetting = "dark"
 		a.settingsTree = map[string]any{
 			"general":     map[string]any{"theme": "dark"},
-			"themeConfig": map[string]any{"pluginThemeId": "p2", "darkTheme": "onedark"},
+			"themeConfig": map[string]any{"pluginThemeId": "p2", "darkTheme": "tori-harbor"},
 		}
 		waitPalette(a, true)
-		if p, n := a.tcModeTheme(a.tcConfig(), true); p != "" || n != "onedark" {
-			t.Fatalf("dark mode resolved to plugin=%q name=%q, want built-in onedark", p, n)
+		if p, n := a.tcModeTheme(a.tcConfig(), true); p != "" || n != "tori-harbor" {
+			t.Fatalf("dark mode resolved to plugin=%q name=%q, want built-in tori-harbor", p, n)
 		}
 		if pal, _ := a.tcPalette(true); pal == nil || pal.Background == tcC("#eff1f5") {
 			t.Fatalf("dark mode rendered light plugin theme: %+v", pal)
@@ -209,11 +209,11 @@ func TestPluginThemePolarityGuard(t *testing.T) {
 		a := New()
 		a.client = api.NewClient(srv.URL)
 		a.settingsTree = map[string]any{
-			"themeConfig": map[string]any{"pluginThemeId": "p1", "lightTheme": "github_light"},
+			"themeConfig": map[string]any{"pluginThemeId": "p1", "lightTheme": "tori-glacier"},
 		}
 		waitPalette(a, false)
-		if p, n := a.tcModeTheme(a.tcConfig(), false); p != "" || n != "github_light" {
-			t.Fatalf("light mode resolved to plugin=%q name=%q, want github_light", p, n)
+		if p, n := a.tcModeTheme(a.tcConfig(), false); p != "" || n != "tori-glacier" {
+			t.Fatalf("light mode resolved to plugin=%q name=%q, want tori-glacier", p, n)
 		}
 		if pal, _ := a.tcPalette(true); pal == nil || pal.Background != tcC("#1e1e2e") {
 			t.Fatalf("dark mode lost Mocha: %+v", pal)
@@ -247,7 +247,7 @@ func TestBuiltinAndCustomThemePolarityGuard(t *testing.T) {
 	})
 
 	t.Run("light_builtin_in_dark_slot_falls_back", func(t *testing.T) {
-		a := newApp("dark", "darkTheme", "ayu_light")
+		a := newApp("dark", "darkTheme", "tori-daybreak")
 		if p, n := a.tcModeTheme(a.tcConfig(), true); p != "" || n != "" {
 			t.Fatalf("dark mode resolved to plugin=%q name=%q, want built-in dark", p, n)
 		}
@@ -257,7 +257,7 @@ func TestBuiltinAndCustomThemePolarityGuard(t *testing.T) {
 	})
 
 	t.Run("dark_builtin_in_light_slot_falls_back", func(t *testing.T) {
-		a := newApp("light", "lightTheme", "chadracula")
+		a := newApp("light", "lightTheme", "tori-orbit")
 		if p, n := a.tcModeTheme(a.tcConfig(), false); p != "" || n != "" {
 			t.Fatalf("light mode resolved to plugin=%q name=%q, want built-in light", p, n)
 		}
@@ -293,19 +293,19 @@ func TestBuiltinAndCustomThemePolarityGuard(t *testing.T) {
 	})
 
 	t.Run("matching_builtin_and_custom_still_render", func(t *testing.T) {
-		darkApp := newApp("dark", "darkTheme", "onedark")
-		if p, n := darkApp.tcModeTheme(darkApp.tcConfig(), true); p != "" || n != "onedark" {
-			t.Fatalf("dark mode resolved to plugin=%q name=%q, want onedark", p, n)
+		darkApp := newApp("dark", "darkTheme", "tori-harbor")
+		if p, n := darkApp.tcModeTheme(darkApp.tcConfig(), true); p != "" || n != "tori-harbor" {
+			t.Fatalf("dark mode resolved to plugin=%q name=%q, want tori-harbor", p, n)
 		}
 		pal, _ := darkApp.tcPalette(true)
-		if pal == nil || pal.Background != tcC(tcThemes["onedark"].Base30["one_bg"]) {
-			t.Fatalf("dark mode lost matching onedark palette: %+v", pal)
+		if pal == nil || pal.Background != tcC(tcThemes["tori-harbor"].Base30["one_bg"]) {
+			t.Fatalf("dark mode lost matching tori-harbor palette: %+v", pal)
 		}
 
-		lightApp := newApp("light", "lightTheme", "ayu_light")
+		lightApp := newApp("light", "lightTheme", "tori-daybreak")
 		pal, _ = lightApp.tcPalette(false)
-		if pal == nil || pal.Background != tcC(tcThemes["ayu_light"].Base30["black"]) {
-			t.Fatalf("light mode lost matching ayu_light palette: %+v", pal)
+		if pal == nil || pal.Background != tcC(tcThemes["tori-daybreak"].Base30["black"]) {
+			t.Fatalf("light mode lost matching tori-daybreak palette: %+v", pal)
 		}
 
 		customApp := newApp("dark", "darkTheme", "custom:MyDark")

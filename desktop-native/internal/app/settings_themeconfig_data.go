@@ -14,9 +14,9 @@ import (
 	"github.com/yetone/alma/desktop-native/internal/theme"
 )
 
-// The Base46 color schemes the Color Scheme section offers, as
-// shared/themes/base46: themes.json (NvChad's base_30 / base_16 tables) and
-// THEME_LIST's order, names and types.
+// Shared original Tori palettes plus the explicitly held native-only special
+// schemes. The local generator checks the ordered list against the data table.
+// See docs/theme-licenses/NOTICE.md for remaining distribution restrictions.
 
 //go:embed settings_themeconfig_themes.json
 var tcThemesJSON []byte
@@ -33,83 +33,17 @@ type tcThemeInfo struct {
 }
 
 var tcThemeList = []tcThemeInfo{
-	{"aquarium", "Aquarium", "dark"},
-	{"ashes", "Ashes", "dark"},
-	{"ayu_dark", "Ayu Dark", "dark"},
-	{"ayu_light", "Ayu Light", "light"},
-	{"bearded-arc", "Bearded Arc", "dark"},
-	{"blossom_light", "Blossom Light", "light"},
-	{"catppuccin", "Catppuccin", "dark"},
-	{"chadracula-evondev", "Chadracula Evondev", "dark"},
-	{"chadracula", "Chadracula", "dark"},
-	{"chadtain", "Chadtain", "dark"},
-	{"chocolate", "Chocolate", "dark"},
-	{"dark_horizon", "Dark Horizon", "dark"},
-	{"decay", "Decay", "dark"},
-	{"doomchad", "Doom Chad", "dark"},
-	{"everblush", "Everblush", "dark"},
-	{"everforest", "Everforest", "dark"},
-	{"everforest_light", "Everforest Light", "light"},
-	{"falcon", "Falcon", "dark"},
-	{"flex-light", "Flex Light", "light"},
-	{"flexoki-light", "Flexoki Light", "light"},
-	{"flexoki", "Flexoki", "dark"},
-	{"gatekeeper", "Gatekeeper", "dark"},
-	{"github_dark", "GitHub Dark", "dark"},
-	{"github_light", "GitHub Light", "light"},
-	{"gruvbox", "Gruvbox", "dark"},
-	{"gruvbox_light", "Gruvbox Light", "light"},
-	{"gruvchad", "Gruvchad", "dark"},
-	{"jabuti", "Jabuti", "dark"},
-	{"jellybeans", "Jellybeans", "dark"},
-	{"kanagawa", "Kanagawa", "dark"},
-	{"material-darker", "Material Darker", "dark"},
-	{"material-lighter", "Material Lighter", "light"},
-	{"melange", "Melange", "dark"},
-	{"mito-laser", "Mito Laser", "dark"},
-	{"monekai", "Monekai", "dark"},
-	{"monochrome", "Monochrome", "dark"},
-	{"mountain", "Mountain", "dark"},
-	{"nano-light", "Nano Light", "light"},
-	{"nightfox", "Nightfox", "dark"},
-	{"nightlamp", "Nightlamp", "dark"},
-	{"nightowl", "Night Owl", "dark"},
-	{"nord", "Nord", "dark"},
-	{"oceanic-light", "Oceanic Light", "light"},
-	{"oceanic-next", "Oceanic Next", "dark"},
-	{"one_light", "One Light", "light"},
-	{"onedark", "One Dark", "dark"},
-	{"onenord", "One Nord", "dark"},
-	{"onenord_light", "One Nord Light", "light"},
-	{"oxocarbon", "Oxocarbon", "dark"},
-	{"palenight", "Palenight", "dark"},
-	{"paper", "Paper", "light"},
-	{"pastelDark", "Pastel Dark", "dark"},
-	{"pastelbeans", "Pastel Beans", "dark"},
-	{"penumbra_dark", "Penumbra Dark", "dark"},
-	{"penumbra_light", "Penumbra Light", "light"},
+	{"tori-harbor", "Tori Harbor", "dark"},
+	{"tori-orbit", "Tori Orbit", "dark"},
+	{"tori-daybreak", "Tori Daybreak", "light"},
+	{"tori-glacier", "Tori Glacier", "light"},
 	{"poi-light", "POI Machine", "light"},
 	{"poi-machine", "POI Machine Dark", "dark"},
 	{"poi-samaritan", "POI Samaritan", "dark"},
-	{"poimandres", "Poimandres", "dark"},
-	{"radium", "Radium", "dark"},
-	{"rosepine-dawn", "Rose Pine Dawn", "light"},
-	{"rosepine", "Rose Pine", "dark"},
-	{"rxyhn", "Rxyhn", "dark"},
-	{"solarized_dark", "Solarized Dark", "dark"},
-	{"solarized_osaka", "Solarized Osaka", "dark"},
-	{"sweetpastel", "Sweet Pastel", "dark"},
-	{"tokyodark", "Tokyo Dark", "dark"},
-	{"tokyonight", "Tokyo Night", "dark"},
-	{"tomorrow_night", "Tomorrow Night", "dark"},
-	{"tundra", "Tundra", "dark"},
-	{"vscode_dark", "VS Code Dark", "dark"},
 	{"win98", "Windows 98", "light"},
 	{"winxp", "Windows XP", "light"},
 	{"longhorn", "Windows Longhorn", "light"},
 	{"longhorn-dark", "Windows Longhorn Dark", "dark"},
-	{"wombat", "Wombat", "dark"},
-	{"yoru", "Yoru", "dark"},
 }
 
 var tcThemes = func() map[string]*tcBase46 {
