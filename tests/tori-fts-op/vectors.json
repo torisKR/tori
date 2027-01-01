@@ -1,0 +1,907 @@
+{
+  "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+  "version": "7",
+  "cases": [
+    {
+      "name": "bound replace",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m';DROP TABLE chat_messages;--",
+        "thread_id": "t-한글",
+        "text": "A東京",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "expected": {
+        "operation": "replace-message",
+        "status": "blocked-review-plan",
+        "execution_authorized": false,
+        "requires_same_transaction": true,
+        "checks": [
+          {
+            "statement": {
+              "sql": "SELECT count(*) FROM chat_messages WHERE id = ? AND thread_id = ? AND typeof(id) = 'text' AND typeof(thread_id) = 'text'",
+              "args": [
+                "m';DROP TABLE chat_messages;--",
+                "t-한글"
+              ]
+            },
+            "expect_count": 1
+          },
+          {
+            "statement": {
+              "sql": "SELECT count(*) FROM chat_messages WHERE (id = ? OR id = CAST(? AS BLOB)) AND (thread_id IS NOT ? OR typeof(id) != 'text' OR typeof(thread_id) != 'text')",
+              "args": [
+                "m';DROP TABLE chat_messages;--",
+                "m';DROP TABLE chat_messages;--",
+                "t-한글"
+              ]
+            },
+            "expect_count": 0
+          },
+          {
+            "statement": {
+              "sql": "SELECT count(*) FROM messages_fts WHERE CAST(message_id AS TEXT) = ? AND (thread_id IS NOT ? OR typeof(message_id) != 'text' OR typeof(thread_id) != 'text')",
+              "args": [
+                "m';DROP TABLE chat_messages;--",
+                "t-한글"
+              ]
+            },
+            "expect_count": 0
+          }
+        ],
+        "writes": [
+          {
+            "sql": "DELETE FROM messages_fts WHERE message_id = ? AND thread_id = ?",
+            "args": [
+              "m';DROP TABLE chat_messages;--",
+              "t-한글"
+            ]
+          },
+          {
+            "sql": "INSERT INTO messages_fts(message_id, thread_id, content) VALUES (?, ?, ?)",
+            "args": [
+              "m';DROP TABLE chat_messages;--",
+              "t-한글",
+              "A 東 東京 京"
+            ]
+          }
+        ],
+        "query": null
+      }
+    },
+    {
+      "name": "empty derived clear",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "x",
+        "thread_id": "t-한글",
+        "text": "",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "expected": {
+        "operation": "replace-message",
+        "status": "blocked-review-plan",
+        "execution_authorized": false,
+        "requires_same_transaction": true,
+        "checks": [
+          {
+            "statement": {
+              "sql": "SELECT count(*) FROM chat_messages WHERE id = ? AND thread_id = ? AND typeof(id) = 'text' AND typeof(thread_id) = 'text'",
+              "args": [
+                "x",
+                "t-한글"
+              ]
+            },
+            "expect_count": 1
+          },
+          {
+            "statement": {
+              "sql": "SELECT count(*) FROM chat_messages WHERE (id = ? OR id = CAST(? AS BLOB)) AND (thread_id IS NOT ? OR typeof(id) != 'text' OR typeof(thread_id) != 'text')",
+              "args": [
+                "x",
+                "x",
+                "t-한글"
+              ]
+            },
+            "expect_count": 0
+          },
+          {
+            "statement": {
+              "sql": "SELECT count(*) FROM messages_fts WHERE CAST(message_id AS TEXT) = ? AND (thread_id IS NOT ? OR typeof(message_id) != 'text' OR typeof(thread_id) != 'text')",
+              "args": [
+                "x",
+                "t-한글"
+              ]
+            },
+            "expect_count": 0
+          }
+        ],
+        "writes": [
+          {
+            "sql": "DELETE FROM messages_fts WHERE message_id = ? AND thread_id = ?",
+            "args": [
+              "x",
+              "t-한글"
+            ]
+          }
+        ],
+        "query": null
+      }
+    },
+    {
+      "name": "delete scoped message",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "delete-message",
+        "message_id": "m';DROP TABLE chat_messages;--",
+        "thread_id": "t-한글",
+        "text": "",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "expected": {
+        "operation": "delete-message",
+        "status": "blocked-review-plan",
+        "execution_authorized": false,
+        "requires_same_transaction": true,
+        "checks": [
+          {
+            "statement": {
+              "sql": "SELECT count(*) FROM chat_messages WHERE (id = ? OR id = CAST(? AS BLOB)) AND (thread_id IS NOT ? OR typeof(id) != 'text' OR typeof(thread_id) != 'text')",
+              "args": [
+                "m';DROP TABLE chat_messages;--",
+                "m';DROP TABLE chat_messages;--",
+                "t-한글"
+              ]
+            },
+            "expect_count": 0
+          },
+          {
+            "statement": {
+              "sql": "SELECT count(*) FROM messages_fts WHERE CAST(message_id AS TEXT) = ? AND (thread_id IS NOT ? OR typeof(message_id) != 'text' OR typeof(thread_id) != 'text')",
+              "args": [
+                "m';DROP TABLE chat_messages;--",
+                "t-한글"
+              ]
+            },
+            "expect_count": 0
+          }
+        ],
+        "writes": [
+          {
+            "sql": "DELETE FROM messages_fts WHERE message_id = ? AND thread_id = ?",
+            "args": [
+              "m';DROP TABLE chat_messages;--",
+              "t-한글"
+            ]
+          }
+        ],
+        "query": null
+      }
+    },
+    {
+      "name": "delete scoped thread",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "delete-thread",
+        "message_id": "",
+        "thread_id": "t-한글",
+        "text": "",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "expected": {
+        "operation": "delete-thread",
+        "status": "blocked-review-plan",
+        "execution_authorized": false,
+        "requires_same_transaction": true,
+        "checks": [
+          {
+            "statement": {
+              "sql": "SELECT count(*) FROM messages_fts WHERE CAST(thread_id AS TEXT) = ? AND (typeof(message_id) != 'text' OR typeof(thread_id) != 'text')",
+              "args": [
+                "t-한글"
+              ]
+            },
+            "expect_count": 0
+          }
+        ],
+        "writes": [
+          {
+            "sql": "DELETE FROM messages_fts WHERE thread_id = ?",
+            "args": [
+              "t-한글"
+            ]
+          }
+        ],
+        "query": null
+      }
+    },
+    {
+      "name": "scoped all MATCH",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "search-thread",
+        "message_id": "",
+        "thread_id": "t-한글",
+        "text": "",
+        "query": "foo\"bar 東京",
+        "mode": "all",
+        "limit": 5
+      },
+      "expected": {
+        "operation": "search-thread",
+        "status": "blocked-review-plan",
+        "execution_authorized": false,
+        "requires_same_transaction": true,
+        "checks": [],
+        "writes": [],
+        "query": {
+          "sql": "SELECT messages_fts.message_id FROM messages_fts JOIN chat_messages m ON m.id = messages_fts.message_id AND m.thread_id = messages_fts.thread_id WHERE messages_fts MATCH ? AND messages_fts.thread_id = ? AND typeof(messages_fts.message_id) = 'text' AND typeof(messages_fts.thread_id) = 'text' AND typeof(m.id) = 'text' AND typeof(m.thread_id) = 'text' ORDER BY messages_fts.rank, messages_fts.message_id LIMIT ?",
+          "args": [
+            "\"foo\"\"bar\" AND \"東\" AND \"東京\" AND \"京\"",
+            "t-한글",
+            5
+          ]
+        }
+      }
+    },
+    {
+      "name": "scoped phrase MATCH",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "search-thread",
+        "message_id": "",
+        "thread_id": "t-한글",
+        "text": "",
+        "query": "漢字",
+        "mode": "phrase",
+        "limit": 1
+      },
+      "expected": {
+        "operation": "search-thread",
+        "status": "blocked-review-plan",
+        "execution_authorized": false,
+        "requires_same_transaction": true,
+        "checks": [],
+        "writes": [],
+        "query": {
+          "sql": "SELECT messages_fts.message_id FROM messages_fts JOIN chat_messages m ON m.id = messages_fts.message_id AND m.thread_id = messages_fts.thread_id WHERE messages_fts MATCH ? AND messages_fts.thread_id = ? AND typeof(messages_fts.message_id) = 'text' AND typeof(messages_fts.thread_id) = 'text' AND typeof(m.id) = 'text' AND typeof(m.thread_id) = 'text' ORDER BY messages_fts.rank, messages_fts.message_id LIMIT ?",
+          "args": [
+            "\"漢 漢字 字\"",
+            "t-한글",
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "denied owner alma",
+      "snapshot": {
+        "owner": "alma",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "original",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "Tori message FTS unavailable: verified independent generation required; no automatic reindex or fallback"
+    },
+    {
+      "name": "denied version 6",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "6",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "original",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "Tori message FTS unavailable: verified independent generation required; no automatic reindex or fallback"
+    },
+    {
+      "name": "denied profile ",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "original",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "Tori message FTS unavailable: verified independent generation required; no automatic reindex or fallback"
+    },
+    {
+      "name": "denied profile jieba",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "jieba",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "original",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "Tori message FTS unavailable: verified independent generation required; no automatic reindex or fallback"
+    },
+    {
+      "name": "denied generation core-candidate-complete",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "core-candidate-complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "original",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "Tori message FTS unavailable: verified independent generation required; no automatic reindex or fallback"
+    },
+    {
+      "name": "denied generation unknown",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "unknown",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "original",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "Tori message FTS unavailable: verified independent generation required; no automatic reindex or fallback"
+    },
+    {
+      "name": "denied layout contentless",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentless",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "original",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "Tori message FTS unavailable: verified independent generation required; no automatic reindex or fallback"
+    },
+    {
+      "name": "denied layout map-ready",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "map-ready",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "original",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "Tori message FTS unavailable: verified independent generation required; no automatic reindex or fallback"
+    },
+    {
+      "name": "denied lease missing",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "missing",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "original",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "Tori message FTS unavailable: verified independent generation required; no automatic reindex or fallback"
+    },
+    {
+      "name": "denied cross_language unverified",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "unverified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "original",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "Tori message FTS unavailable: verified independent generation required; no automatic reindex or fallback"
+    },
+    {
+      "name": "empty message",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "",
+        "thread_id": "t",
+        "text": "a",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "invalid scoped FTS operation request"
+    },
+    {
+      "name": "empty thread",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "",
+        "text": "",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "invalid scoped FTS operation request"
+    },
+    {
+      "name": "NUL ID",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m\u0000",
+        "thread_id": "t",
+        "text": "",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "invalid scoped FTS operation request"
+    },
+    {
+      "name": "replace extra query",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "",
+        "query": "x",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "invalid scoped FTS operation request"
+    },
+    {
+      "name": "delete extra text",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "delete-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "x",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "invalid scoped FTS operation request"
+    },
+    {
+      "name": "thread delete extra id",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "delete-thread",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "invalid scoped FTS operation request"
+    },
+    {
+      "name": "search no limit",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "search-thread",
+        "message_id": "",
+        "thread_id": "t",
+        "text": "",
+        "query": "x",
+        "mode": "all",
+        "limit": 0
+      },
+      "error": "invalid scoped FTS operation request"
+    },
+    {
+      "name": "search high limit",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "search-thread",
+        "message_id": "",
+        "thread_id": "t",
+        "text": "",
+        "query": "x",
+        "mode": "all",
+        "limit": 51
+      },
+      "error": "invalid scoped FTS operation request"
+    },
+    {
+      "name": "search global empty thread",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "search-thread",
+        "message_id": "",
+        "thread_id": "",
+        "text": "",
+        "query": "x",
+        "mode": "all",
+        "limit": 3
+      },
+      "error": "invalid scoped FTS operation request"
+    },
+    {
+      "name": "search extra message",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "search-thread",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "",
+        "query": "x",
+        "mode": "all",
+        "limit": 3
+      },
+      "error": "invalid scoped FTS operation request"
+    },
+    {
+      "name": "global rebuild",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "rebuild-all",
+        "message_id": "",
+        "thread_id": "",
+        "text": "",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "FTS operation unsupported in review contract"
+    },
+    {
+      "name": "legacy migration",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "migrate-v6",
+        "message_id": "",
+        "thread_id": "",
+        "text": "",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "FTS operation unsupported in review contract"
+    },
+    {
+      "name": "global search",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "search-global",
+        "message_id": "",
+        "thread_id": "",
+        "text": "",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "FTS operation unsupported in review contract"
+    },
+    {
+      "name": "arbitrary SQL",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "exec",
+        "message_id": "",
+        "thread_id": "",
+        "text": "",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "FTS operation unsupported in review contract"
+    },
+    {
+      "name": "NUL index text",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "replace-message",
+        "message_id": "m",
+        "thread_id": "t",
+        "text": "a\u0000b",
+        "query": "",
+        "mode": "",
+        "limit": 0
+      },
+      "error": "FTS input contains NUL"
+    },
+    {
+      "name": "raw MATCH operator mode",
+      "snapshot": {
+        "owner": "verified-tori",
+        "version": "7",
+        "profile": "tori-cjk-scalar-grams-v1:2d27c7f93b1bbe94af1bb8e0a62128ce8b2320dfea546ceded328f066ba91ebc",
+        "generation": "complete",
+        "layout": "contentful-no-map",
+        "lease": "db-bound-exclusive",
+        "cross_language": "verified"
+      },
+      "request": {
+        "operation": "search-thread",
+        "message_id": "",
+        "thread_id": "t",
+        "text": "",
+        "query": "x",
+        "mode": "raw",
+        "limit": 3
+      },
+      "error": "unknown literal FTS query mode"
+    }
+  ]
+}

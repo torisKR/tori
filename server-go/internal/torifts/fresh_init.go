@@ -84,10 +84,20 @@ func InitializeFreshCoreCandidate(ctx context.Context, e Evidence) CoreInitResul
 
 // Only package tests can inject stage failures. No user-supplied callbacks,
 // arbitrary SQL, schema migrations, or transaction objects cross the API.
-func initializeFreshCoreCandidate(ctx context.Context, e Evidence, fault func(string) error) (result CoreInitResult) {
-	pre := Inspect(ctx, e)
-	if pre.Action != InitializeEmpty {
-		return coreUnavailable("preflight-"+pre.Reason, false)
+func initializeFreshCoreCandidate(ctx context.Context, e Evidence, fault func(string) error) CoreInitResult {
+	return initializeFreshCandidate(ctx, e, fault, nil)
+}
+
+// The ordinary80 branch is reachable only through the explicit advisory
+// review lease API. Core behavior and the existing caller proof remain intact.
+func initializeFreshCandidate(ctx context.Context, e Evidence, fault func(string) error, lease *FreshOrdinaryLease) (result CoreInitResult) {
+	if lease == nil {
+		pre := Inspect(ctx, e)
+		if pre.Action != InitializeEmpty {
+			return coreUnavailable("preflight-"+pre.Reason, false)
+		}
+	} else if !lease.freshLocked(ctx) || e.Root != lease.rootPath {
+		return coreUnavailable("review-lease-or-fresh-root-unverified", false)
 	}
 	step := func(name string) bool {
 		if ctx == nil || ctx.Err() != nil {
@@ -97,6 +107,11 @@ func initializeFreshCoreCandidate(ctx context.Context, e Evidence, fault func(st
 			return false
 		}
 		return ctx.Err() == nil
+	}
+	// Private test seam: exercise replacement after the opaque lease check,
+	// before opening the named root. Production callers cannot inject faults.
+	if lease != nil && !step("before-review-root-open") {
+		return coreUnavailable("state-changed", false)
 	}
 	rootInfo, ok := safeRoot(e.Root)
 	if !ok {
@@ -111,6 +126,12 @@ func initializeFreshCoreCandidate(ctx context.Context, e Evidence, fault func(st
 	if err != nil || !os.SameFile(rootInfo, actualRoot) {
 		return coreUnavailable("state-changed", false)
 	}
+	// A new named-root observation and the descriptor opened from that path
+	// must both be the exact inode already held by the one-use review lease.
+	// Agreement with each other is insufficient after a pathname replacement.
+	if lease != nil && (lease.rootInfo == nil || !os.SameFile(lease.rootInfo, rootInfo) || !os.SameFile(lease.rootInfo, actualRoot)) {
+		return coreUnavailable("state-changed", false)
+	}
 	path := filepath.Join(e.Root, DBFile)
 	entries, err := os.ReadDir(e.Root)
 	if err != nil || len(entries) != 0 || sidecars(path) {
@@ -118,6 +139,13 @@ func initializeFreshCoreCandidate(ctx context.Context, e Evidence, fault func(st
 	}
 	if !step("before-exclusive-create") {
 		return coreUnavailable("initialization-failed", false)
+	}
+	// Recheck the held descriptor, exact named root and fresh empty state
+	// immediately before the first mutation. os.Root remains bound to the
+	// checked inode even if a later hostile same-user rename occurs; the
+	// existing path-based SQLite open still needs production handoff proof.
+	if lease != nil && !lease.freshLocked(ctx) {
+		return coreUnavailable("state-changed", false)
 	}
 	// O_EXCL refuses an existing path, including a symlink placed after the
 	// preflight. os.Root keeps creation relative to the verified directory.
@@ -127,13 +155,13 @@ func initializeFreshCoreCandidate(ctx context.Context, e Evidence, fault func(st
 	}
 	created, statErr := file.Stat()
 	closeErr := file.Close()
-	if statErr != nil || closeErr != nil || !created.Mode().IsRegular() {
+	if statErr != nil || closeErr != nil || !created.Mode().IsRegular() || lease != nil && !lease.privateCreated(created) {
 		return coreUnavailable("state-changed", false)
 	}
 	if !step("after-exclusive-create") {
 		return coreUnavailable("initialization-failed", false)
 	}
-	if !createdStable(e.Root, root, rootInfo, created, true) {
+	if !createdStable(e.Root, root, rootInfo, created, true) || lease != nil && !lease.stableLocked() {
 		return coreUnavailable("state-changed", false)
 	}
 	// This is the newly-created file only. mode=rw will not create a missing
@@ -156,7 +184,7 @@ func initializeFreshCoreCandidate(ctx context.Context, e Evidence, fault func(st
 	if err = db.QueryRowContext(ctx, "PRAGMA journal_mode").Scan(&journal); err != nil || journal != "delete" {
 		return coreUnavailable("initialization-failed", false)
 	}
-	if !createdStable(e.Root, root, rootInfo, created, true) {
+	if !createdStable(e.Root, root, rootInfo, created, true) || lease != nil && !lease.stableLocked() {
 		return coreUnavailable("state-changed", false)
 	}
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{})
@@ -170,18 +198,53 @@ func initializeFreshCoreCandidate(ctx context.Context, e Evidence, fault func(st
 		}
 	}()
 	exec := func(q string, args ...any) bool { _, err := tx.ExecContext(ctx, q, args...); return err == nil }
-	if !exec(coreThreadsDDL) || !exec(coreMessagesDDL) || !step("after-base-schema") {
+	scope, generation := CoreScope, CoreGeneration
+	if lease == nil {
+		if !exec(coreThreadsDDL) || !exec(coreMessagesDDL) {
+			return coreUnavailable("initialization-failed", false)
+		}
+	} else {
+		scope, generation = OrdinaryReviewScope, OrdinaryReviewGeneration
+		// Only the exact fixed ordinary declarations; never schema.Migrate.
+		// Confirm both empty transaction and foreign-key enforcement.
+		var n, fk int
+		if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM sqlite_schema").Scan(&n); err != nil || n != 0 {
+			return coreUnavailable("initialization-failed", false)
+		}
+		if err = tx.QueryRowContext(ctx, "PRAGMA foreign_keys").Scan(&fk); err != nil || fk != 1 {
+			return coreUnavailable("initialization-failed", false)
+		}
+		if !applyOrdinary80(ctx, tx) {
+			return coreUnavailable("initialization-failed", false)
+		}
+	}
+	if !step("after-base-schema") {
 		return coreUnavailable("initialization-failed", false)
 	}
-	if !exec(contentfulDDL) || !step("after-fts-schema") {
+	if lease == nil {
+		if !exec(contentfulDDL) || !step("after-fts-schema") {
+			return coreUnavailable("initialization-failed", false)
+		}
+		if !exec(identityDDL) || !exec(metadataDDL) || !exec(`INSERT INTO tori_database_identity(key,value) VALUES ('product',?),('bootstrap_scope',?)`, "Tori", scope) || !exec(`INSERT INTO fts_metadata(key,value) VALUES ('version',?),('tori_message_tokenizer_profile',?),('tori_message_fts_generation',?)`, Version, Profile, generation) {
+			return coreUnavailable("initialization-failed", false)
+		}
+	} else {
+		statements := ordinaryReviewFTSStatements()
+		if !applyOrdinaryReviewStatements(ctx, tx, statements[:1]) || !step("after-fts-schema") || !applyOrdinaryReviewStatements(ctx, tx, statements[1:]) {
+			return coreUnavailable("initialization-failed", false)
+		}
+	}
+	if !step("after-profile-markers") || !step("before-commit") {
 		return coreUnavailable("initialization-failed", false)
 	}
-	if !exec(identityDDL) || !exec(metadataDDL) || !exec(`INSERT INTO tori_database_identity(key,value) VALUES ('product',?),('bootstrap_scope',?)`, "Tori", CoreScope) || !exec(`INSERT INTO fts_metadata(key,value) VALUES ('version',?),('tori_message_tokenizer_profile',?),('tori_message_fts_generation',?)`, Version, Profile, CoreGeneration) || !step("after-profile-markers") || !step("before-commit") {
-		return coreUnavailable("initialization-failed", false)
+	// Validate the entire fresh candidate inside the same transaction,
+	// before a commit can expose even the deliberately incomplete marker.
+	if lease != nil && !observeOrdinaryReview(ctx, tx) {
+		return coreUnavailable("ordinary-schema-unverified", false)
 	}
 	// Verify the named main file/root still identify our creation before commit.
 	// The transaction's own rollback journal is expected during this step.
-	if !commitStateSafe(e.Root, root, rootInfo, created) {
+	if !commitStateSafe(e.Root, root, rootInfo, created) || lease != nil && !lease.commitPrivateLocked(root) {
 		return coreUnavailable("state-changed", false)
 	}
 	if err = tx.Commit(); err != nil {
@@ -194,20 +257,29 @@ func initializeFreshCoreCandidate(ctx context.Context, e Evidence, fault func(st
 	}
 	// The connection is closed before any immutable observation. A completed
 	// CORE profile is deliberately refused by the full-app Inspect gate.
-	if !step("after-commit") || !createdStable(e.Root, root, rootInfo, created, false) {
+	if !step("after-commit") || !createdStable(e.Root, root, rootInfo, created, false) || lease != nil && !lease.committedPrivateLocked(root) {
 		return coreUnavailable("committed-observation-unverified", true)
 	}
 	before, statErr := os.Lstat(path)
 	beforeRoot, rootOK := safeRoot(e.Root)
-	if statErr != nil || !rootOK || !observeCoreCandidate(ctx, path) {
+	if statErr != nil || !rootOK {
+		return coreUnavailable("committed-observation-unverified", true)
+	}
+	observed := false
+	if lease == nil {
+		observed = observeCoreCandidate(ctx, path)
+	} else {
+		observed = observeOrdinaryReviewFile(ctx, path)
+	}
+	if !observed {
 		return coreUnavailable("committed-observation-unverified", true)
 	}
 	after, statErr := os.Lstat(path)
 	afterRoot, rootOK := safeRoot(e.Root)
-	if statErr != nil || !rootOK || !unchanged(before, after) || !unchanged(beforeRoot, afterRoot) || !createdStable(e.Root, root, rootInfo, created, false) {
+	if statErr != nil || !rootOK || !unchanged(before, after) || !unchanged(beforeRoot, afterRoot) || !createdStable(e.Root, root, rootInfo, created, false) || lease != nil && !lease.committedPrivateLocked(root) {
 		return coreUnavailable("committed-observation-unverified", true)
 	}
-	return CoreInitResult{Action: CoreCandidateInitialized, Reason: CoreGeneration, Committed: true, ReadyForApp: false}
+	return CoreInitResult{Action: CoreCandidateInitialized, Reason: generation, Committed: true, ReadyForApp: false}
 }
 
 func createdIdentityStable(rootPath string, root *os.Root, rootInfo, created os.FileInfo) bool {

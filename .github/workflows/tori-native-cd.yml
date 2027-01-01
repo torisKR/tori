@@ -92,7 +92,9 @@ jobs:
   build-macos:
     needs: source-admission
     if: needs.source-admission.outputs.native_admitted == 'true'
-    runs-on: macos-14
+    # GitHub-hosted macOS 14 retired 2026-11-02; macOS 15 is a supported ARM64 label.
+    # https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

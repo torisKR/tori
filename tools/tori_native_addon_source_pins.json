@@ -1,0 +1,466 @@
+{
+  "approved_native_toolchains": {},
+  "lock_sha256": "b807ad943760472c8d367ceb24e13e9b565a2a57bc1f117cfaccbdc21d582c68",
+  "node": {
+    "header_count": 2810,
+    "header_inventory_sha256": "0f5daa6e5164833b458e117bc9e6856583de809af20d2710f89fd2debdfa04ec",
+    "headers_archive_sha256": "d1457d79ca67a0ecdeaf4b3b08bbdc4a077762a0bfc1aec92162bc131ac2804d",
+    "headers_manifest_sha256": "b32739fdcdf461db1b6a446350f9fbc8fe147e65bc38976015c6553181de21cb",
+    "module_abi": 137,
+    "napi_max": 10,
+    "official_building_doc": "https://github.com/nodejs/node/blob/v24.24.0/BUILDING.md",
+    "source_proof_sha256": "ffac291b546083be49f9bc2f8230a6d70654bb278c66b66147572263fde59565",
+    "version": "24.24.0"
+  },
+  "production_native_candidate_approved": false,
+  "pty": {
+    "all_archive_members_metadata_count": 286,
+    "curated_published_js": {
+      "dynamic_native_loader_edges": 1,
+      "exact_published_text_match": true,
+      "files": [
+        {
+          "path": "lib/conpty_console_list_agent.js",
+          "sha256": "0d010879bb6680a0253d44363183d53e631f42972594eb6dcb1fb842c8c85e52",
+          "size": 721
+        },
+        {
+          "path": "lib/eventEmitter2.js",
+          "sha256": "f1c14613aa90c10def4ca7238329270871997eb26f919f7074dc25533e3e75dd",
+          "size": 1600
+        },
+        {
+          "path": "lib/index.js",
+          "sha256": "c1b82c92c4c63aaa8e8441fc5a291c4727cd3f3550666d2fec7250e0f6d4b173",
+          "size": 2008
+        },
+        {
+          "path": "lib/interfaces.js",
+          "sha256": "56e4173f09aad26173f9d4c79800fda0b808c34424f987ef8d671cc931119a0a",
+          "size": 233
+        },
+        {
+          "path": "lib/shared/conout.js",
+          "sha256": "6ae3b0532616da11aa2a11b4506bb89b0d40be005a9ea9fb369fb59eefdbda47",
+          "size": 348
+        },
+        {
+          "path": "lib/terminal.js",
+          "sha256": "5ed5cd66a766afba4a04093284e999f8516d41936501839055800b10eca5d304",
+          "size": 7454
+        },
+        {
+          "path": "lib/types.js",
+          "sha256": "408bf8287717b6322cc380ea66caf1b5e366dcf697707ae2f3cc454e08f3b151",
+          "size": 228
+        },
+        {
+          "path": "lib/unixTerminal.js",
+          "sha256": "a62e3a60c3bc1b0e7261f58284856df748dcee6761a2bc7a5a5ba98b22660473",
+          "size": 13372
+        },
+        {
+          "path": "lib/utils.js",
+          "sha256": "f75ad341c13fbf1a9a6605d7ee42dff5bbc5d43b7b381e413fb97eb1b8300beb",
+          "size": 1548
+        },
+        {
+          "path": "lib/windowsConoutConnection.js",
+          "sha256": "1440f70908fb1f55911ac8e936a1230f68a9c00c03096fcef6788eac6aad9d62",
+          "size": 6119
+        },
+        {
+          "path": "lib/windowsPtyAgent.js",
+          "sha256": "8636d16b38266112204061a22b135734177c242837982fd3a4055be726efa64a",
+          "size": 12388
+        },
+        {
+          "path": "lib/windowsTerminal.js",
+          "sha256": "ed0d141362cdb0104b86bed55ea7dc717ce80116f784f8bef29a03cb66a5aeac",
+          "size": 8006
+        },
+        {
+          "path": "lib/worker/conoutSocketWorker.js",
+          "sha256": "3e4bac095ac3870c3248a7302f5d10217de625f30c32b7000fe48a34788e47ac",
+          "size": 848
+        }
+      ],
+      "jsdelivr_metadata_sha256": "e90970f4a0bc31726dc5b2d69022717fb8b38f322b6d38319ff2a779b70ab3a7",
+      "literal_import_edges": 28,
+      "materializer_approved": false,
+      "member_count": 13,
+      "native_module_edges": 5,
+      "notice": {
+        "path": "LICENSE",
+        "sha256": "a3d60eaf32d2fb09c9d82ef39f14bd6e2c0f3ca7de30daa827486c0d6f8b6e9f",
+        "size": 3326
+      },
+      "npm_archive_equivalent": false,
+      "proof_sha256": "b4ca9a48eac9e82cda53c53ef6184448c58c18510b2589a0c4b01c79a46a1686",
+      "published_manifest_sha256": "6b8c080b952ccdc718613b00ac458b7463ffb626c361f45eee0e975c828d1da0",
+      "release_ready": false,
+      "runtime_verified": false,
+      "source_map_references_held": 13,
+      "source_transpile_exact_match": false,
+      "total_js_bytes": 54873,
+      "unpkg_metadata_sha256": "05dd3a905fce324ce93a8ba69f42948cff1a65ad18974489640af420d62834f7"
+    },
+    "integrity": "sha512-CYyIQogRs97Rfjo0WKyku8V56Bm4WyWUijrbWDs5LJ+ZmsUW2gqbVAEpD+1gtA7dEZ6v1A08GzfqsDuIl/eRqw==",
+    "inventory_sha256": "eb50a09972091f20f26f255dbfc74ecbb581b5918f8642e277f299a297055ff0",
+    "linux_compile_only": {
+      "elf_version_requirements": [
+        "CXXABI_1.3",
+        "CXXABI_1.3.8",
+        "CXXABI_1.3.9",
+        "GLIBCXX_3.4",
+        "GLIBCXX_3.4.11",
+        "GLIBCXX_3.4.14",
+        "GLIBCXX_3.4.22",
+        "GLIBC_2.14",
+        "GLIBC_2.2.5",
+        "GLIBC_2.32",
+        "GLIBC_2.34",
+        "GLIBC_2.8"
+      ],
+      "module_abi": 137,
+      "napi_version": 10,
+      "proof_sha256": "8914881cd23620509c29931595f0fc94876a67d83d795c13460363b7aaf26852",
+      "registration_symbol": "napi_register_module_v1",
+      "sha256": "12022a22a00d1850ed9bd85443b9d85e7043c83b080dbfab6546eac7a6e28e8c",
+      "size": 72856
+    },
+    "name": "node-pty",
+    "node_addon_api": {
+      "integrity": "sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==",
+      "source_commit": "5e96a5460f2538a06f87e592d6aa349a7f08b04a",
+      "version": "7.1.1"
+    },
+    "opaque_members_held": 30,
+    "package": "1.1.0-beta43",
+    "published_js_wrapper_matches": 0,
+    "published_js_wrapper_total": 13,
+    "published_manifest_sha256": "6b8c080b952ccdc718613b00ac458b7463ffb626c361f45eee0e975c828d1da0",
+    "published_version": "1.1.0-beta43",
+    "publisher_version_rewrite_exact": true,
+    "selected_files": [
+      {
+        "path": "node-addon-api/LICENSE.md",
+        "sha256": "89024017b88a9f2b763f79b941a4f2db3b4428edfcacdc0b23866b2da633ad0c",
+        "size": 1150
+      },
+      {
+        "path": "node-addon-api/common.gypi",
+        "sha256": "60083ca8544cfee3b47ce2ae1faf394da40bf24722ad4fb7828eb9598e8101d6",
+        "size": 724
+      },
+      {
+        "path": "node-addon-api/except.gypi",
+        "sha256": "ddbc09f5b66fe24dd898fbe659085a6ff72e9575025004fc3762271dba781e8b",
+        "size": 560
+      },
+      {
+        "path": "node-addon-api/napi-inl.deprecated.h",
+        "sha256": "b66ed1e565e735bbfabcc2f72d466ab7c5414d3ef8851d1af440b81be7f2375c",
+        "size": 6323
+      },
+      {
+        "path": "node-addon-api/napi-inl.h",
+        "sha256": "4b053c184dfed740fbd802fdcf97e85fb8c7b0eb1d83322000d932d31662eda7",
+        "size": 219411
+      },
+      {
+        "path": "node-addon-api/napi.h",
+        "sha256": "2f2f5d1e4ca96f315c51ad96c292c18294dbb999b98f8b2f33b80816a3189fb0",
+        "size": 115423
+      },
+      {
+        "path": "node-addon-api/noexcept.gypi",
+        "sha256": "494060b87197c489497a038504147c435b1d09306152048add42ba0d7d16e747",
+        "size": 639
+      },
+      {
+        "path": "node-addon-api/package.json",
+        "sha256": "e4947cf10e432c42459e60a00947ccd1ad2501e16cf1a530b3d39f0c2de5c83f",
+        "size": 10784
+      },
+      {
+        "path": "node-pty/LICENSE",
+        "sha256": "a3d60eaf32d2fb09c9d82ef39f14bd6e2c0f3ca7de30daa827486c0d6f8b6e9f",
+        "size": 3326
+      },
+      {
+        "path": "node-pty/binding.gyp",
+        "sha256": "2e6fdfd713f8b3485dd4e2f4efe93bf5436a5ff4eec4deb45533b09b6932efff",
+        "size": 2807
+      },
+      {
+        "path": "node-pty/deps/winpty/LICENSE",
+        "sha256": "c39e428064b4f3e4fe81a975bf0fd3b845922b431bc4d9a7ffc8bfb091981836",
+        "size": 1085
+      },
+      {
+        "path": "node-pty/deps/winpty/src/configurations.gypi",
+        "sha256": "f39946ce3b57a5518b917f2e7c854c38b37b9fa7e042ce2d447de9182035bbad",
+        "size": 2378
+      },
+      {
+        "path": "node-pty/deps/winpty/src/winpty.gyp",
+        "sha256": "c67cd1b1d1e5aad4ac8795dccdb94df3bd43fd5f268cdeb7d4ce183bf6ce6315",
+        "size": 8627
+      },
+      {
+        "path": "node-pty/package.json",
+        "sha256": "b4b1822244eb2179965282a89404e687ede1c6133d0d46a834250323a59fec80",
+        "size": 1616
+      },
+      {
+        "path": "node-pty/src/conpty_console_list_agent.ts",
+        "sha256": "9ebb0d2c188d0408987ecfcdcd68a3751ea6bb5886d631267055664c65357d45",
+        "size": 582
+      },
+      {
+        "path": "node-pty/src/eventEmitter2.ts",
+        "sha256": "32636c3c02df8467c7d4698e53b914388a517995740f4a9d6b2c32a1b064dc39",
+        "size": 1111
+      },
+      {
+        "path": "node-pty/src/index.ts",
+        "sha256": "0a57062b33a75e1c40c0da9d12615d5b6de252a2a17682c2dafa8b3864bf3a53",
+        "size": 2153
+      },
+      {
+        "path": "node-pty/src/interfaces.ts",
+        "sha256": "0d261c1576fa395e5bc901638ba8aa6a31eb62bc38e49efcb2581faade28b5e7",
+        "size": 2880
+      },
+      {
+        "path": "node-pty/src/native.d.ts",
+        "sha256": "f6efd05ef8ada3768e26aa23101241ab3781e2257a982719028368f23661949e",
+        "size": 1749
+      },
+      {
+        "path": "node-pty/src/shared/conout.ts",
+        "sha256": "fdf9ddb6a84fd2e3ca751b6666987758fc43f17c22b5321a79238e615b80ceac",
+        "size": 291
+      },
+      {
+        "path": "node-pty/src/terminal.ts",
+        "sha256": "3d082bcddb2d89f4893132695e9661aec4fd5d19b8ba6dbce893686750687959",
+        "size": 6683
+      },
+      {
+        "path": "node-pty/src/tsconfig.json",
+        "sha256": "3a6e20d30bdd8dadc8e24bddc5b6857d560013bb0c3b07b5a11bd721dc262651",
+        "size": 323
+      },
+      {
+        "path": "node-pty/src/types.ts",
+        "sha256": "5798e99b0b5dd335e659b86034e5395b3fe12091c2c443c4bfa0b4f2ffbec1f3",
+        "size": 306
+      },
+      {
+        "path": "node-pty/src/unix/pty.cc",
+        "sha256": "5e1005d6bdcfbe97b486ee415419fe7adae99035047f07340fbad36419e0bae6",
+        "size": 20771
+      },
+      {
+        "path": "node-pty/src/unix/spawn-helper.cc",
+        "sha256": "22195de1710b574d5904fc89be5624c25e531de20d5e17e5998a2fd19d86e0e6",
+        "size": 494
+      },
+      {
+        "path": "node-pty/src/unixTerminal.ts",
+        "sha256": "0bb9163a7c86d18516faf8a6e1326312dca36e21cab4a6a716fc396fedbcfbcd",
+        "size": 10999
+      },
+      {
+        "path": "node-pty/src/utils.ts",
+        "sha256": "229c9c59fa408169683afdc7e351715476b87f55c631931674f07e516ed33546",
+        "size": 998
+      },
+      {
+        "path": "node-pty/src/win/conpty.cc",
+        "sha256": "52c893b689ab3210c0961e2a6aa805a82350003767b21069b164926b5becd4e2",
+        "size": 19746
+      },
+      {
+        "path": "node-pty/src/win/conpty.h",
+        "sha256": "32b74fe493b4435bc2f8362cfa4bcb4f49a290438002cc4a369e9379c7728d3c",
+        "size": 1727
+      },
+      {
+        "path": "node-pty/src/win/conpty_console_list.cc",
+        "sha256": "9eb316fb370652d9141027a43172508287de322dbfb9bad1c8262f80d9721e17",
+        "size": 1368
+      },
+      {
+        "path": "node-pty/src/win/path_util.cc",
+        "sha256": "54a6041c38bf714893c1d18db3d2888f42089d0209c3d1dc8d444ac6dbf46a0b",
+        "size": 2607
+      },
+      {
+        "path": "node-pty/src/win/path_util.h",
+        "sha256": "f877c15389b7794f1c25a0f3b05101a0fde92ccf8b0a351500ebd5b7922c3bff",
+        "size": 695
+      },
+      {
+        "path": "node-pty/src/win/winpty.cc",
+        "sha256": "c6a380fe58f2915e737288f2e5ad75c0ddbbb68ad842a2219e899a2fe67becc4",
+        "size": 10021
+      },
+      {
+        "path": "node-pty/src/windowsConoutConnection.ts",
+        "sha256": "66815b862687f1eebbaad56508008147deac0095b0936ddeaf82740bae4374dc",
+        "size": 2752
+      },
+      {
+        "path": "node-pty/src/windowsPtyAgent.ts",
+        "sha256": "57077d9a8891a8582f1976a5f30e408bb8a94b2fa14e197908843e06f4e1f51f",
+        "size": 10378
+      },
+      {
+        "path": "node-pty/src/windowsTerminal.ts",
+        "sha256": "5b85073553681add17acd0571cb3c6cdf96608c10c0f9b7393061dca6a9130dd",
+        "size": 5820
+      },
+      {
+        "path": "node-pty/src/worker/conoutSocketWorker.ts",
+        "sha256": "4a561d9c4641acc00f03197f51fb6b07d0d662b9e2611bdf1c7982ce094294e7",
+        "size": 713
+      },
+      {
+        "path": "node-pty/typings/node-pty.d.ts",
+        "sha256": "4bb071c41f8f9aaa3e1691c8c84873fa38a3067161ac0d22f085577a9e483be0",
+        "size": 6463
+      }
+    ],
+    "source_archive_exact": false,
+    "source_commit": "c1ee2b16225439e1a62851f23e3b19c1c13afedb",
+    "source_member_cdn_matches": 29,
+    "source_proof_sha256": "d2bc54c4f507c72b69429bfd0518cf58d123979b7aa82d77e46d591907942054",
+    "source_version": "1.0.0"
+  },
+  "schema_version": 1,
+  "sqlite": {
+    "integrity": "sha512-eGbYq2CT+tos1fBwLQ/tkBt9J5M3JEHjku4hbvQUePCckkvVf14xWj+1m7dGoK81M/fOjFT7yM9UMeKT/+vFLQ==",
+    "inventory_sha256": "19646e965415e23853ab87c31f474ae1a2ad879f794be8b879e622227dcdefea",
+    "linux_compile_only": {
+      "elf_version_requirements": [
+        "CXXABI_1.3",
+        "CXXABI_1.3.9",
+        "GLIBCXX_3.4",
+        "GLIBCXX_3.4.18",
+        "GLIBCXX_3.4.20",
+        "GLIBCXX_3.4.29",
+        "GLIBCXX_3.4.31",
+        "GLIBC_2.14",
+        "GLIBC_2.2.5",
+        "GLIBC_2.28",
+        "GLIBC_2.29",
+        "GLIBC_2.33",
+        "GLIBC_2.34",
+        "GLIBC_2.38"
+      ],
+      "module_abi": 137,
+      "proof_sha256": "160ce64d6c4b13927de4c6e184d0588936a0ae2c017b4b1048b801ba0aa2cb11",
+      "registration_symbol": "node_register_module_v137",
+      "sha256": "068f39943493e5570a695b2e3c4078c4317b562d33776b63a263a8302cfdcdfa",
+      "size": 2226440
+    },
+    "package": "better-sqlite3@12.2.0",
+    "selected_files": [
+      {
+        "path": "LICENSE",
+        "sha256": "09856b52897c91ab67e7456ef43067019f31dfd3b87fda72e655736b1ebdee55",
+        "size": 1078
+      },
+      {
+        "path": "binding.gyp",
+        "sha256": "2a48a110d17a692e769e4747dfea3b4471842ba86501db7cdcda33f8dfcb2921",
+        "size": 942
+      },
+      {
+        "path": "deps/common.gypi",
+        "sha256": "e71a565cd7733e05efc3a2792b54e260126f03f490325aa2a201202acbbdb315",
+        "size": 1584
+      },
+      {
+        "path": "deps/defines.gypi",
+        "sha256": "1ffa84b8af99780a293dcb7a9031c2dccc8b0d013aef434a35c283cc6c984f2e",
+        "size": 1128
+      },
+      {
+        "path": "deps/sqlite3.gyp",
+        "sha256": "a009b8f80cf0a944eacaf71a84e590504f353fbd8f8b341138d0c3094e372d18",
+        "size": 2542
+      },
+      {
+        "path": "deps/sqlite3/sqlite3.c",
+        "sha256": "a913223215ca54cd5957c46bbc2d1b3d480e1d4e166553f65998df148c82cc55",
+        "size": 9282307
+      },
+      {
+        "path": "deps/sqlite3/sqlite3.h",
+        "sha256": "7db44ac3e95c465c30eea8d45d81474c7cda49ab76e8a681e752e535d1560f2e",
+        "size": 661946
+      },
+      {
+        "path": "deps/sqlite3/sqlite3ext.h",
+        "sha256": "9a91de0d5e5ccc04ec59041275c67972d6f8894f7543a10033e387b69987beb5",
+        "size": 38321
+      },
+      {
+        "path": "src/better_sqlite3.cpp",
+        "sha256": "db0e5c1b419fa4b3eaab70567625b4c8db81d328b0cec4bf45e1a4bac3d63e36",
+        "size": 132794
+      },
+      {
+        "path": "src/better_sqlite3.hpp",
+        "sha256": "689831cdf547d53b2156fa66088f04b89ed71173f4a832300230ff765879f6bf",
+        "size": 43385
+      }
+    ],
+    "source_archive_exact": true,
+    "source_archive_members": 29,
+    "source_archive_sha256": "0d0a263ac2296abe3d85fbc56e7c22eb7aa2861c929d963f9227298064559044",
+    "source_commit": "0380025df4ba3547a24c3d340263131c07179cdf",
+    "source_proof_sha256": "1b6d385d89ef850812bc92f108d2fe4aab56281ef1ff8f06d5e76363a543191c",
+    "sqlite_defines": [
+      "HAVE_INT16_T=1",
+      "HAVE_INT32_T=1",
+      "HAVE_INT8_T=1",
+      "HAVE_STDINT_H=1",
+      "HAVE_UINT16_T=1",
+      "HAVE_UINT32_T=1",
+      "HAVE_UINT8_T=1",
+      "HAVE_USLEEP=1",
+      "SQLITE_DEFAULT_CACHE_SIZE=-16000",
+      "SQLITE_DEFAULT_FOREIGN_KEYS=1",
+      "SQLITE_DEFAULT_MEMSTATUS=0",
+      "SQLITE_DEFAULT_WAL_SYNCHRONOUS=1",
+      "SQLITE_DQS=0",
+      "SQLITE_ENABLE_COLUMN_METADATA",
+      "SQLITE_ENABLE_DBSTAT_VTAB",
+      "SQLITE_ENABLE_DESERIALIZE",
+      "SQLITE_ENABLE_FTS3",
+      "SQLITE_ENABLE_FTS3_PARENTHESIS",
+      "SQLITE_ENABLE_FTS4",
+      "SQLITE_ENABLE_FTS5",
+      "SQLITE_ENABLE_GEOPOLY",
+      "SQLITE_ENABLE_JSON1",
+      "SQLITE_ENABLE_MATH_FUNCTIONS",
+      "SQLITE_ENABLE_RTREE",
+      "SQLITE_ENABLE_STAT4",
+      "SQLITE_ENABLE_UPDATE_DELETE_LIMIT",
+      "SQLITE_LIKE_DOESNT_MATCH_BLOBS",
+      "SQLITE_OMIT_DEPRECATED",
+      "SQLITE_OMIT_PROGRESS_CALLBACK",
+      "SQLITE_OMIT_SHARED_CACHE",
+      "SQLITE_OMIT_TCL_VARIABLE",
+      "SQLITE_SOUNDEX",
+      "SQLITE_THREADSAFE=2",
+      "SQLITE_TRACE_SIZE_LIMIT=32",
+      "SQLITE_USE_URI=0"
+    ]
+  }
+}
