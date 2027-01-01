@@ -62,7 +62,7 @@ func expandOpen(t *testing.T, tt *ui.Tester, label string) {
 
 func expandSent(a *App) bool {
 	for _, it := range a.toasts {
-		if it.title == "Not connected to the Alma server yet" {
+		if it.title == "Not connected to the Tori server yet" {
 			return true
 		}
 	}

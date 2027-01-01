@@ -64,7 +64,7 @@ func (a *App) sendFailedToast(err error) *toastItem {
 // sendWhy is a failed send's reason in the user's words.
 func sendWhy(err error) string {
 	if errors.Is(err, api.ErrNotConnected) {
-		return i18n.T("chat.notConnectedYet", "Not connected to the Alma server yet")
+		return i18n.T("chat.notConnectedYet", "Not connected to the Tori server yet")
 	}
 	return err.Error()
 }

@@ -157,7 +157,7 @@
     "partialCoverage": "Konuşma tarihleri sadece açılan parçaları kapsar; daha eski okunmamış parçalar henüz dizinlenmemiş."
   },
   "app": {
-    "name": "Alma",
+    "name": "Tori",
     "description": "AI sağlayıcı orkestrasyonu için şık bir masaüstü uygulaması",
     "updateBadge": {
       "label": "Güncelleme Mevcut",
@@ -233,7 +233,7 @@
       "show": "Detaylar ▸",
       "hide": "Detayları Gizle ▾"
     },
-    "notConnectedYet": "Henüz Alma sunucusuna bağlı değil",
+    "notConnectedYet": "Henüz Tori sunucusuna bağlı değil",
     "startedInBackground": "Arka planda başlatıldı",
     "noWorkspaceToOpen": "Bu sohbette açılacak çalışma alanı yok",
     "workspaceNotHere": "Bu workspace bu bilgisayarda değil",
@@ -246,9 +246,9 @@
     "windowTitleNeedsInput": "Giriş gerekli",
     "settled": "Yapıldı olarak işaretlendi",
     "unsettled": "{{status}}a geri taşındı",
-    "serverDidNotStart": "Alma sunucusu başlamadı",
-    "serverStarting": "Alma sunucusu başlatılıyor…",
-    "serverNotAnswering": "Alma sunucusu yanıt vermiyor",
+    "serverDidNotStart": "Tori sunucusu başlamadı",
+    "serverStarting": "Tori sunucusu başlatılıyor…",
+    "serverNotAnswering": "Tori sunucusu yanıt vermiyor",
     "continueTurn": "Devam et",
     "retryTurn": "Tekrar dene",
     "checkApiKey": "API anahtarını Kontrol et",
@@ -323,8 +323,8 @@
     "enterToContinue": "Devam etmek için Enter tuşuna basın, ya da bir mesaj yazın",
     "loadSlow": "Bu konuşma hala yükleniyor…",
     "loadFailed": "Bu konuşma yüklenemedi",
-    "loadTimedOut": "Alma sunucusu zamanında yanıt vermedi.",
-    "loadNoServer": "Alma sunucusu yanıt vermiyor. Yeniden başlatılıyor olabilir.",
+    "loadTimedOut": "Tori sunucusu zamanında yanıt vermedi.",
+    "loadNoServer": "Tori sunucusu yanıt vermiyor. Yeniden başlatılıyor olabilir.",
     "loadRetry": "Tekrar dene",
     "longMessage": "Bu mesaj uzun; ilk {{shown}} içinde {{total}} gösteriliyor.",
     "openFullText": "Tam metni aç",
@@ -3847,7 +3847,7 @@
       "noModels": "Bu sağlayıcı için hiçbir model bulunamadı."
     },
     "heroTitle": "Nereden başlayalım?",
-    "heroSubtitle": "Bir fikir, yarım düşünce, bir yapıştırma — Alma oradan devam eder.",
+    "heroSubtitle": "Bir fikir, yarım düşünce, bir yapıştırma — Tori oradan devam eder.",
     "inputPlaceholder": "Bir şeyler yazın. Her şey.",
     "send": "Gönder",
     "suggestionsLoading": "Oda okunuyor…",
