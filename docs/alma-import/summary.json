@@ -5,7 +5,7 @@
   "cleared_original_paths": 13607,
   "cleared_original_bytes": 128075232,
   "source_selection_digest": "b17ae0d46277fd0a0b64f69c21a6df198d2430fca60be65efdea0af8117e3f21",
-  "unchanged_original_paths": 13259,
+  "unchanged_original_paths": 13258,
   "modified_original_paths": [
     {
       "path": ".gitignore",
@@ -1023,6 +1023,11 @@
       "candidate_blob": "228edd74749925c4bcdf864154d37d7ec89f2f96"
     },
     {
+      "path": "electron/ai-model.ts",
+      "original_blob": "cb7c1c046bf439a2e61973733df4b1b31a33918e",
+      "candidate_blob": "8668aa13da39c090945a5141cbbc0dc09318ec12"
+    },
+    {
       "path": "electron/api-spec-generator.ts",
       "original_blob": "9c92dd2e4c5cf14d880cd735f7b2eaedfd8d9575",
       "candidate_blob": "043dd8e2c4ff22e4b7108163d01df1f4a23fca6e"
@@ -1155,7 +1160,7 @@
     {
       "path": "electron/server.ts",
       "original_blob": "fb61a7d85cae56817035dba07352e26c77db9813",
-      "candidate_blob": "037216f66640ac9f7e983d09c2895e0e7e417835"
+      "candidate_blob": "959e85b29e19730e1bea85add74970a4680622ef"
     },
     {
       "path": "electron/services/cronService.ts",

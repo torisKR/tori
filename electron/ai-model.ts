@@ -9,8 +9,6 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { withCustomUserAgent } from './services/customUserAgent';
-import { createOpenRouter } from '@openrouter/ai-sdk-provider';
-import { createAzure } from '@ai-sdk/azure';
 import { type Provider } from './database-sqlite';
 import { networkFetch, withLLMRequestDefaults, wrapFetchWithProxy, wrapFetchWithOpenAIStreamFix } from './network';
 import { authEndpoint } from './auth-endpoint';
@@ -76,11 +74,14 @@ async function getRawAIModel(provider: Provider, modelId: string, options?: { se
             return google(modelId);
         }
         case 'openrouter': {
-            const openrouter = createOpenRouter({
+            // Snapshot the existing scalar configuration before loading the SDK.
+            const openRouterConfig = {
                 apiKey: provider.apiKey,
                 baseURL: provider.baseURL || undefined,
                 fetch: openaiNetworkFetch,
-            });
+            };
+            const { createOpenRouter } = await import('@openrouter/ai-sdk-provider');
+            const openrouter = createOpenRouter(openRouterConfig);
             return openrouter(modelId);
         }
         case 'deepseek': {
@@ -111,15 +112,19 @@ async function getRawAIModel(provider: Provider, modelId: string, options?: { se
             if (!provider.baseURL) {
                 throw new Error('Base URL (Azure resource endpoint) is required for Azure provider');
             }
-            const azure = createAzure({
+            const isResponseAPI = provider.isResponseAPI;
+            // Snapshot the existing scalar configuration before loading the SDK.
+            const azureConfig = {
                 resourceName: provider.baseURL.replace(/^https?:\/\//, '').replace(/\.openai\.azure\.com.*$/, ''),
                 apiKey: provider.apiKey,
                 // Responses API uses the /openai/v1 data plane and should NOT send api-version.
-                apiVersion: provider.isResponseAPI ? undefined : provider.apiVersion || '2024-08-01-preview',
-                useDeploymentBasedUrls: !provider.isResponseAPI,
+                apiVersion: isResponseAPI ? undefined : provider.apiVersion || '2024-08-01-preview',
+                useDeploymentBasedUrls: !isResponseAPI,
                 fetch: withResponsesMessageType(wrapFetchWithRefusedParams(modelId, openaiNetworkFetch)),
-            });
-            return provider.isResponseAPI ? azure.responses(modelId) : azure.chat(modelId);
+            };
+            const { createAzure } = await import('@ai-sdk/azure');
+            const azure = createAzure(azureConfig);
+            return isResponseAPI ? azure.responses(modelId) : azure.chat(modelId);
         }
         case 'copilot': {
             // Cached SDK instance — token is refreshed per-request inside the fetch wrapper

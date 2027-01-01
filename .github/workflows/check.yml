@@ -117,6 +117,8 @@ jobs:
           printf '%s  %s\n' 33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f "$node_bin" | sha256sum --check -
           TORI_ESBUILD_EVIDENCE_DIR="$compiler" TORI_REVIEWED_NODE="$node_bin" python3 -B -m unittest discover -s scripts -p test_tori_stage_node_compile.py -v
           node --experimental-vm-modules --test scripts/test_tori_stage_node_compile_audit.mjs
+          python3 -B -m unittest discover -s scripts -p test_tori_lazy_provider_imports.py -v
+          node --test tools/test_tori_docx_lazy.mjs
           python3 -B -m unittest discover -s scripts -p test_tori_stage_v2.py -v
           python3 -B -m unittest discover -s scripts -p test_tori_sqlite_runtime_component.py -v
           python3 -B -m unittest discover -s scripts -p test_tori_lock_snapshot_materializer.py -v
