@@ -3,7 +3,7 @@
 // delta only re-lays-out the last block instead of the whole message.
 // Port of Markdown/MarkdownBlocks.swift. MarkdownUI → commonmark-java AST
 // rendered with Compose blocks in the same `.alma` theme; Highlightr →
-// `Highlighter` below (hljs xcode / atom-one-dark palettes).
+// `Highlighter` below (original Tori syntax palettes).
 
 package me.yetone.alma.markdown
 
@@ -1409,8 +1409,8 @@ fun expandTabs(text: String): String {
 
 /**
  * Highlightr (highlight.js) in Kotlin: a tokenizer per language family that
- * tags hljs scopes, painted with the same two hljs themes the iOS app uses
- * (`xcode` light, `atom-one-dark` dark). Results are cached like the Swift.
+ * tags scopes, painted with the original Tori Daybreak/Harbor roles.
+ * Results are cached like the Swift.
  */
 object Highlighter {
     private val cache = me.yetone.alma.support.Lru<Triple<String, String, Boolean>, AnnotatedString>(256)
@@ -1431,56 +1431,55 @@ object Highlighter {
 
     private class Palette(val base: Color, val styles: Map<Scope, SpanStyle>)
 
-    private val xcode = Palette(
-        Color(0xFF000000),
-        mapOf(
-            Scope.Comment to SpanStyle(color = Color(0xFF006A00)),
-            Scope.Quote to SpanStyle(color = Color(0xFF006A00)),
-            Scope.Keyword to SpanStyle(color = Color(0xFFAA0D91)),
-            Scope.Literal to SpanStyle(color = Color(0xFFAA0D91)),
-            Scope.Name to SpanStyle(color = Color(0xFF000088)),
-            Scope.Variable to SpanStyle(color = Color(0xFF3F6E74)),
-            Scope.String to SpanStyle(color = Color(0xFFC41A16)),
-            Scope.Code to SpanStyle(color = Color(0xFFC41A16)),
-            Scope.Link to SpanStyle(color = Color(0xFF0E0EFF)),
-            Scope.Title to SpanStyle(color = Color(0xFF1C00CF)),
-            Scope.Bullet to SpanStyle(color = Color(0xFF1C00CF)),
-            Scope.Number to SpanStyle(color = Color(0xFF1C00CF)),
-            Scope.Section to SpanStyle(color = Color(0xFF643820)),
-            Scope.Meta to SpanStyle(color = Color(0xFF643820)),
-            Scope.Type to SpanStyle(color = Color(0xFF5C2699)),
-            Scope.BuiltIn to SpanStyle(color = Color(0xFF5C2699)),
-            Scope.Attr to SpanStyle(color = Color(0xFF836C28)),
+    // Original Tori Base16 roles; use one mapping for both appearance modes.
+    private fun toriSyntaxPalette(
+        base: Int, comment: Int, keyword: Int, string: Int, number: Int, type: Int,
+        funcName: Int, attr: Int, variable: Int, escape: Int, dark: Boolean,
+    ): Palette {
+        fun shade(rgb: Int) = Color(0xFF000000.toInt() or rgb)
+        fun ink(rgb: Int) = SpanStyle(color = shade(rgb))
+        return Palette(shade(base), mapOf(
+            Scope.Comment to ink(comment), Scope.Quote to ink(comment),
+            Scope.Keyword to ink(keyword), Scope.Literal to ink(number),
+            Scope.Name to ink(variable), Scope.Variable to ink(variable),
+            Scope.String to ink(string), Scope.Code to ink(string),
+            Scope.Addition to ink(string), Scope.Deletion to ink(variable),
+            Scope.Title to ink(funcName), Scope.Bullet to ink(funcName),
+            Scope.Section to ink(funcName), Scope.Meta to ink(funcName),
+            Scope.Number to ink(number), Scope.Type to ink(type), Scope.BuiltIn to ink(type),
+            Scope.Attr to ink(attr),
+            Scope.Link to SpanStyle(color = shade(escape), textDecoration = if (dark) TextDecoration.Underline else null),
             Scope.Strong to SpanStyle(fontWeight = FontWeight.Bold),
             Scope.Emphasis to SpanStyle(fontStyle = FontStyle.Italic),
-        ),
+        ))
+    }
+
+    private val toriHarbor = toriSyntaxPalette(
+        base = 0xE8F4F5,
+        comment = 0xAFC3CC,
+        keyword = 0xD5AEF5,
+        string = 0xA4E2BA,
+        number = 0xF8B384,
+        type = 0xF6D28D,
+        funcName = 0x92CBFA,
+        attr = 0xF8B384,
+        variable = 0xFF9E94,
+        escape = 0x91E2E4,
+        dark = true,
     )
 
-    private val atomOneDark = Palette(
-        Color(0xFFABB2BF),
-        mapOf(
-            // atom-one-dark italicises these, but iOS draws them upright (its monospaced face has no italic).
-            Scope.Comment to SpanStyle(color = Color(0xFF5C6370)),
-            Scope.Quote to SpanStyle(color = Color(0xFF5C6370)),
-            Scope.Keyword to SpanStyle(color = Color(0xFFC678DD)),
-            Scope.Section to SpanStyle(color = Color(0xFFE06C75)),
-            Scope.Name to SpanStyle(color = Color(0xFFE06C75)),
-            Scope.Deletion to SpanStyle(color = Color(0xFFE06C75)),
-            Scope.Literal to SpanStyle(color = Color(0xFF56B6C2)),
-            Scope.String to SpanStyle(color = Color(0xFF98C379)),
-            Scope.Addition to SpanStyle(color = Color(0xFF98C379)),
-            Scope.Attr to SpanStyle(color = Color(0xFFD19A66)),
-            Scope.Variable to SpanStyle(color = Color(0xFFD19A66)),
-            Scope.Number to SpanStyle(color = Color(0xFFD19A66)),
-            Scope.Type to SpanStyle(color = Color(0xFFD19A66)),
-            Scope.Bullet to SpanStyle(color = Color(0xFF61AEEE)),
-            Scope.Link to SpanStyle(color = Color(0xFF61AEEE), textDecoration = TextDecoration.Underline),
-            Scope.Meta to SpanStyle(color = Color(0xFF61AEEE)),
-            Scope.Title to SpanStyle(color = Color(0xFF61AEEE)),
-            Scope.BuiltIn to SpanStyle(color = Color(0xFFE6C07B)),
-            Scope.Strong to SpanStyle(fontWeight = FontWeight.Bold),
-            Scope.Emphasis to SpanStyle(fontStyle = FontStyle.Italic),
-        ),
+    private val toriDaybreak = toriSyntaxPalette(
+        base = 0x302B36,
+        comment = 0x615A69,
+        keyword = 0x694A89,
+        string = 0x2A6246,
+        number = 0x914D26,
+        type = 0x795817,
+        funcName = 0x235985,
+        attr = 0x914D26,
+        variable = 0x9A3C46,
+        escape = 0x216D70,
+        dark = false,
     )
 
     fun attributed(code: String, language: String, dark: Boolean): AnnotatedString =
@@ -1488,7 +1487,7 @@ object Highlighter {
 
     /** [attributed], not kept here. Off the main thread for anything long. */
     fun styled(code: String, language: String, dark: Boolean): AnnotatedString {
-        val pal = if (dark) atomOneDark else xcode
+        val pal = if (dark) toriHarbor else toriDaybreak
         val lang = language.lowercase().substringBefore(' ').trim()
         val spans = tokenize(code, lang)
         return buildAnnotatedString {

@@ -38,10 +38,15 @@ func TestCalmPalettes(t *testing.T) {
 			t.Errorf("git %s %v saturation %.2f", name, c, s)
 		}
 	}
-	for _, pal := range []*[artRCount]string{&artCodeLight, &artCodeDark} {
-		for i, h := range pal {
-			if s := sat(ui.Hex(h)); s > 0.36 {
-				t.Errorf("code role %d %s saturation %.2f", i, h, s)
+	// The authored Tori syntax palette replaces the old quiet color table.
+	// Readability remains a stronger constraint than the old chroma limit.
+	for _, v := range []struct {
+		pal *[artRCount]string
+		bg  ui.Color
+	}{{&artCodeLight, theme.Light().CodeBlockBg}, {&artCodeDark, theme.Dark().CodeBlockBg}} {
+		for i, h := range v.pal {
+			if r := termRatio(ui.Hex(h), v.bg); r < 4.5 {
+				t.Errorf("code role %d %s contrast %.2f < 4.5", i, h, r)
 			}
 		}
 	}

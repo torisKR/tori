@@ -396,9 +396,9 @@ func TestSidebarPersonalGrows(t *testing.T) {
 	}
 }
 
-// Under a retro chrome (Tori Studio here) she keeps her size while her
-// conversation is open, so Pinned is not pushed down (Discord: pseudoyu).
-func TestSidebarPersonalStaysUnderRetro(t *testing.T) {
+// The original Studio modern square style keeps the companion card
+// size stable as its conversation opens, without activating held chrome.
+func TestSidebarPersonalStaysUnderStudio(t *testing.T) {
 	prev := i18n.Language()
 	i18n.SetLanguage("en")
 	defer i18n.SetLanguage(prev)
@@ -425,15 +425,15 @@ func TestSidebarPersonalStaysUnderRetro(t *testing.T) {
 		return r.H
 	}
 	rest := settle()
-	if !w3On() {
-		t.Fatal("the studio chrome is not on")
+	if _, th := a.tcPalette(true); th == nil || !th.SquareCorners || w3On() {
+		t.Fatal("modern square Studio style missing or held chrome active")
 	}
 	a.current = "main"
 	if open := settle(); open != rest {
 		t.Fatalf("under Studio her card went from %v to %v tall as her conversation opened", rest, open)
 	}
 	if dir := os.Getenv("SB_PERS_SHOTS"); dir != "" {
-		f, _ := os.Create(filepath.Join(dir, "poi-open.png"))
+		f, _ := os.Create(filepath.Join(dir, "studio-open.png"))
 		_ = png.Encode(f, tt.Image())
 		f.Close()
 	}

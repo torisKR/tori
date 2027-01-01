@@ -53,26 +53,19 @@ const (
 	artRCount
 )
 
-// artCodeLight / artCodeDark are the code colours with no base46 scheme
-// picked: one-light / one-dark-pro's roles in quiet, low-chroma inks
-// (sage strings, mist-blue calls, lavender keywords, sand types, dusty
-// rose for tags and deletions) instead of their saturated pinks and cyans.
-var artCodeLight = [artRCount]string{
-	artRText: "#3a3c42", artRPunct: "#6b6e75", artRKeyword: "#7a619e", artRFunction: "#46698f",
-	artRString: "#527c58", artRComment: "#9b9ea5", artROperator: "#4a7b7d", artRProperty: "#94604f",
-	artRDecl: "#87693a", artRObject: "#3a3c42", artRVariable: "#3a3c42", artRType: "#87693a",
-	artRNumber: "#956a45", artRConstant: "#4a7b7d", artRTag: "#985f60", artRAttribute: "#87693a",
-	artREscape: "#4a7b7d", artRMeta: "#46698f", artRHeading: "#985f60", artRLink: "#46698f",
-	artRCode: "#527c58", artRInserted: "#527c58", artRDeleted: "#985f60",
-}
+// No selected Base16 scheme: use the original Tori default role colors.
+var artCodeLight = toriDefaultCodeColors(w2B16Light)
+var artCodeDark = toriDefaultCodeColors(w2B16Dark)
 
-var artCodeDark = [artRCount]string{
-	artRText: "#c8cad0", artRPunct: "#8d9098", artRKeyword: "#b3a6cf", artRFunction: "#9db6d1",
-	artRString: "#a9c3a4", artRComment: "#6d7078", artROperator: "#9cbcbc", artRProperty: "#cbb39f",
-	artRDecl: "#d3bf96", artRObject: "#d3bf96", artRVariable: "#c8cad0", artRType: "#d3bf96",
-	artRNumber: "#cfa587", artRConstant: "#cfa587", artRTag: "#c99d9d", artRAttribute: "#cfa587",
-	artREscape: "#9cbcbc", artRMeta: "#9db6d1", artRHeading: "#c99d9d", artRLink: "#9db6d1",
-	artRCode: "#a9c3a4", artRInserted: "#a9c3a4", artRDeleted: "#c99d9d",
+func toriDefaultCodeColors(b map[string]string) [artRCount]string {
+	return [artRCount]string{
+		artRText: b["base05"], artRPunct: b["base05"], artRKeyword: b["base0E"], artRFunction: b["base0D"],
+		artRString: b["base0B"], artRComment: b["base03"], artROperator: b["base05"], artRProperty: b["base08"],
+		artRDecl: b["base08"], artRObject: b["base08"], artRVariable: b["base08"], artRType: b["base0A"],
+		artRNumber: b["base09"], artRConstant: b["base09"], artRTag: b["base08"], artRAttribute: b["base09"],
+		artREscape: b["base0C"], artRMeta: b["base0D"], artRHeading: b["base0D"], artRLink: b["base0C"],
+		artRCode: b["base0B"], artRInserted: b["base0B"], artRDeleted: b["base08"],
+	}
 }
 
 func artKindRole(k editor.TokenKind) artRole {

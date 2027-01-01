@@ -208,12 +208,7 @@ type gwmRetroTokens struct {
 	surface, highlight, face, shadow, frame ui.Color
 }
 
-var gwmRetroSets = map[string]gwmRetroTokens{
-	"win98":         {ui.Hex("#c0c0c0"), ui.Hex("#ffffff"), ui.Hex("#dfdfdf"), ui.Hex("#808080"), ui.Hex("#0a0a0a")},
-	"winxp":         {ui.Hex("#ece9d8"), ui.Hex("#ffffff"), ui.Hex("#f5f4ea"), ui.Hex("#aca899"), ui.Hex("#1a1815")},
-	"longhorn":      {ui.Hex("#eef2fb"), ui.Hex("#ffffff"), ui.Hex("#f5f8fd"), ui.Hex("#b9c4da"), ui.Hex("#4c5468")},
-	"longhorn-dark": {ui.Hex("#1a1a1f"), ui.Hex("#34343d"), ui.Hex("#26262c"), ui.Hex("#0a0a0c"), ui.Hex("#d5d5de")},
-}
+var gwmRetroSets = map[string]gwmRetroTokens{}
 
 // gwmRaised is --w98-border-raised (or -sunken when down) on e: four inset
 // shadows, the first on top as in CSS.

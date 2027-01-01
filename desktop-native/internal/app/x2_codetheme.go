@@ -10,7 +10,7 @@ import (
 // Files preview, git and edit diffs, quotes, Strudel, herdr code), as
 // shikiHighlighter.ts's highlightCode: the active base46 scheme's
 // generateShikiTheme for the mode when one is picked (applyBase46ThemeForMode
-// → setDarkTheme/setLightTheme), else one-light / one-dark-pro.
+// → setDarkTheme/setLightTheme), else the original Tori default palette.
 
 // x2ThemeSlot is one mode's (light, dark) scheme state.
 type x2ThemeSlot struct {
@@ -76,8 +76,8 @@ func (a *App) x2ThemeGen(p *theme.Palette) int {
 func x2CodeGen(dark bool) int { return x2Slot(dark).gen }
 
 // x2CodePal is the token colours of a mode: generateShikiTheme's
-// tokenColors over the scheme's complete base16, or the bundled
-// one-light / one-dark-pro (artCodeLight / artCodeDark).
+// tokenColors over the scheme's complete base16, or the original
+// Tori defaults (artCodeLight / artCodeDark).
 func x2CodePal(dark bool) *[artRCount]ui.Color {
 	s := x2Slot(dark)
 	if s.codeOK {

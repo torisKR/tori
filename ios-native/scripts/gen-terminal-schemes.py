@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Generate Tori's original shared palette consumers, entirely offline.
 
-The native table also contains three original studio/grid presets and four
-explicitly held retro schemes. The held records are pinned here only to
-prevent accidental mutation. This is not a rights clearance. See docs/theme-licenses/NOTICE.md.
+The shared/mobile/Go catalogs contain the four original shared palettes;
+the native catalog also includes the three original Studio/Grid presets.
+Former held native special schemes must not return to either table.
+This is not a rights clearance. See docs/theme-licenses/NOTICE.md.
 
 From the repository root:
     python3 ios-native/scripts/gen-terminal-schemes.py --check
     python3 ios-native/scripts/gen-terminal-schemes.py --write
 """
 import argparse
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -32,17 +32,8 @@ TITLES = {
     "tori-studio-light": "Tori Studio Light",
     "tori-studio-dark": "Tori Studio Dark",
     "tori-grid-dark": "Tori Grid Dark",
-    "win98": "Windows 98",
-    "winxp": "Windows XP",
-    "longhorn": "Windows Longhorn",
-    "longhorn-dark": "Windows Longhorn Dark",
 }
-HELD = {
-    "win98": "2581a8dd4ede0ac4f06c0aaffc14bf0f14e352d92ffff012f717e8d808c1477f",
-    "winxp": "4c393947e0a4d9c89f4b75aed56a2fc0d32c0f40c96e3bf1d7c723c0bd7ffc30",
-    "longhorn": "245ce4255401e9523c2bca2d434019a6690b11558dc400261762e8438854a6ab",
-    "longhorn-dark": "a1419a158c6e1d2d3e25cefca3637f2484314838106846e12dfe7f9d60b5ad8b",
-}
+
 BASE30 = {"white", "darker_black", "black", "black2", "one_bg", "one_bg2", "one_bg3", "grey", "grey_fg", "grey_fg2", "light_grey", "red", "baby_pink", "pink", "line", "green", "vibrant_green", "blue", "nord_blue", "yellow", "sun", "purple", "dark_purple", "teal", "orange", "cyan", "statusline_bg", "lightbg", "pmenu_bg", "folder_bg"}
 BASE16 = {"base%02X" % i for i in range(16)}
 HEX = re.compile(r"#[0-9A-Fa-f]{6}\Z")
@@ -59,11 +50,6 @@ def reject_duplicates(items):
 
 def read_table(text):
     return json.loads(text, object_pairs_hook=reject_duplicates)
-
-
-def digest(record):
-    raw = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(raw.encode("ascii")).hexdigest()
 
 
 def luminance(color):
@@ -83,11 +69,11 @@ def mix(a, b, fraction):
                          for i in (1, 3, 5))
 
 
-def validate_original(table, types=TYPES):
-    if list(table) != list(types):
+def validate_original(shared, types=TYPES):
+    if list(shared) != list(types):
         raise ValueError("unexpected original palette ids or ordering")
     for name, typ in types.items():
-        record = table[name]
+        record = shared[name]
         if set(record) != {"name", "type", "base_30", "base_16"} or record["name"] != name or record["type"] != typ:
             raise ValueError("invalid palette metadata: " + name)
         b30, b16 = record["base_30"], record["base_16"]
@@ -114,16 +100,13 @@ def validate_original(table, types=TYPES):
 
 
 def native_table(shared, native):
-    # The old native-only special records remain a distribution HOLD.
-    # Never fetch or regenerate their colors from an outside theme source.
-    if set(native) != set(TYPES) | set(NATIVE_ORIGINAL_TYPES) | set(HELD):
+    # Studio/Grid are new native-only original records, not aliases for
+    # retired POI IDs. Reject all other records, including held chrome data.
+    if set(native) != set(TYPES) | set(NATIVE_ORIGINAL_TYPES):
         raise ValueError("unexpected native palette ids")
     native_original = {name: native[name] for name in NATIVE_ORIGINAL_TYPES}
     validate_original(native_original, NATIVE_ORIGINAL_TYPES)
-    for name, sha in HELD.items():
-        if digest(native[name]) != sha:
-            raise ValueError("held special palette changed: " + name)
-    return {**shared, **native_original, **{name: native[name] for name in HELD}}
+    return {**shared, **native_original}
 
 
 def native_list(table, source):
@@ -198,7 +181,7 @@ def main():
                 (ROOT / path).write_bytes(outputs[path].encode("utf-8"))
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(1, "Tori palette verification failed: %s\n" % exc)
-    print("Verified four original shared palettes, three original native-only presets, three derived platform catalogs and four retro HOLD records.")
+    print("Verified four original shared palettes, three original native-only presets and derived platform catalogs; former held records excluded.")
     return 0
 
 

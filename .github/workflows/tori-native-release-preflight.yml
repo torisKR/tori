@@ -1,0 +1,74 @@
+name: Native release preflight (blocked)
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing stable vX.Y.Z tag on the exact main commit
+        required: true
+        type: string
+      source_commit:
+        description: Full reviewed commit (must equal dispatch SHA and tag)
+        required: true
+        type: string
+      source_ci_run_id:
+        description: Source verification main-push run ID for that commit
+        required: true
+        type: string
+
+# Read-only source readiness, NOT installer CD or publication. No signing
+# environment, credentials, candidate binary uploads, tag/release mutations,
+# or package-manager submission until independent executable gates exist.
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tori-native-release-preflight
+  cancel-in-progress: false
+
+jobs:
+  native-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      EXPECTED_SOURCE: ${{ inputs.source_commit }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      SOURCE_CI_RUN_ID: ${{ inputs.source_ci_run_id }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Refuse non-main or non-Tori dispatch before checkout
+        shell: bash
+        run: |
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REPOSITORY" = torisKR/tori
+          test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Confirm exact stable tag, source SHA and committed Tori version
+        run: python3 -B scripts/tori_release_gate.py intent
+      - name: Verify held source, palette and license inventory offline
+        run: |
+          python3 -B tools/verify_alma_app_import.py
+          python3 -B ios-native/scripts/gen-terminal-schemes.py --check
+          python3 -B -m unittest discover -s tools -p test_tori_palette_generator.py
+          python3 -B tools/report_held_import.py --head "$EXPECTED_SOURCE" > "$RUNNER_TEMP/tori-held-release.json"
+      - name: Read exact source CI run and attempt jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api --hostname github.com --method GET "repos/torisKR/tori/actions/runs/$SOURCE_CI_RUN_ID" > "$RUNNER_TEMP/tori-ci-run.json"
+          attempt="$(python3 -B scripts/tori_release_gate.py ci-attempt --run "$RUNNER_TEMP/tori-ci-run.json")"
+          gh api --hostname github.com --method GET "repos/torisKR/tori/actions/runs/$SOURCE_CI_RUN_ID/attempts/$attempt/jobs?per_page=100" > "$RUNNER_TEMP/tori-ci-jobs.json"
+      - name: Check receipts and stop before any native package or release
+        run: >-
+          python3 -B scripts/tori_release_gate.py final
+          --run "$RUNNER_TEMP/tori-ci-run.json"
+          --jobs "$RUNNER_TEMP/tori-ci-jobs.json"
+          --held "$RUNNER_TEMP/tori-held-release.json"

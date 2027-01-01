@@ -17,7 +17,7 @@ func TestToriPaletteMigrationFallback(t *testing.T) {
 		{"tori-daybreak", "", "", "", true},
 		{"custom:MyOwn", "", "custom:MyOwn", "custom:MyOwn", true},
 		{"plugin:theme-id", "theme-id", "", "plugin:theme-id", true},
-		{"win98", "", "win98", "win98", false},
+		{"win98", "", "", "", false},
 		{"win98", "", "", "", true},
 		{"poi-light", "", "", "", false},
 		{"poi-machine", "", "", "", true},
@@ -26,6 +26,7 @@ func TestToriPaletteMigrationFallback(t *testing.T) {
 		{"tori-studio-dark", "", "tori-studio-dark", "tori-studio-dark", true},
 		{"tori-grid-dark", "", "tori-grid-dark", "tori-grid-dark", true},
 		{"tori-studio-light", "", "", "", true},
+		{"tori-grid-dark", "", "", "", false},
 	}
 	wantBackground := map[string]string{
 		"tori-harbor": "#172432", "tori-orbit": "#281D36",
@@ -35,7 +36,7 @@ func TestToriPaletteMigrationFallback(t *testing.T) {
 	for _, tc := range cases {
 		a := &App{settingsTree: map[string]any{"themeConfig": map[string]any{
 			tcSlot(tc.dark): tc.name,
-			"styles": map[string]any{tc.name: map[string]any{"chrome": "win98", "background": "old-image"}},
+			"styles":        map[string]any{tc.name: map[string]any{"chrome": "win98", "background": "old-image"}},
 		}}}
 		p, n := a.tcModeTheme(a.tcConfig(), tc.dark)
 		if p != tc.plugin || n != tc.palette || a.tcSchemeName(tc.dark) != tc.style {
@@ -57,5 +58,54 @@ func TestToriPaletteMigrationFallback(t *testing.T) {
 		if a.tcConfig()[tcSlot(tc.dark)] != tc.name {
 			t.Errorf("%s: read-only fallback rewrote preference", tc.name)
 		}
+	}
+}
+
+// TestToriPaletteMigrationHeldExclusion exercises old names in both modes,
+// stored custom chrome choices, hover/remote preview, and legacy renderer
+// tables. These are in-memory fixtures; no preferences are written.
+func TestToriPaletteMigrationHeldExclusion(t *testing.T) {
+	held := []string{"poi-light", "poi-machine", "poi-samaritan", "win98", "winxp", "longhorn", "longhorn-dark"}
+	if len(tcThemes) != 7 || len(tcThemeList) != 7 {
+		t.Errorf("native catalog/list sizes: %d/%d, want 7/7", len(tcThemes), len(tcThemeList))
+	}
+	for _, id := range held {
+		for _, dark := range []bool{false, true} {
+			cfg := map[string]any{tcSlot(dark): id, "styles": map[string]any{id: map[string]any{"chrome": "win98", "background": "old-image"}}}
+			a := &App{settingsTree: map[string]any{"themeConfig": cfg}}
+			if p, u := a.tcPalette(dark); p != nil || u != nil || a.tcSchemeName(dark) != "" || a.retroName(dark) != "" {
+				t.Errorf("held %s (dark=%v) did not fall back", id, dark)
+			}
+			store := a.tcStore()
+			store.hover = &id
+			if p, u := a.tcPalette(dark); p != nil || u != nil {
+				t.Errorf("held %s hovered palette", id)
+			}
+			store.hover, store.preview = nil, &id
+			if p, u := a.tcPalette(dark); p != nil || u != nil {
+				t.Errorf("held %s preview palette", id)
+			}
+			if cfg[tcSlot(dark)] != id {
+				t.Errorf("held %s rewrote setting", id)
+			}
+		}
+	}
+	for _, chrome := range held {
+		style := map[string]any{"chrome": chrome, "square": true, "font": "UserFont"}
+		cfg := map[string]any{"darkTheme": "tori-harbor", "styles": map[string]any{"tori-harbor": style}}
+		a := &App{settingsTree: map[string]any{"themeConfig": cfg}}
+		p, u := a.tcPalette(true)
+		if a.retroName(true) != "" || a.retroCustom(true) || a.palRetro(true) || p == nil || u == nil || !u.SquareCorners || u.Font != "UserFont" {
+			t.Errorf("held chrome %s did not resolve to independent modern style", chrome)
+		}
+		if style["chrome"] != chrome {
+			t.Errorf("held chrome %s rewrote setting", chrome)
+		}
+	}
+	if len(poiColors) != 0 || len(poiChromes) != 0 || len(w3Skins) != 0 || len(w3TabSkins) != 0 || len(gwmRetroSets) != 0 || len(z6rBars) != 0 || len(wxLonghornSkins) != 0 || len(lzXPTileSrc) != 0 {
+		t.Fatal("held renderer data still present")
+	}
+	if palHooks["open-minesweeper"] != nil {
+		t.Error("legacy themed Minesweeper remains accessible through direct hook")
 	}
 }

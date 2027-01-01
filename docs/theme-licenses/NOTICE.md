@@ -1,64 +1,77 @@
-# Tori palettes: original catalog and remaining retro HOLD
+# Tori palettes: original shared catalog, legacy exclusion and remaining HOLD
 
 ## Current source status
-
-The three former POI native-only palette records and the separate POI-specific
-role/color overrides and chrome color tables have now been replaced with three
-independently authored native-only presets: **Tori Studio Light**, **Tori Studio Dark**
-and **Tori Grid Dark**. They use complete original Base30/Base16 tables in the native
-palette source; the square frame and flat control functions derive colors from those
-records. No POI-specific imported color table, plugin or asset is added by this change.
-The original four shared Tori palettes, Go metadata and iOS/Android generated terminal
-catalogs are unchanged. The three new native-only presets are not mobile or shared
-catalog entries. Removed POI IDs (like other retired ordinary names) fall back to the
-stock appearance without rewriting stored preferences; custom/plugin and explicit style
-preferences remain separate.
-
-The four retained legacy native retro palette records, and **reachable inherited retro
-chrome, CSS and SVG/control imagery**, remain a separate **distribution HOLD**. The
-new studio/grid presets use existing square-frame integration (including its inherited
-retro mechanics), not an independent reimplementation of all retro graphics. Existing
-stock syntax/terminal fallback colors also remain held. This removes the former
-three POI palette/role/chrome color payloads, not all third-party assets or rights
-requirements. No source, binary, native installation or release clearance is claimed.
-The exact POI upstream LICENSE and NOTICE as well as the historical comparison and
-other third-party notices below are retained as attribution history.
-
-## Historical original-shared migration status (before studio/grid replacement)
 
 The ordinary generated shared palette catalog was replaced by four independently authored Tori
 palettes: **Tori Harbor**, **Tori Orbit** (dark), **Tori Daybreak**, **Tori Glacier** (light).
 These are newly authored role color values, not sampled, copied, or transformed from a third-party
 theme. Their complete Base30/Base16 tables live in `shared/themes/base46/themes.json`. They are
 the sole ordinary catalog data returned by the Go and Node catalog paths and the source of the
-generated iOS and Android terminal palette tables. Native Tori includes the same four records.
+generated iOS and Android terminal palette tables. Native Tori includes the same four records plus three independently authored native-only
+presets from merged PR #41: **Tori Studio Light**, **Tori Studio Dark** and
+**Tori Grid Dark**. Their complete Base30/Base16 values are retained exactly
+from commit `150de56cc4cffd8a150b37a81dde3a59f004b225`. The modern renderer
+provides independent square/flat controls by default; explicit saved styles
+can replace them. The old POI/Windows chrome mechanics are not enabled.
+These three palettes are not in the shared or mobile catalogs.
 A removed, unknown ordinary saved theme ID falls back to the stock appearance without rewriting
 the stored setting; no unrelated new palette is masquerading as an old theme. Custom and plugin
 configuration remains separate.
 
-The native table deliberately retains seven unmodified special records: `poi-light`,
-`poi-machine`, `poi-samaritan`, `win98`, `winxp`, `longhorn`, and `longhorn-dark`.
-These records are not in the mobile catalog; an unknown mobile scheme uses the existing stock fallback.
-Their special chrome, palette values, and behavior remain a **distribution HOLD** pending
-independent review of their applicable provenance, rights and platform branding. The native
-POI/retro-specific code and existing default syntax/terminal fallback color tables also remain
-unchanged. These are separate from the four original shared palettes; the current change is not
-a clearance of those assets or of the binary. No binary release, packaging, signing,
-native launch, or public installation is authorized by this change.
+The former seven native-only special records (`poi-light`, `poi-machine`,
+`poi-samaritan`, `win98`, `winxp`, `longhorn`, and `longhorn-dark`)
+are removed from the native embedded table and picker. The native renderer
+also no longer selects special chrome (including when an existing user
+style names it), POI-specific colors, custom classic controls, or retro
+GenUI CSS. The legacy CSS-derived SVG data, inherited themed Minesweeper
+sprite payloads and its direct action registration have been removed.
+An existing saved ID falls back to the stock appearance without rewriting
+the setting, and an independent square-corner/font preference remains
+supported with an ordinary scheme. The independent Studio/Grid square UI
+keeps the composer edge static and the companion sidebar card size stable
+without using inherited retro geometry. No new fonts, logos, or assets were
+fetched. Residual inactive legacy renderer helpers are not a source-rights
+clearance or an assertion that every original-app asset has been reviewed.
 
-The historical floating upstream fetch converter is retired. Verify the local
-palette source, generated catalogs and retained-special record identities with:
+The named native syntax/terminal fallback tables have also been replaced
+with roles from the original Tori Harbor (dark) and Tori Daybreak (light)
+records. Desktop Go code/Markdown and incomplete-custom Base16 fallbacks
+read those roles locally; the stock terminal resolves to the same original
+palette, while explicit custom/plugin surfaces are retained. iOS and
+Android default terminal choices alias the same generated original records
+without rewriting historical preference IDs; their syntax role values match
+the original catalog. The iOS native tokenizer still highlights supported
+grammars, while an unsupported grammar displays readable plain code instead
+of invoking the historical named highlight.js themes. This is a source
+change only; native mobile build/rendering has not been established.
+
+Separate shared TypeScript GenUI retro rule sources
+(`shared/components/generative-ui/assemble-document.ts`), remaining
+unreviewed stock GenUI/application colors and other retained graphical or
+service/provider assets, and dependency resource/notice obligations
+(including the iOS Highlightr package's bundled resource inventory)
+remain a **distribution HOLD** pending review. The code paths above no
+longer select the held named syntax themes; this is not a claim those themes
+are absent from all dependency bundles. Removal from the working source
+and the scoped offline tests do not retroactively change previously
+published artifacts, certify a packaged binary, or establish distribution
+rights.
+
+Verify the locally authored palette source and all generated catalogs with:
 
 ```sh
 python3 ios-native/scripts/gen-terminal-schemes.py --check
+python3 -B -m unittest discover -s tools -p test_tori_palette_generator.py -v
+python3 -B -m unittest discover -s tools -p test_tori_default_palettes.py -v
 ```
 
-After an explicitly reviewed local source edit, the same script's `--write` flag regenerates
-the derived local tables; the native explicit picker list must be updated when the catalog changes.
-The generator requires complete original schema, validates selected role contrast, rejects
-unexpected native records and altered held entries, and performs no network requests.
-A successful generator or CI test verifies source parity, not distribution rights or rendered
-native accessibility. The original upstream license and adjacent third-party notices remain.
+After an explicitly reviewed local source edit, the same script's
+`--write` flag regenerates the derived local tables (the native explicit
+picker list must match). The generator requires complete original schema,
+validates selected role contrast, rejects extra native records, and performs
+no network requests. A successful generator or CI test verifies source
+parity, not distribution rights or rendered native accessibility. The
+original upstream license and adjacent third-party notices remain.
 
 ## Historical NvChad / Base16 provenance and notices
 
@@ -104,12 +117,12 @@ distribution release until a separate theme provenance and rights review
 establishes the applicable terms, or replace it with original palettes.
 This historical notice records the initial attribution correction. The current migration and remaining HOLD are described above.
 
-## Historical retained POI special schemes: attribution, not full clearance
+## Historical POI special schemes: attribution, not full clearance
 
-The native POI-specific rendering source credits pseudoyu's
+The previously retained native POI-specific rendering source credited pseudoyu's
 [poi-theme](https://github.com/pseudoyu/poi-theme), and the native table
-still retains three POI special schemes. For those retained paths we now
-also preserve the full upstream [MIT LICENSE](POI-LICENSE) and
+retained three POI special schemes. For the historical source provenance
+we preserve the full upstream [MIT LICENSE](POI-LICENSE) and
 [NOTICE](POI-NOTICE), copied byte-for-byte from the independently pinned
 POI commit [435a8a81f9876b86b21a840d186dc2286f552cc5](https://github.com/pseudoyu/poi-theme/tree/435a8a81f9876b86b21a840d186dc2286f552cc5).
 The corresponding upstream Git blob IDs are:
@@ -149,8 +162,8 @@ values or separate chrome. The full upstream NOTICE describes scoped
 third-party exceptions (including the Telegram and KDE ports, icons,
 and fonts); preserving it here does not assert that those materials
 are included in Tori or that their rights are cleared.
-No affiliation or endorsement is implied. The earlier native special
-scheme and default syntax/terminal color **distribution HOLD** remains
-in force. This correction adds notices only; it changes no theme data,
-rendering, or runtime behavior and does not authorize packaging,
-installation, or binary release.
+No affiliation or endorsement is implied. The historical notice was an
+attribution correction only, not clearance of those schemes. The current
+exclusion, named native default fallback migration and other assets HOLD
+are stated above. No packaging, installation, or release clearance is
+asserted.

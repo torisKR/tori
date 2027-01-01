@@ -51,54 +51,7 @@ func w3Hexes(s ...string) []ui.Color {
 	return out
 }
 
-var w3Skins = map[string]*w3Skin{
-	"win98": {
-		top: 2, inset: 2, h: 26, angle: 90,
-		stops: w3Stops("#000080", 0.0, "#1084d0", 1.0), blur: w3Stops("#808080", 0.0, "#b5b5b5", 1.0),
-		fg: colorWhite, font: gwmTahoma,
-		sel: ui.Hex("#dfdfdf"), selFg: ui.Hex("#0a0a0a"),
-		menuHi: ui.Hex("#000080"), menuShadow: ui.RGBA(0, 0, 0, 0.25), msx: 4, msy: 4,
-		bubbleBg: colorWhite,
-	},
-	"winxp": {
-		h: 29, angle: 180,
-		stops: w3Stops("#0997ff", 0.0, "#0053ee", 0.08, "#0050ee", 0.40, "#0066ff", 0.88, "#0066ff", 0.93, "#005bff", 0.95, "#003dd7", 0.96, "#003dd7", 1.0),
-		blur:  w3Stops("#7697e7", 0.0, "#7e9ee3", 0.08, "#94afe8", 0.40, "#97b4e9", 0.88, "#82a5e4", 0.93, "#7087d6", 0.95, "#5872cb", 0.96, "#5872cb", 1.0),
-		fg:    colorWhite, font: "Trebuchet MS", shadow: ui.Hex("#0f1089"), sx: 1, sy: 1,
-		frame:       w3Hexes("#00138c", "#0831d9", "#001ea0", "#166aee", "#003bda", "#0855dd"),
-		frameBlur:   w3Hexes("#4a56a5", "#6579c8", "#5464b0", "#8b9fd9", "#5e70bd", "#7387cf"),
-		ring:        ui.Hex("#0831d9"),
-		fieldBorder: ui.Hex("#7f9db9"), bubbleBg: colorWhite, bubbleBorder: ui.Hex("#7f9db9"),
-		sel: ui.Hex("#316ac5"), selBorder: ui.Hex("#2a5bb4"), selFg: colorWhite,
-		menuHi: ui.Hex("#316ac5"), menuBorder: ui.Hex("#aca899"), menuShadow: ui.RGBA(0, 24, 84, 0.25), msx: 2, msy: 2, mblur: 3,
-		btnStops:  w3Stops("#ffffff", 0.0, "#ecebe5", 0.86, "#d8d0c4", 1.0),
-		btnBorder: ui.Hex("#003c74"), btnFg: ui.Hex("#1a1815"), btnHover: ui.Hex("#fbc761"),
-	},
-	"longhorn": {
-		h: 28, angle: 90,
-		stops: w3Stops("#4f88d6", 0.02, "#64a1e8", 0.138, "#70b0f3", 0.27, "#70b0f3", 0.73, "#64a1e8", 0.862, "#4f88d6", 0.98),
-		blur:  w3Stops("#93a9cd", 0.02, "#a7bcdd", 0.27, "#b3c7e6", 0.50, "#a7bcdd", 0.73, "#93a9cd", 0.98),
-		fg:    colorWhite, font: gwmTahoma, shadow: ui.RGBA(31, 60, 110, 0.55), sy: 1,
-		frame: w3Hexes("#3b6db8", "#a9c6ef"), frameBlur: w3Hexes("#3b6db8", "#a9c6ef"), ring: ui.Hex("#3b6db8"),
-		fieldBorder: ui.Hex("#a5b2cf"), bubbleBg: colorWhite, bubbleBorder: ui.Hex("#a9c6ef"),
-		sel: ui.Hex("#86b2e3"), selBorder: ui.Hex("#6b9cd6"), selFg: colorWhite,
-		menuHi: ui.Hex("#86b2e3"), menuBorder: ui.Hex("#c9d4ea"), menuShadow: ui.RGBA(60, 80, 120, 0.25), msx: 2, msy: 3, mblur: 6,
-		btnStops:  w3Stops("#f4fcfc", 0.20, "#d7e4fb", 0.35),
-		btnBorder: ui.Hex("#9aa5c0"), btnFg: ui.Hex("#3a3f4a"), btnHover: ui.Hex("#d0e2ff"),
-	},
-	"longhorn-dark": {
-		h: 28, angle: 90,
-		stops: w3Stops("#0a0a0d", 0.02, "#15151b", 0.138, "#1e1e26", 0.27, "#1e1e26", 0.73, "#15151b", 0.862, "#0a0a0d", 0.98),
-		blur:  w3Stops("#232329", 0.02, "#2b2b33", 0.27, "#30303a", 0.50, "#2b2b33", 0.73, "#232329", 0.98),
-		fg:    ui.Hex("#e8e8ee"), font: gwmTahoma,
-		frame: w3Hexes("#3c3c46", "#101014"), frameBlur: w3Hexes("#3c3c46", "#101014"), ring: ui.Hex("#3c3c46"),
-		fieldBorder: ui.Hex("#3c3c46"), bubbleBg: ui.Hex("#1f1f26"), bubbleBorder: ui.Hex("#3b3b52"),
-		sel: ui.Hex("#8578c7"), selBorder: ui.Hex("#6f63ad"), selFg: colorWhite,
-		menuHi: ui.Hex("#8578c7"), menuBorder: ui.Hex("#33333c"), menuShadow: ui.RGBA(0, 0, 0, 0.55), msx: 2, msy: 3, mblur: 8,
-		btnStops:  w3Stops("#2e2e36", 0.20, "#232329", 0.35),
-		btnBorder: ui.Hex("#45454f"), btnFg: ui.Hex("#e4e4ea"), btnHover: ui.Hex("#4a4160"),
-	},
-}
+var w3Skins = map[string]*w3Skin{}
 
 // w3State is the frame's retro look, set by w3Begin at the top of each
 // window's view (the views run one after another on the UI goroutine).
@@ -119,34 +72,10 @@ type w3State struct {
 var w3Cur w3State
 
 // w3Begin reads the active retro theme for the window w being drawn.
-func (a *App) w3Begin(p *theme.Palette, w *mygo.Window) {
-	name := a.gwmRetroName(p.Dark)
-	w3Cur.name, w3Cur.sk = name, w3Skins[name]
-	if w3Cur.sk == nil {
-		return
-	}
-	w3Cur.t = gwmRetroSets[name]
-	w3Cur.re, w3Cur.tab = nil, nil
-	if a.retroCustom(p.Dark) {
-		w3Cur.t, w3Cur.sk = retroTinted(name, p) // tc_style.go
-		w3Cur.re, w3Cur.tab = retroTintCache.re, retroTintCache.tab
-	}
-	w3Cur.poi = nil
-	if o := poiChromes[a.tcSchemeName(p.Dark)]; o != nil && name == "win98" {
-		w3Cur.t, w3Cur.sk, w3Cur.poi = o.t, o.skin(), o
-	}
-	w3Cur.blurred = gwmTrack(w).blurred
-	if w3Cur.src != p || w3Cur.srcName != name {
-		w3Cur.src, w3Cur.srcName = p, name
-		w3Cur.band = *p
-		fg := w3Cur.sk.fg
-		w3Cur.band.Foreground, w3Cur.band.MutedForeground = fg, fg
-		w3Cur.band.Muted = ui.RGBA(255, 255, 255, 0.18)
-	}
-}
+func (a *App) w3Begin(p *theme.Palette, w *mygo.Window) { w3Cur = w3State{} }
 
-// w3On is whether a retro theme draws the window.
-func w3On() bool { return w3Cur.sk != nil }
+// Held special chrome cannot be enabled by a setting or stale state.
+func w3On() bool { return false }
 
 // w3Num is modern under the modern themes and retro under a retro one.
 func w3Num(modern, retro float32) float32 {

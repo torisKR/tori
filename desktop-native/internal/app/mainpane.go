@@ -648,7 +648,7 @@ func (a *App) versionNav(c *ui.Context, p *theme.Palette, ts *threadState, m *ap
 // ---- markdown ----
 
 // applyMarkdownTheme styles assistant Markdown as the Electron renderer:
-// 13px at 1.6, Ioskeley Mono code, shiki one-light / one-dark-pro.
+// 13px at 1.6, code font and original Tori syntax fallback.
 func (a *App) applyMarkdownTheme(p *theme.Palette) {
 	a.mdPal = p
 	codeFont := a.uiCodeFont()
@@ -662,48 +662,6 @@ func (a *App) applyMarkdownTheme(p *theme.Palette) {
 	a.mdDark = p.Dark
 	th := p.UI()
 	ct := editor.DefaultTheme(th)
-	tok := func(k editor.TokenKind, hex string, italic bool) {
-		ct.Tokens[k] = editor.TokenStyle{Color: ui.Hex(hex), Italic: italic}
-	}
-	if p.Dark {
-		ct.Text = ui.Hex("#abb2bf")
-		tok(editor.TokenText, "#abb2bf", false)
-		tok(editor.TokenKeyword, "#c678dd", false)
-		tok(editor.TokenType, "#e5c07b", false)
-		tok(editor.TokenFunction, "#61afef", false)
-		tok(editor.TokenVariable, "#e06c75", false)
-		tok(editor.TokenProperty, "#61afef", false)
-		tok(editor.TokenConstant, "#d19a66", false)
-		tok(editor.TokenNumber, "#d19a66", false)
-		tok(editor.TokenString, "#98c379", false)
-		tok(editor.TokenEscape, "#56b6c2", false)
-		tok(editor.TokenRegexp, "#56b6c2", false)
-		tok(editor.TokenComment, "#7f848e", true)
-		tok(editor.TokenOperator, "#56b6c2", false)
-		tok(editor.TokenPunctuation, "#abb2bf", false)
-		tok(editor.TokenTag, "#e06c75", false)
-		tok(editor.TokenAttribute, "#d19a66", false)
-		tok(editor.TokenMeta, "#61afef", false)
-	} else {
-		ct.Text = ui.Hex("#383a42")
-		tok(editor.TokenText, "#383a42", false)
-		tok(editor.TokenKeyword, "#a626a4", false)
-		tok(editor.TokenType, "#c18401", false)
-		tok(editor.TokenFunction, "#4078f2", false)
-		tok(editor.TokenVariable, "#e45649", false)
-		tok(editor.TokenProperty, "#4078f2", false)
-		tok(editor.TokenConstant, "#986801", false)
-		tok(editor.TokenNumber, "#986801", false)
-		tok(editor.TokenString, "#50a14f", false)
-		tok(editor.TokenEscape, "#0184bc", false)
-		tok(editor.TokenRegexp, "#0184bc", false)
-		tok(editor.TokenComment, "#a0a1a7", true)
-		tok(editor.TokenOperator, "#383a42", false)
-		tok(editor.TokenPunctuation, "#383a42", false)
-		tok(editor.TokenTag, "#e45649", false)
-		tok(editor.TokenAttribute, "#986801", false)
-		tok(editor.TokenMeta, "#4078f2", false)
-	}
 	a.w2MdSchemeTokens(p, ct)
 	a.md.Theme = &markdown.Theme{
 		FontSize:       textBody,

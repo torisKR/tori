@@ -49,6 +49,11 @@ func TestToriPreviewPreflightUnsafeModesAreExclusive(t *testing.T) {
 		{"--self-test=unexpected"},
 		{"extra", "--self-test"},
 		{"--tori-preview-preflight", "--self-test"},
+		{"--virtual-display-helper", "1920", "1080", "0"},
+		{"--virtual-display-probe"},
+		{"--virtual-display-helper=malformed"},
+		{"ordinary-file", "--virtual-display-probe"},
+		{"--tori-preview-preflight", "--virtual-display-helper"},
 	} {
 		var out, errOut bytes.Buffer
 		handled, code := toriPreviewPreflightDispatch(args,
@@ -243,17 +248,23 @@ func TestToriPreviewPreflightMainOrdering(t *testing.T) {
 		if !ok || name.Name != "toriPreviewPreflightDispatch" {
 			t.Fatal("preflight guard not first in main")
 		}
-		var selfTestCalls int
+		var selfTestCalls, displayHelperCalls int
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
 			if c, ok := n.(*ast.CallExpr); ok {
 				if id, ok := c.Fun.(*ast.Ident); ok && id.Name == "selfTest" {
 					selfTestCalls++
+				}
+				if id, ok := c.Fun.(*ast.SelectorExpr); ok && (id.Sel.Name == "SlVDHelperMain" || id.Sel.Name == "SlVDProbeMain") {
+					displayHelperCalls++
 				}
 			}
 			return true
 		})
 		if selfTestCalls != 0 {
 			t.Fatal("legacy self-test call remains reachable in main")
+		}
+		if displayHelperCalls != 0 {
+			t.Fatal("legacy virtual-display helper call remains reachable in main")
 		}
 		return
 	}

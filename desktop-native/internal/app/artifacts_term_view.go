@@ -39,18 +39,29 @@ type artTermTheme struct {
 	contrast    map[[2]ui.Color]ui.Color // readable's memo (term_contrast.go)
 }
 
+// artTermThemeFor follows the same original records as the generated
+// mobile terminal tables; no copied default ANSI palette is embedded.
 func artTermThemeFor(dark bool) *artTermTheme {
-	h := ui.Hex
-	t := &artTermTheme{}
+	name := "tori-daybreak"
 	if dark {
-		t.bg, t.fg, t.sel = h("#282c34"), h("#dcdfe4"), h("#3e4451")
-		t.ansi = [16]ui.Color{t.bg, h("#e06c75"), h("#98c379"), h("#e5c07b"), h("#61afef"), h("#c678dd"), h("#56b6c2"), t.fg,
-			h("#5c6370"), h("#e06c75"), h("#98c379"), h("#e5c07b"), h("#61afef"), h("#c678dd"), h("#56b6c2"), h("#ffffff")}
-	} else {
-		t.bg, t.fg, t.sel = h("#ffffff"), h("#1a1a1a"), h("#add6ff")
-		t.ansi = [16]ui.Color{h("#000000"), h("#e45649"), h("#50a14f"), h("#c18401"), h("#4078f2"), h("#a626a4"), h("#0184bc"), t.fg,
-			h("#a0a1a7"), h("#e45649"), h("#50a14f"), h("#c18401"), h("#4078f2"), h("#a626a4"), h("#0184bc"), t.fg}
+		name = "tori-harbor"
 	}
+	row := tcThemes[name]
+	b30, b16 := row.Base30, row.Base16
+	h := ui.Hex
+	bg := b30["black"]
+	if dark {
+		bg = b30["one_bg"]
+	}
+	t := &artTermTheme{bg: h(bg), fg: h(b30["white"]), sel: h(b16["base02"])}
+	black, brightWhite := h("#000000"), t.fg
+	if dark {
+		black, brightWhite = t.bg, h("#ffffff")
+	}
+	red, green, yellow := h(b16["base08"]), h(b16["base0B"]), h(b16["base0A"])
+	blue, magenta, cyan := h(b16["base0D"]), h(b16["base0E"]), h(b16["base0C"])
+	t.ansi = [16]ui.Color{black, red, green, yellow, blue, magenta, cyan, t.fg,
+		h(b16["base03"]), red, green, yellow, blue, magenta, cyan, brightWhite}
 	return t
 }
 

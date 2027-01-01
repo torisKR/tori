@@ -14,8 +14,8 @@ import (
 	"github.com/yetone/alma/desktop-native/internal/theme"
 )
 
-// Original shared and native-only Tori palettes plus explicitly held retro
-// schemes. The local generator checks the ordered list against the data table.
+// Four original shared Tori palettes plus three original native-only
+// Studio/Grid presets. Held legacy schemes are not included.
 // See docs/theme-licenses/NOTICE.md for remaining distribution restrictions.
 
 //go:embed settings_themeconfig_themes.json
@@ -40,10 +40,6 @@ var tcThemeList = []tcThemeInfo{
 	{"tori-studio-light", "Tori Studio Light", "light"},
 	{"tori-studio-dark", "Tori Studio Dark", "dark"},
 	{"tori-grid-dark", "Tori Grid Dark", "dark"},
-	{"win98", "Windows 98", "light"},
-	{"winxp", "Windows XP", "light"},
-	{"longhorn", "Windows Longhorn", "light"},
-	{"longhorn-dark", "Windows Longhorn Dark", "dark"},
 }
 
 var tcThemes = func() map[string]*tcBase46 {
@@ -192,8 +188,7 @@ func tcPluginPalette(dark bool, colors map[string]string) *theme.Palette {
 	return p
 }
 
-// tcLayColors sets the palette's colors a plugin theme (or a built-in
-// scheme's own table, poi_theme.go) names, leaving the rest.
+// tcLayColors sets the palette colors a plugin theme names, leaving the rest.
 func tcLayColors(p *theme.Palette, colors map[string]string) {
 	set := func(dst *ui.Color, key string) {
 		if c, ok := tcColor(colors[key]); ok {

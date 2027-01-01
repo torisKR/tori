@@ -262,20 +262,9 @@ func (a *App) tcStyleSection(c *ui.Context, p *theme.Palette, e *tcEditor) {
 			return
 		}
 		sGroup(c, p, "", func() {
-			sRow(c, p, T("settings.themeEditor.windowStyle", "Window"), "", func() {
-				if v, ok := tcSelect(c.Key("tc-chrome"), p, &e.chromeSel, e.style.chrome+"·", "", tcFieldW, []tcSelItem{
-					{value: "·", label: T("settings.themeEditor.windowModern", "Modern")},
-					{value: "win98·", label: "Windows 98"},
-					{value: "winxp·", label: "Windows XP"},
-					{value: "longhorn·", label: "Longhorn"},
-					{value: "longhorn-dark·", label: "Longhorn Dark"},
-				}); ok {
-					e.style.chrome = strings.TrimSuffix(v, "·")
-				}
-			})
 			sRow(c, p, T("settings.themeEditor.corners", "Corners"), "", func() {
 				cur := "rounded"
-				if e.style.square || e.style.chrome != "" {
+				if e.style.square {
 					cur = "square"
 				}
 				if v, ok := tcSelect(c.Key("tc-corners"), p, &e.cornerSel, cur, "", tcFieldW, []tcSelItem{

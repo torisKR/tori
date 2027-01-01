@@ -247,7 +247,7 @@ func (a *App) sbPersonalCard(c *ui.Context, p *theme.Palette) {
 	// themes too (Discord: Alex); under POI's chrome she keeps her size:
 	// the ring alone says her conversation is open, and Pinned stays where
 	// it was (Discord: pseudoyu).
-	size := sbMascotSize * (1 + sbMascotGrow*card.AnimateWith(sbMascotGrowKey{}, boolf(active && w3Cur.poi == nil && !a.sb.pers.small), sbMascotGrowDur, sbMascotGrowEase))
+	size := sbMascotSize * (1 + sbMascotGrow*card.AnimateWith(sbMascotGrowKey{}, boolf(active && w3Cur.poi == nil && !a.tcStudioSquare(p.Dark) && !a.sb.pers.small), sbMascotGrowDur, sbMascotGrowEase))
 	still := c.Preferences().ReduceMotion
 	if working && !still {
 		// The ring is the arc's track while she works.
