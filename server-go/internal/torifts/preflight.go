@@ -1,6 +1,9 @@
-// Package torifts is a first-release preflight candidate only. It performs
-// immutable read-only metadata inspection; it never opens a writable DB,
-// creates a file, repairs sidecars, migrates a schema or reads chat text.
+// Package torifts contains unhooked first-release preflight and fresh review
+// candidates. Inspect is immutable read-only metadata inspection. Separate
+// reviewed core/ordinary-only creators may exclusively create a fresh DB;
+// no function repairs sidecars, migrates an existing profile or reads chat text.
+// The incomplete ordinary review candidate uses a Linux advisory lease, not
+// an application/Node authorization or target installer/launch proof.
 //
 // It MUST NOT be hooked into one startup path in isolation. The caller must
 // provide already verified Tori root ownership and exclusive launch access,

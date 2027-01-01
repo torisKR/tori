@@ -540,6 +540,15 @@ class AggregateContractTests(unittest.TestCase):
 
 
 class WorkflowShapeTests(unittest.TestCase):
+    def test_supported_arm64_native_runner_keeps_admission_and_target(self):
+        workflow = (cd.ROOT / ".github/workflows/tori-native-cd.yml").read_text()
+        mac = workflow.split("\n  build-macos:", 1)[1].split("\n  build-windows:", 1)[0]
+        self.assertIn("runs-on: macos-15\n", mac)
+        self.assertNotIn("runs-on: macos-14", mac)
+        self.assertNotIn("runs-on: macos-15-intel", mac)
+        self.assertIn("if: needs.source-admission.outputs.native_admitted == 'true'", mac)
+        self.assertIn("--target macos-arm64", mac)
+
     def test_automatic_trigger_and_least_write_exact_artifact_transfer(self):
         workflow = (cd.ROOT / ".github/workflows/tori-native-cd.yml").read_text()
         self.assertIn('workflow_run:\n    workflows: ["Source verification"]\n    branches: [main]\n    types: [completed]', workflow)

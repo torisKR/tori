@@ -99,7 +99,7 @@ func ordinaryGoLiteralSet(t *testing.T) map[string]bool {
 	for _, q := range append(initial, indexes...) {
 		out[strings.TrimSpace(q)] = true
 	}
-	for _, p := range []string{"tables.go", "migrations.go", "references.go", "../startup/fts_indexes.go"} {
+	for _, p := range []string{"tables.go", "migrations.go", "../torischema/references.go", "../startup/fts_indexes.go"} {
 		s := freshRead(t, p)
 		for _, r := range regexp.MustCompile("`([^\x60]+)`").FindAllStringSubmatch(s, -1) {
 			out[strings.TrimSpace(r[1])] = true
